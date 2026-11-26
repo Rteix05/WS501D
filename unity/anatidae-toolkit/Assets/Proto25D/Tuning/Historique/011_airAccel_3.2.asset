@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16a3455142f86dc49bef84f988a515a9, type: 3}
+  m_Name: 011_airAccel_3.2
+  m_EditorClassIdentifier: 
+  locked: 1
+  note: "Instantan\xE9 de CURRENT : airAccel_3.2"
+  runSpeed: 0.55
+  sprintSpeed: 1
+  boostTime: 1
+  groundAccel: 2.6
+  accelCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0.55
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.45
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 0.65
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  groundDecel: 4.5
+  turnSpeed: 18
+  gravity: 5
+  fallMultiplier: 1.6
+  airAccel: 3.2
+  groundStick: 0.5
+  jumpHeight: 0.26
+  jumpCutMultiplier: 2.2
+  apexThreshold: 0.22
+  apexGravityMul: 0.5
+  coyoteTime: 0.12
+  jumpBuffer: 0.14
+  doubleJump: 1
+  doubleJumpRatio: 0.8
+  grappleRange: 1.15
+  zipSpeed: 1.6
+  zipTimeGround: 0.3
+  zipTimeAir: 0.1
+  groundLaunchSpeed: 0.9
+  groundRopeShorten: 0.72
+  ropeShorten: 0.88
+  maxSwingRope: 0.62
+  minRope: 0.22
+  reelSpeed: 0.28
+  climbSpeed: 0.55
+  swingRampTime: 0.6
+  swingGravity: 1
+  swingAssist: 0.8
+  swingPump: 1
+  swingMaxSpeed: 1.7
+  swingDamping: 0.3
+  ropeStiffness: 10
+  releaseBoost: 0.9
+  releaseFling: 1.08
+  releaseForward: 0.15
+  ropeSag: 0.6
+  ropeWobbleAmp: 0.018
+  ropeWobbleDecay: 2.5
+  ropeWobbleFreq: 24
+  groundCheckDistance: 0.04
+  groundCheckRadiusMul: 0.9
+  groundMaxVy: 0.05
+  landLagPerImpact: 0.06
+  landLagMax: 0.12
+  landLagAccelMul: 0.4
+  slideSpeed: 0.9
+  slideTime: 0.75
+  slideMinSpeed: 0.25
+  slideEndSpeed: 0.4
+  slideDecay: 1.5
+  slideHeight: 0.07
+  slideBoostFix: 1
+  colliderLerp: 0.7
+  fallRespawnDepth: 4
+  playerContactOffset: 0.01
+  composerDamping: {x: 0.35, y: 1.8}
+  deadZone: {x: 0.06, y: 0.26}
+  hardLimits: {x: 0.75, y: 0.8}
+  screenPosition: {x: -0.04, y: -0.06}
+  lookaheadRun: 0.22
+  lookaheadSlide: 0.55
+  lookaheadSmoothing: 8
+  dollyDamping: {x: 0.35, y: 0.6, z: 0.35}
+  platformDeadZone: 0.04
+  riseTime: 0.45
+  fallTime: 0.35
+  maxRise: 1.4
+  framingSize: 0.62
+  framingDamping: 1.2
+  dollyRange: {x: -0.45, y: 0.1}
+  fovRange: {x: 34, y: 50}
+  lensFov: 40
+  playerRadius: 0.36
+  anchorWeight: 0.35
+  landingWeight: 0.2
+  landingAhead: 0.45
+  weightSpeed: 2.5
+  defaultBlend: 0.8

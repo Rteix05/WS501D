@@ -1,0 +1,351 @@
+# -*- coding: utf-8 -*-
+"""Rework de la maison : blockout du rez-de-chaussee en donnees (couloir inferieur, cuisine, salon).
+
+- Chaque piece = plateformes, blocs (volumes pleins), grappins, leviers, cles, plafond, chemins.
+- verifier() controle chaque deplacement d'un chemin avec la physique du proto 2,5D (v6) :
+    marche <= 0,25 m (0,25-0,45 = double saut), trou <= 0,45 m en courant, corde du grappin <= 0,62 m,
+    hauteur libre >= 0,15 m (on passe) / >= 0,40 m (on peut sauter).
+- dessiner() produit une coupe de blockout par piece (docs/niveaux/rework/).
+Les memes donnees serviront a construire le blockout 3D dans Blender.
+Coordonnees : X monde (m), h = hauteur au-dessus du sol du rez-de-chaussee (-2,60). Couloir de jeu Y = 2,15.
+"""
+import math, os
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:      # dans Blender : seules les donnees servent
+    Image = None
+
+COURSE = 0.60          # m/s (proto v6)
+T_GRAPPIN, T_LANCEUR, T_LEVIER = 1.2, 0.8, 0.8
+
+def P(nom, x0, x1, h, sorte="plat"):
+    return dict(nom=nom, x0=x0, x1=x1, h=h, sorte=sorte)
+
+def B(nom, x0, x1, h0, h1, sorte="bloc"):
+    return dict(nom=nom, x0=x0, x1=x1, h0=h0, h1=h1, sorte=sorte)
+
+# ============================================================================ 3. COULOIR INFERIEUR
+COULOIR = dict(
+    titre="3. Couloir inférieur (nouveau)", x0=12.3, x1=29.0,
+    plafond=[(12.3, 2.40), (15.3, 0.20), (15.3, 5.20), (17.6, 5.20), (17.6, 3.60), (29.0, 3.60)],
+    note_plafond="dessous de l'escalier, cage d'escalier, puis hall en double hauteur (3,60)",
+    portes=[(17.6, "ouverture dans N2_MurDroit"), (29.0, "porte vitrée de la cuisine (fermée : poignée-levier)")],
+    plateformes=[
+        P("sol", 12.45, 29.0, 0.0, "sol"),
+        P("sac à dos", 17.90, 18.15, 0.22),
+        P("banc", 18.20, 19.60, 0.44), P("tablette du banc (chaussures)", 18.25, 19.55, 0.20),
+        P("tabouret d'entrée", 19.72, 20.02, 0.50),
+        P("radiateur en fonte", 20.10, 20.90, 0.62),
+        P("console d'entrée", 21.05, 22.45, 0.80), P("tablette de la console", 21.10, 22.40, 0.25),
+        P("carton 1", 22.60, 23.10, 0.62), P("carton 2", 23.10, 23.60, 0.84),
+        P("carton 3", 23.60, 24.10, 1.06), P("carton 4", 24.10, 24.60, 1.28),
+        P("carton des DONS (ouvert)", 24.60, 25.20, 1.50),
+        P("étagère à chapeaux", 18.40, 24.40, 1.72),
+        P("cimaise haute (cadres)", 18.60, 27.40, 2.20),
+        P("armoire à chaussures", 27.75, 28.65, 1.30),
+    ],
+    blocs=[
+        B("dessous du banc", 18.20, 19.60, 0.41, 0.44, "plafond"),
+        B("dessous de la console", 21.05, 22.45, 0.77, 0.80, "plafond"),
+        B("carton couché (tunnel)", 22.60, 23.60, 0.30, 0.40),
+        B("cartons empilés", 22.60, 23.10, 0.40, 0.62), B("", 23.10, 23.60, 0.40, 0.84),
+        B("", 23.60, 24.10, 0.0, 1.06), B("", 24.10, 24.60, 0.0, 1.28), B("", 24.60, 25.20, 0.0, 1.50),
+        B("", 17.90, 18.15, 0.0, 0.22), B("assise du tabouret", 19.72, 20.02, 0.47, 0.50, "plafond"), B("radiateur (sur pieds)", 20.10, 20.90, 0.10, 0.62),
+        B("étagère à chapeaux", 18.40, 24.40, 1.69, 1.72, "plafond"),
+        B("cimaise haute", 18.60, 27.40, 2.17, 2.20, "plafond"),
+        B("", 27.75, 28.65, 0.0, 1.30),
+        B("porte de la cuisine", 28.98, 29.02, 0.0, 2.10, "porte"),
+        B("chapeau melon", 21.90, 22.10, 1.72, 1.84, "obstacle"), B("vase", 23.00, 23.12, 2.20, 2.36, "obstacle"),
+    ],
+    grappins=[("G1 lampe suspendue", 18.50, 2.45), ("G2 suspension du hall", 27.90, 2.45)],
+    leviers=[("poignée de porte", 28.95, 1.05)],
+    cles=[("K1 sous l'escalier", 13.6, 0.05), ("K2 au-dessus de G2", 27.90, 2.75), ("K3 dans le carton DONS", 24.90, 1.15)],
+    dangers=[("aspirateur-robot (patrouille du sol)", 22.6, 28.5, 0.05)],
+    chemins={
+        "1. Principal (forcé)": ((255, 205, 40), [
+            (15.5, 0.0, "m"), (17.9, 0.0, "m"), (18.0, 0.22, "s"), (18.35, 0.44, "s"), (19.6, 0.44, "m"),
+            (19.85, 0.50, "s"), (20.2, 0.62, "s"), (20.9, 0.62, "m"), (21.15, 0.80, "s"), (22.4, 0.80, "m"),
+            (22.7, 0.62, "c"), (23.2, 0.84, "s"), (23.7, 1.06, "s"), (24.2, 1.28, "s"), (24.7, 1.50, "s"),
+            (24.3, 1.72, "s"), (18.45, 1.72, "m"), (18.50, 2.45, "g"), (18.8, 2.20, "c"), (27.35, 2.20, "m"),
+            (27.90, 2.45, "g"), (28.2, 1.30, "c"), (28.6, 1.30, "m"), (28.95, 1.05, "v"), (28.95, 0.0, "c"),
+            (29.1, 0.0, "m")]),
+        "2. Bas (exploration)": ((60, 220, 255), [
+            (15.5, 0.0, "m"), (13.6, 0.0, "m"), (15.5, 0.0, "m"), (18.25, 0.0, "m"), (19.55, 0.0, "m"),
+            (20.05, 0.0, "m"), (20.95, 0.0, "gl"), (22.6, 0.0, "m"), (23.6, 0.0, "m"), (27.7, 0.0, "m")]),
+    },
+)
+
+# ============================================================================ 4. CUISINE (deplacee, agrandie)
+# Positions = celles des meubles du N3 apres deplacement (X +12,0 ; +12,8 apres la boite a pois ; +18,05 coin du chat).
+CUISINE = dict(
+    titre="4. Cuisine (déplacée, agrandie, boucle forcée)", x0=29.0, x1=43.5,
+    plafond=[(29.0, 3.0), (43.5, 3.0)], note_plafond="plafond à 3,00",
+    portes=[(29.0, "porte depuis le couloir"), (43.5, "baie vers le salon (barrière bébé : loquet-levier)")],
+    plateformes=[
+        P("sol", 29.0, 43.5, 0.0, "sol"),
+        P("gobelet", 29.865, 29.975, 0.12), P("seau", 30.16, 30.44, 0.30),
+        P("chaise", 30.55, 30.97, 0.46), P("réhausseur", 30.64, 30.90, 0.58), P("table (nappe)", 30.94, 31.89, 0.755),
+        P("tiroir bas", 31.865, 32.25, 0.21), P("tiroir du milieu (levier)", 32.01, 32.25, 0.45, "levier"),
+        P("tiroir haut", 32.105, 32.25, 0.68),
+        P("plan de travail A", 32.21, 34.25, 0.90), P("bocal", 32.50, 32.64, 1.12), P("boîte à pois", 32.80, 32.98, 1.08),
+        P("marmite", 33.90, 34.16, 1.05),
+        P("fond de l'évier", 34.30, 35.00, 0.70, "piege"),
+        P("plan de travail B", 35.05, 36.24, 0.90), P("grille-pain (lanceur)", 35.42, 35.70, 1.11, "lanceur"),
+        P("cuisinière (plaques chaudes)", 36.24, 37.04, 0.90, "danger"),
+        P("plan de travail C", 37.04, 41.60, 0.90), P("boîte à pain", 40.85, 41.20, 1.12),
+        P("bocaux empilés", 41.28, 41.48, 1.34),
+        P("étagère ouverte basse", 36.60, 41.10, 1.55), P("étagère ouverte haute", 36.80, 42.60, 2.20),
+        P("dessus du frigo", 42.60, 43.30, 1.80),
+        P("gamelle", 41.75, 41.97, 0.08), P("chat endormi", 42.05, 42.47, 0.24, "danger"),
+    ],
+    blocs=[
+        B("dessous de la table", 30.94, 31.89, 0.64, 0.66, "plafond"),
+        B("meubles bas", 32.25, 41.60, 0.0, 0.86), B("cuisinière", 36.24, 37.04, 0.0, 0.90),
+        B("placard haut", 31.95, 34.45, 1.50, 2.25),
+        B("", 29.865, 29.975, 0.0, 0.12), B("", 30.16, 30.44, 0.0, 0.30), B("", 30.55, 30.97, 0.43, 0.46),
+        B("", 32.50, 32.64, 0.90, 1.12), B("", 32.80, 32.98, 0.90, 1.08), B("", 33.90, 34.16, 0.90, 1.05),
+        B("", 35.42, 35.70, 0.90, 1.11), B("", 40.85, 41.20, 0.90, 1.12), B("", 41.28, 41.48, 0.90, 1.34),
+        B("étagère basse", 36.60, 41.10, 1.52, 1.55, "plafond"), B("étagère haute", 36.80, 42.60, 2.17, 2.20, "plafond"),
+        B("frigo", 42.60, 43.30, 0.0, 1.80), B("barrière bébé", 43.40, 43.50, 0.0, 0.80, "porte"),
+        B("", 41.75, 41.97, 0.0, 0.08), B("", 42.05, 42.47, 0.0, 0.24),
+    ],
+    grappins=[("G1 poignée du placard", 34.39, 1.50), ("G2 poêle (barre à ustensiles)", 36.45, 1.95)],
+    leviers=[("cuillère (tiroir du milieu)", 32.215, 0.25), ("loquet de la barrière", 43.40, 1.00)],
+    cles=[("K1 fond de l'évier", 34.70, 0.73), ("K2 bout de l'étagère haute", 42.45, 2.25), ("K3 gamelle du chat", 41.86, 0.11)],
+    dangers=[("plaques encore chaudes", 36.24, 37.04, 0.92)],
+    chemins={
+        "1. Principal (boucle forcée)": ((255, 205, 40), [
+            (29.2, 0.0, "m"), (29.75, 0.0, "m"), (29.92, 0.12, "s"), (30.25, 0.30, "s"), (30.62, 0.46, "s"),
+            (30.75, 0.58, "s"), (31.0, 0.755, "s"), (31.85, 0.755, "m"), (32.30, 0.90, "s"), (32.45, 0.90, "m"),
+            (32.57, 1.12, "s"), (32.64, 1.12, "m"), (32.89, 1.08, "s"), (32.98, 1.08, "m"), (33.3, 0.90, "c"),
+            (33.85, 0.90, "m"), (33.95, 1.05, "s"), (34.12, 1.05, "m"), (34.39, 1.50, "g"), (35.15, 0.90, "c"),
+            (35.35, 0.90, "m"), (35.50, 1.11, "s"), (37.6, 0.90, "l"), (40.75, 0.90, "m"), (40.95, 1.12, "s"),
+            (41.2, 1.12, "m"), (41.36, 1.34, "s"), (41.05, 1.55, "s"), (36.65, 1.55, "m"), (36.45, 1.95, "g"),
+            (36.95, 2.20, "l"), (42.55, 2.20, "m"), (42.8, 1.80, "c"), (43.25, 1.80, "m"), (43.40, 1.00, "v"),
+            (43.40, 0.0, "c"), (43.6, 0.0, "m")]),
+        "2. Bas : tiroirs à levier": ((60, 220, 255), [
+            (31.0, 0.0, "m"), (31.9, 0.0, "m"), (31.95, 0.21, "s"), (32.215, 0.25, "v"), (32.1, 0.45, "s"),
+            (32.17, 0.68, "s"), (32.35, 0.90, "s")]),
+        "Exploration : coin du chat (K3, cul-de-sac)": ((90, 255, 120), [
+            (41.55, 0.90, "m"), (41.65, 0.0, "c"), (41.86, 0.08, "s"), (42.0, 0.08, "m")]),
+    },
+)
+
+# ============================================================================ 5. SALON (deplace, agrandi)
+# Positions = mobilier du salon apres deplacement (X +41,5 ; +44,45 a partir du panier et de la bibliotheque).
+SALON = dict(
+    titre="5. Salon (déplacé, agrandi, boucle forcée)", x0=43.5, x1=59.5,
+    plafond=[(43.5, 2.8), (51.5, 4.5), (59.5, 2.8)], note_plafond="plafond cathédrale : 2,80 → 4,50 → 2,80",
+    portes=[(43.5, "baie depuis la cuisine"), (59.5, "porte-fenêtre vers le jardin (poignée-levier)")],
+    plateformes=[
+        P("sol", 43.5, 59.5, 0.0, "sol"),
+        P("cube", 44.12, 44.20, 0.08), P("tour de cubes", 44.32, 44.40, 0.16), P("magazines", 44.75, 45.02, 0.13),
+        P("coffre à jouets", 45.12, 45.72, 0.35), P("table basse", 45.80, 46.72, 0.44),
+        P("tablette de la table basse", 45.83, 46.69, 0.12), P("pouf", 46.80, 47.22, 0.42),
+        P("accoudoir", 47.40, 47.58, 0.64), P("coussins du dossier (instables)", 47.58, 49.52, 0.86, "instable"),
+        P("accoudoir", 49.52, 49.70, 0.64), P("rebord de fenêtre", 47.80, 49.30, 1.10),
+        P("guéridon", 49.77, 50.19, 0.56), P("meuble TV", 50.27, 51.56, 0.50),
+        P("étagère au-dessus de la TV", 50.30, 52.20, 1.52),
+        P("âtre", 52.30, 54.45, 0.08), P("manteau de la cheminée", 52.30, 54.45, 1.15),
+        P("panier en osier", 54.51, 54.69, 0.20),
+        P("gradin 1", 54.70, 54.96, 0.38), P("marche", 54.818, 54.948, 0.57),
+        P("gradin 2", 54.96, 55.22, 0.76), P("marche", 55.078, 55.208, 0.95),
+        P("gradin 3", 55.22, 55.48, 1.14), P("marche", 55.338, 55.468, 1.33),
+        P("gradin 4", 55.48, 55.74, 1.52), P("marche", 55.598, 55.728, 1.71),
+        P("gradin 5 (sommet)", 55.74, 56.00, 1.90), P("pouf poire", 56.07, 56.51, 0.36),
+        P("étagère haute à plantes", 47.60, 55.55, 2.10),
+        P("entrait de la charpente", 47.80, 57.60, 2.75),
+        P("étagère près de la porte-fenêtre", 58.30, 59.00, 1.30),
+        P("banquette", 57.95, 59.20, 0.45),
+    ],
+    blocs=[
+        B("", 44.12, 44.20, 0, 0.08), B("", 44.32, 44.40, 0, 0.16), B("", 44.75, 45.02, 0, 0.13),
+        B("", 45.12, 45.72, 0, 0.35), B("dessous table", 45.80, 46.72, 0.405, 0.44, "plafond"),
+        B("", 46.80, 47.22, 0, 0.42),
+        B("canapé", 47.40, 49.70, 0.18, 0.64), B("coussins", 47.58, 49.52, 0.64, 0.86),
+        B("dessous du rebord", 47.80, 49.30, 1.06, 1.10, "plafond"),
+        B("", 49.77, 50.19, 0.53, 0.56), B("meuble TV suspendu", 50.27, 51.56, 0.10, 0.50),
+        B("dessous de l'étagère", 50.30, 52.20, 1.49, 1.52, "plafond"),
+        B("jambage", 52.40, 52.70, 0.08, 1.05), B("jambage", 54.05, 54.35, 0.08, 1.05),
+        B("manteau", 52.30, 54.45, 1.05, 1.15), B("âtre", 52.30, 54.45, 0, 0.08),
+        B("", 54.51, 54.69, 0, 0.20),
+        B("bibliothèque", 54.70, 54.96, 0, 0.38), B("", 54.96, 55.22, 0, 0.76), B("", 55.22, 55.48, 0, 1.14),
+        B("", 55.48, 55.74, 0, 1.52), B("", 55.74, 56.00, 0, 1.90),
+        B("", 54.818, 54.948, 0.38, 0.57), B("", 55.078, 55.208, 0.76, 0.95), B("", 55.338, 55.468, 1.14, 1.33),
+        B("", 55.598, 55.728, 1.52, 1.71), B("", 56.07, 56.51, 0, 0.36),
+        B("étagère haute", 47.60, 55.55, 2.07, 2.10, "plafond"),
+        B("entrait", 47.80, 57.60, 2.60, 2.75, "plafond"),
+        B("étagère", 58.30, 59.00, 1.27, 1.30, "plafond"), B("banquette", 57.95, 59.20, 0, 0.45),
+        B("porte-fenêtre", 59.48, 59.52, 0, 2.30, "porte"),
+    ],
+    grappins=[("G1 suspension (pendue à l'entrait)", 49.65, 1.62), ("G2 suspension en rotin", 47.70, 2.45)],
+    leviers=[("poignée de la porte-fenêtre", 59.40, 1.05)],
+    cles=[("K1 sous le canapé", 48.6, 0.04), ("K2 au-dessus de G1", 49.65, 1.95), ("K3 sous le meuble TV", 50.9, 0.04)],
+    dangers=[("braises dans le foyer", 52.8, 54.0, 0.10)],
+    chemins={
+        "1. Principal (boucle forcée)": ((255, 205, 40), [
+            (43.7, 0.0, "m"), (44.05, 0.0, "m"), (44.16, 0.08, "s"), (44.36, 0.16, "s"), (44.88, 0.13, "s"),
+            (45.0, 0.13, "m"), (45.3, 0.35, "s"), (45.65, 0.35, "m"), (45.9, 0.44, "s"), (46.45, 0.44, "m"),
+            (46.6, 0.54, "s"), (46.7, 0.54, "m"), (46.95, 0.42, "c"), (47.15, 0.42, "m"), (47.5, 0.64, "s"),
+            (47.7, 0.86, "s"), (49.45, 0.86, "m"), (49.6, 0.64, "c"), (49.85, 0.56, "c"), (50.4, 0.50, "c"),
+            (51.5, 0.50, "m"), (52.35, 0.08, "c"), (54.40, 0.08, "m"), (54.60, 0.20, "s"), (54.78, 0.38, "s"),
+            (54.88, 0.57, "s"), (55.02, 0.76, "s"), (55.14, 0.95, "s"), (55.28, 1.14, "s"), (55.40, 1.33, "s"),
+            (55.52, 1.52, "s"), (55.66, 1.71, "s"), (55.85, 1.90, "s"), (55.45, 2.10, "s"), (47.65, 2.10, "m"),
+            (47.70, 2.45, "g"), (48.0, 2.75, "l"), (57.55, 2.75, "m"), (58.5, 1.30, "c"), (59.0, 1.30, "m"),
+            (59.40, 1.05, "v"), (59.40, 0.0, "c"), (59.6, 0.0, "m")]),
+        "2. Haut : fenêtre, G1, étagère, manteau": ((255, 130, 30), [
+            (47.62, 0.86, "m"), (47.9, 1.10, "s"), (49.25, 1.10, "m"), (49.65, 1.62, "g"), (50.4, 1.52, "c"),
+            (52.15, 1.52, "m"), (52.4, 1.15, "c"), (54.40, 1.15, "m"), (54.97, 0.76, "c")]),
+        "3. Bas : sous le canapé, glissade, foyer": ((60, 220, 255), [
+            (47.3, 0.0, "c"), (49.7, 0.0, "m"), (50.27, 0.0, "m"), (51.56, 0.0, "gl"), (52.2, 0.0, "m"),
+            (52.35, 0.08, "s"), (54.40, 0.08, "m")]),
+    },
+)
+
+PIECES = [COULOIR, CUISINE, SALON]
+
+# ============================================================================ verification
+def plafond_a(piece, x):
+    pts = piece["plafond"]
+    for (a, ha), (b, hb) in zip(pts, pts[1:]):
+        if a <= x <= b and b > a:
+            return ha + (hb - ha) * (x - a) / (b - a)
+    return pts[-1][1]
+
+def dessus_bloquant(piece, x, h):
+    """Hauteur libre au-dessus de (x, h) : plus bas obstacle au-dessus."""
+    lim = plafond_a(piece, x)
+    for b in piece["blocs"]:
+        if b["x0"] < x < b["x1"] and b["h0"] > h + 0.02:      # ce qui est pose dessus = obstacle, pas plafond
+            lim = min(lim, b["h0"])
+    return lim - h
+
+def verifier(piece):
+    rapport, L, t = [], 0.0, 0.0
+    for nom, (col, pts) in piece["chemins"].items():
+        lon, tps, n_g = 0.0, 0.0, 0
+        for (x0, h0, _), (x1, h1, mv) in zip(pts, pts[1:]):
+            d = math.hypot(x1 - x0, h1 - h0)
+            lon += d
+            tps += d / COURSE
+            if mv in ("s", "s2"):
+                rise, gap = h1 - h0, abs(x1 - x0)
+                if rise > 0.45:
+                    rapport.append("✘ %s : saut impossible de +%.2f m vers x=%.2f" % (nom, rise, x1))
+                elif rise > 0.25 or mv == "s2":
+                    rapport.append("⚠ %s : double saut (+%.2f) vers x=%.2f" % (nom, rise, x1))
+                if gap > 0.55:
+                    rapport.append("✘ %s : trou trop long (%.2f m) vers x=%.2f" % (nom, gap, x1))
+                libre = dessus_bloquant(piece, x0, h0)
+                if libre < min(0.40, 0.15 + max(rise, 0) + 0.10):
+                    rapport.append("⚠ %s : hauteur libre %.2f m pour sauter en x=%.2f" % (nom, libre, x0))
+            elif mv == "g":
+                d_g = math.hypot(x1 - x0, h1 - (h0 + 0.15))
+                n_g += 1
+                tps += T_GRAPPIN
+                if d_g > 0.62:
+                    rapport.append("✘ %s : grappin hors de portée (%.2f m) en x=%.2f" % (nom, d_g, x1))
+            elif mv == "l":
+                tps += T_LANCEUR
+            elif mv == "v":
+                tps += T_LEVIER
+        rapport.append("• %s : %.1f m, ≈ %.0f s" % (nom, lon, tps))
+        if nom.startswith("1."):
+            L, t = lon, tps
+    # hauteur libre au-dessus de chaque plateforme
+    for p in piece["plateformes"]:
+        xm = (p["x0"] + p["x1"]) / 2
+        libre = dessus_bloquant(piece, xm, p["h"])
+        if libre < 0.15 and p["sorte"] != "sol":
+            rapport.append("✘ %s : %.2f m de hauteur libre (Clic = 0,15)" % (p["nom"], libre))
+    return rapport, L, t
+
+# ============================================================================ dessin
+def font(sz, bold=True):
+    return ImageFont.truetype("C:/Windows/Fonts/" + ("segoeuib.ttf" if bold else "segoeui.ttf"), sz)
+
+def dessiner(piece, rapport, fichier):
+    W, H = 2400, 1300
+    im = Image.new("RGB", (W, H), (16, 14, 32))
+    d = ImageDraw.Draw(im, "RGBA")
+    xa, xb = piece["x0"] - 0.4, piece["x1"] + 0.4
+    hmax = max(h for _, h in piece["plafond"]) + 0.3
+    S = min((W - 120) / (xb - xa), 780 / hmax)
+    def p(x, h):
+        return (60 + (x - xa) * S, 940 - h * S)
+    # plafond et sol
+    pts = [p(x, h) for x, h in piece["plafond"]]
+    d.polygon(pts + [p(piece["x1"], hmax + 2), p(piece["x0"], hmax + 2)], fill=(30, 26, 55))
+    d.line(pts, fill=(150, 140, 200), width=3)
+    d.rectangle([p(piece["x0"], 0), p(piece["x1"], -0.25)], fill=(70, 50, 40))
+    for x in range(int(xa), int(xb) + 1):
+        d.line([p(x, -0.25), p(x, -0.35)], fill=(150, 150, 190), width=2)
+        d.text(p(x, -0.42), "%d" % x, font=font(16, False), fill=(150, 150, 190), anchor="mm")
+    # blocs
+    for b in piece["blocs"]:
+        col = {"bloc": (120, 110, 150, 200), "plafond": (255, 70, 70, 200), "obstacle": (255, 150, 60, 220),
+               "porte": (240, 230, 220, 255)}[b["sorte"]]
+        d.rectangle([p(b["x0"], b["h1"]), p(b["x1"], b["h0"])], fill=col)
+    # plateformes
+    for pl in piece["plateformes"]:
+        if pl["sorte"] == "sol":
+            continue
+        col = {"plat": (80, 230, 120), "instable": (255, 150, 30), "lanceur": (255, 60, 220), "levier": (255, 60, 220),
+               "piege": (60, 200, 255), "danger": (255, 60, 60)}[pl["sorte"]]
+        d.line([p(pl["x0"], pl["h"]), p(pl["x1"], pl["h"])], fill=col, width=5)
+    # dangers
+    for (n, a, b, h) in piece["dangers"]:
+        d.line([p(a, h), p(b, h)], fill=(255, 60, 60), width=4)
+        d.text(p((a + b) / 2, h + 0.12), n, font=font(15), fill=(255, 110, 110), anchor="mm")
+    # chemins
+    for nom, (col, pts) in piece["chemins"].items():
+        q = [p(x, h + 0.08) for x, h, _ in pts]
+        d.line(q, fill=col, width=4)
+        for (x, h, mv), qq in zip(pts, q):
+            if mv in ("g", "l", "v"):
+                d.ellipse([qq[0] - 6, qq[1] - 6, qq[0] + 6, qq[1] + 6], fill=col)
+    for (n, x, h) in piece["grappins"]:
+        X, Y = p(x, h)
+        d.ellipse([X - 11, Y - 11, X + 11, Y + 11], outline=(255, 190, 30), width=4)
+        d.text((X, Y - 24), n, font=font(16), fill=(255, 200, 60), anchor="mm")
+    for (n, x, h) in piece["leviers"]:
+        X, Y = p(x, h)
+        d.rectangle([X - 7, Y - 7, X + 7, Y + 7], fill=(255, 60, 220))
+        d.text((X, Y + 22), n, font=font(15), fill=(255, 120, 230), anchor="mm")
+    for (n, x, h) in piece["cles"]:
+        X, Y = p(x, h)
+        d.regular_polygon((X, Y, 10), 4, rotation=45, fill=(90, 255, 120), outline=(0, 0, 0))
+        d.text((X + 12, Y - 20), n.split(" ")[0], font=font(15), fill=(90, 255, 120))
+    for (x, n) in piece["portes"]:
+        X, Y = p(x, 2.4)
+        d.text((X, Y - 10), "▲ " + n, font=font(15), fill=(255, 220, 160), anchor="mm")
+    # cartouche
+    d.text((40, 24), piece["titre"] + " — blockout 2D vérifié (rework, 26/11/2026)", font=font(34), fill=(255, 255, 255))
+    d.text((40, 70), "X %.1f → %.1f m (%.1f m) · %s · couloir de jeu Y = 2,15 · traits verts = plateformes, rouges = "
+           "dessous / plafonds, orange = instable, magenta = lanceur et levier" % (
+               piece["x0"], piece["x1"], piece["x1"] - piece["x0"], piece["note_plafond"]),
+           font=font(19, False), fill=(200, 200, 230))
+    y = 1000
+    for k, (nom, (col, _)) in enumerate(piece["chemins"].items()):
+        d.line([(40, y + 12 + 28 * k), (90, y + 12 + 28 * k)], fill=col, width=6)
+    lignes = [l for l in rapport if l.startswith("•")]
+    for k, l in enumerate(lignes):
+        d.text((100, y + 28 * k), l[2:], font=font(20, False), fill=(255, 255, 255))
+    autres = [l for l in rapport if not l.startswith("•")] or ["✔ aucun saut impossible, aucune hauteur libre insuffisante"]
+    for k, l in enumerate(autres[:9]):
+        d.text((1250, y + 28 * k), l.replace("✔", "OK").replace("✘", "ERREUR").replace("⚠", "ATTENTION"),
+               font=font(18, False),
+               fill=(255, 120, 120) if l.startswith("✘") else (255, 200, 90) if l.startswith("⚠") else (120, 255, 150))
+    im.save(fichier)
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    out = os.path.normpath(os.path.join(here, "..", "..", "docs", "niveaux", "rework"))
+    os.makedirs(out, exist_ok=True)
+    for k, piece in enumerate(PIECES):
+        rapport, L, t = verifier(piece)
+        print("==", piece["titre"])
+        for l in rapport:
+            print("  ", l)
+        dessiner(piece, rapport, os.path.join(out, "%02d-blockout-%s.png" % (k + 2, ["couloir-inferieur", "cuisine",
+                                                                                     "salon"][k])))

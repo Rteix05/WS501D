@@ -1,0 +1,1278 @@
+{
+ "floor": -2.6,
+ "lane_y": 2.15,
+ "rooms": [
+  {
+   "key": "CI",
+   "title": "3. Couloir inférieur (nouveau)",
+   "x0": 12.3,
+   "x1": 29.0,
+   "platforms": [
+    {
+     "name": "sol",
+     "x0": 12.45,
+     "x1": 29.0,
+     "h": 0.0,
+     "kind": "sol"
+    },
+    {
+     "name": "sac à dos",
+     "x0": 17.9,
+     "x1": 18.15,
+     "h": 0.22,
+     "kind": "plat"
+    },
+    {
+     "name": "banc",
+     "x0": 18.2,
+     "x1": 19.6,
+     "h": 0.44,
+     "kind": "plat"
+    },
+    {
+     "name": "tablette du banc (chaussures)",
+     "x0": 18.25,
+     "x1": 19.55,
+     "h": 0.2,
+     "kind": "plat"
+    },
+    {
+     "name": "tabouret d'entrée",
+     "x0": 19.72,
+     "x1": 20.02,
+     "h": 0.5,
+     "kind": "plat"
+    },
+    {
+     "name": "radiateur en fonte",
+     "x0": 20.1,
+     "x1": 20.9,
+     "h": 0.62,
+     "kind": "plat"
+    },
+    {
+     "name": "console d'entrée",
+     "x0": 21.05,
+     "x1": 22.45,
+     "h": 0.8,
+     "kind": "plat"
+    },
+    {
+     "name": "tablette de la console",
+     "x0": 21.1,
+     "x1": 22.4,
+     "h": 0.25,
+     "kind": "plat"
+    },
+    {
+     "name": "carton 1",
+     "x0": 22.6,
+     "x1": 23.1,
+     "h": 0.62,
+     "kind": "plat"
+    },
+    {
+     "name": "carton 2",
+     "x0": 23.1,
+     "x1": 23.6,
+     "h": 0.84,
+     "kind": "plat"
+    },
+    {
+     "name": "carton 3",
+     "x0": 23.6,
+     "x1": 24.1,
+     "h": 1.06,
+     "kind": "plat"
+    },
+    {
+     "name": "carton 4",
+     "x0": 24.1,
+     "x1": 24.6,
+     "h": 1.28,
+     "kind": "plat"
+    },
+    {
+     "name": "carton des DONS (ouvert)",
+     "x0": 24.6,
+     "x1": 25.2,
+     "h": 1.5,
+     "kind": "plat"
+    },
+    {
+     "name": "étagère à chapeaux",
+     "x0": 18.4,
+     "x1": 24.4,
+     "h": 1.72,
+     "kind": "plat"
+    },
+    {
+     "name": "cimaise haute (cadres)",
+     "x0": 18.6,
+     "x1": 27.4,
+     "h": 2.2,
+     "kind": "plat"
+    },
+    {
+     "name": "armoire à chaussures",
+     "x0": 27.75,
+     "x1": 28.65,
+     "h": 1.3,
+     "kind": "plat"
+    }
+   ],
+   "blocks": [
+    {
+     "name": "dessous du banc",
+     "x0": 18.2,
+     "x1": 19.6,
+     "h0": 0.41,
+     "h1": 0.44,
+     "kind": "plafond"
+    },
+    {
+     "name": "dessous de la console",
+     "x0": 21.05,
+     "x1": 22.45,
+     "h0": 0.77,
+     "h1": 0.8,
+     "kind": "plafond"
+    },
+    {
+     "name": "carton couché (tunnel)",
+     "x0": 22.6,
+     "x1": 23.6,
+     "h0": 0.3,
+     "h1": 0.4,
+     "kind": "bloc"
+    },
+    {
+     "name": "cartons empilés",
+     "x0": 22.6,
+     "x1": 23.1,
+     "h0": 0.4,
+     "h1": 0.62,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 23.1,
+     "x1": 23.6,
+     "h0": 0.4,
+     "h1": 0.84,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 23.6,
+     "x1": 24.1,
+     "h0": 0.0,
+     "h1": 1.06,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 24.1,
+     "x1": 24.6,
+     "h0": 0.0,
+     "h1": 1.28,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 24.6,
+     "x1": 25.2,
+     "h0": 0.0,
+     "h1": 1.5,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 17.9,
+     "x1": 18.15,
+     "h0": 0.0,
+     "h1": 0.22,
+     "kind": "bloc"
+    },
+    {
+     "name": "assise du tabouret",
+     "x0": 19.72,
+     "x1": 20.02,
+     "h0": 0.47,
+     "h1": 0.5,
+     "kind": "plafond"
+    },
+    {
+     "name": "radiateur (sur pieds)",
+     "x0": 20.1,
+     "x1": 20.9,
+     "h0": 0.1,
+     "h1": 0.62,
+     "kind": "bloc"
+    },
+    {
+     "name": "étagère à chapeaux",
+     "x0": 18.4,
+     "x1": 24.4,
+     "h0": 1.69,
+     "h1": 1.72,
+     "kind": "plafond"
+    },
+    {
+     "name": "cimaise haute",
+     "x0": 18.6,
+     "x1": 27.4,
+     "h0": 2.17,
+     "h1": 2.2,
+     "kind": "plafond"
+    },
+    {
+     "name": "",
+     "x0": 27.75,
+     "x1": 28.65,
+     "h0": 0.0,
+     "h1": 1.3,
+     "kind": "bloc"
+    },
+    {
+     "name": "porte de la cuisine",
+     "x0": 28.98,
+     "x1": 29.02,
+     "h0": 0.0,
+     "h1": 2.1,
+     "kind": "porte"
+    },
+    {
+     "name": "chapeau melon",
+     "x0": 21.9,
+     "x1": 22.1,
+     "h0": 1.72,
+     "h1": 1.84,
+     "kind": "obstacle"
+    },
+    {
+     "name": "vase",
+     "x0": 23.0,
+     "x1": 23.12,
+     "h0": 2.2,
+     "h1": 2.36,
+     "kind": "obstacle"
+    }
+   ],
+   "grapples": [
+    {
+     "name": "G1 lampe suspendue",
+     "x": 18.5,
+     "h": 2.45
+    },
+    {
+     "name": "G2 suspension du hall",
+     "x": 27.9,
+     "h": 2.45
+    }
+   ],
+   "levers": [
+    {
+     "name": "poignée de porte",
+     "x": 28.95,
+     "h": 1.05
+    }
+   ],
+   "keys": [
+    {
+     "name": "K1 sous l'escalier",
+     "x": 13.6,
+     "h": 0.05
+    },
+    {
+     "name": "K2 au-dessus de G2",
+     "x": 27.9,
+     "h": 2.75
+    },
+    {
+     "name": "K3 dans le carton DONS",
+     "x": 24.9,
+     "h": 1.15
+    }
+   ],
+   "dangers": [
+    {
+     "name": "aspirateur-robot (patrouille du sol)",
+     "x0": 22.6,
+     "x1": 28.5,
+     "h": 0.05
+    }
+   ],
+   "ceiling": [
+    [
+     12.3,
+     2.4
+    ],
+    [
+     15.3,
+     0.2
+    ],
+    [
+     15.3,
+     5.2
+    ],
+    [
+     17.6,
+     5.2
+    ],
+    [
+     17.6,
+     3.6
+    ],
+    [
+     29.0,
+     3.6
+    ]
+   ]
+  },
+  {
+   "key": "N3",
+   "title": "4. Cuisine (déplacée, agrandie, boucle forcée)",
+   "x0": 29.0,
+   "x1": 43.5,
+   "platforms": [
+    {
+     "name": "sol",
+     "x0": 29.0,
+     "x1": 43.5,
+     "h": 0.0,
+     "kind": "sol"
+    },
+    {
+     "name": "gobelet",
+     "x0": 29.865,
+     "x1": 29.975,
+     "h": 0.12,
+     "kind": "plat"
+    },
+    {
+     "name": "seau",
+     "x0": 30.16,
+     "x1": 30.44,
+     "h": 0.3,
+     "kind": "plat"
+    },
+    {
+     "name": "chaise",
+     "x0": 30.55,
+     "x1": 30.97,
+     "h": 0.46,
+     "kind": "plat"
+    },
+    {
+     "name": "réhausseur",
+     "x0": 30.64,
+     "x1": 30.9,
+     "h": 0.58,
+     "kind": "plat"
+    },
+    {
+     "name": "table (nappe)",
+     "x0": 30.94,
+     "x1": 31.89,
+     "h": 0.755,
+     "kind": "plat"
+    },
+    {
+     "name": "tiroir bas",
+     "x0": 31.865,
+     "x1": 32.25,
+     "h": 0.21,
+     "kind": "plat"
+    },
+    {
+     "name": "tiroir du milieu (levier)",
+     "x0": 32.01,
+     "x1": 32.25,
+     "h": 0.45,
+     "kind": "levier"
+    },
+    {
+     "name": "tiroir haut",
+     "x0": 32.105,
+     "x1": 32.25,
+     "h": 0.68,
+     "kind": "plat"
+    },
+    {
+     "name": "plan de travail A",
+     "x0": 32.21,
+     "x1": 34.25,
+     "h": 0.9,
+     "kind": "plat"
+    },
+    {
+     "name": "bocal",
+     "x0": 32.5,
+     "x1": 32.64,
+     "h": 1.12,
+     "kind": "plat"
+    },
+    {
+     "name": "boîte à pois",
+     "x0": 32.8,
+     "x1": 32.98,
+     "h": 1.08,
+     "kind": "plat"
+    },
+    {
+     "name": "marmite",
+     "x0": 33.9,
+     "x1": 34.16,
+     "h": 1.05,
+     "kind": "plat"
+    },
+    {
+     "name": "fond de l'évier",
+     "x0": 34.3,
+     "x1": 35.0,
+     "h": 0.7,
+     "kind": "piege"
+    },
+    {
+     "name": "plan de travail B",
+     "x0": 35.05,
+     "x1": 36.24,
+     "h": 0.9,
+     "kind": "plat"
+    },
+    {
+     "name": "grille-pain (lanceur)",
+     "x0": 35.42,
+     "x1": 35.7,
+     "h": 1.11,
+     "kind": "lanceur"
+    },
+    {
+     "name": "cuisinière (plaques chaudes)",
+     "x0": 36.24,
+     "x1": 37.04,
+     "h": 0.9,
+     "kind": "danger"
+    },
+    {
+     "name": "plan de travail C",
+     "x0": 37.04,
+     "x1": 41.6,
+     "h": 0.9,
+     "kind": "plat"
+    },
+    {
+     "name": "boîte à pain",
+     "x0": 40.85,
+     "x1": 41.2,
+     "h": 1.12,
+     "kind": "plat"
+    },
+    {
+     "name": "bocaux empilés",
+     "x0": 41.28,
+     "x1": 41.48,
+     "h": 1.34,
+     "kind": "plat"
+    },
+    {
+     "name": "étagère ouverte basse",
+     "x0": 36.6,
+     "x1": 41.1,
+     "h": 1.55,
+     "kind": "plat"
+    },
+    {
+     "name": "étagère ouverte haute",
+     "x0": 36.8,
+     "x1": 42.6,
+     "h": 2.2,
+     "kind": "plat"
+    },
+    {
+     "name": "dessus du frigo",
+     "x0": 42.6,
+     "x1": 43.3,
+     "h": 1.8,
+     "kind": "plat"
+    },
+    {
+     "name": "gamelle",
+     "x0": 41.75,
+     "x1": 41.97,
+     "h": 0.08,
+     "kind": "plat"
+    },
+    {
+     "name": "chat endormi",
+     "x0": 42.05,
+     "x1": 42.47,
+     "h": 0.24,
+     "kind": "danger"
+    }
+   ],
+   "blocks": [
+    {
+     "name": "dessous de la table",
+     "x0": 30.94,
+     "x1": 31.89,
+     "h0": 0.64,
+     "h1": 0.66,
+     "kind": "plafond"
+    },
+    {
+     "name": "meubles bas",
+     "x0": 32.25,
+     "x1": 41.6,
+     "h0": 0.0,
+     "h1": 0.86,
+     "kind": "bloc"
+    },
+    {
+     "name": "cuisinière",
+     "x0": 36.24,
+     "x1": 37.04,
+     "h0": 0.0,
+     "h1": 0.9,
+     "kind": "bloc"
+    },
+    {
+     "name": "placard haut",
+     "x0": 31.95,
+     "x1": 34.45,
+     "h0": 1.5,
+     "h1": 2.25,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 29.865,
+     "x1": 29.975,
+     "h0": 0.0,
+     "h1": 0.12,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 30.16,
+     "x1": 30.44,
+     "h0": 0.0,
+     "h1": 0.3,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 30.55,
+     "x1": 30.97,
+     "h0": 0.43,
+     "h1": 0.46,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 32.5,
+     "x1": 32.64,
+     "h0": 0.9,
+     "h1": 1.12,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 32.8,
+     "x1": 32.98,
+     "h0": 0.9,
+     "h1": 1.08,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 33.9,
+     "x1": 34.16,
+     "h0": 0.9,
+     "h1": 1.05,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 35.42,
+     "x1": 35.7,
+     "h0": 0.9,
+     "h1": 1.11,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 40.85,
+     "x1": 41.2,
+     "h0": 0.9,
+     "h1": 1.12,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 41.28,
+     "x1": 41.48,
+     "h0": 0.9,
+     "h1": 1.34,
+     "kind": "bloc"
+    },
+    {
+     "name": "étagère basse",
+     "x0": 36.6,
+     "x1": 41.1,
+     "h0": 1.52,
+     "h1": 1.55,
+     "kind": "plafond"
+    },
+    {
+     "name": "étagère haute",
+     "x0": 36.8,
+     "x1": 42.6,
+     "h0": 2.17,
+     "h1": 2.2,
+     "kind": "plafond"
+    },
+    {
+     "name": "frigo",
+     "x0": 42.6,
+     "x1": 43.3,
+     "h0": 0.0,
+     "h1": 1.8,
+     "kind": "bloc"
+    },
+    {
+     "name": "barrière bébé",
+     "x0": 43.4,
+     "x1": 43.5,
+     "h0": 0.0,
+     "h1": 0.8,
+     "kind": "porte"
+    },
+    {
+     "name": "",
+     "x0": 41.75,
+     "x1": 41.97,
+     "h0": 0.0,
+     "h1": 0.08,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 42.05,
+     "x1": 42.47,
+     "h0": 0.0,
+     "h1": 0.24,
+     "kind": "bloc"
+    }
+   ],
+   "grapples": [
+    {
+     "name": "G1 poignée du placard",
+     "x": 34.39,
+     "h": 1.5
+    },
+    {
+     "name": "G2 poêle (barre à ustensiles)",
+     "x": 36.45,
+     "h": 1.95
+    }
+   ],
+   "levers": [
+    {
+     "name": "cuillère (tiroir du milieu)",
+     "x": 32.215,
+     "h": 0.25
+    },
+    {
+     "name": "loquet de la barrière",
+     "x": 43.4,
+     "h": 1.0
+    }
+   ],
+   "keys": [
+    {
+     "name": "K1 fond de l'évier",
+     "x": 34.7,
+     "h": 0.73
+    },
+    {
+     "name": "K2 bout de l'étagère haute",
+     "x": 42.45,
+     "h": 2.25
+    },
+    {
+     "name": "K3 gamelle du chat",
+     "x": 41.86,
+     "h": 0.11
+    }
+   ],
+   "dangers": [
+    {
+     "name": "plaques encore chaudes",
+     "x0": 36.24,
+     "x1": 37.04,
+     "h": 0.92
+    }
+   ],
+   "ceiling": [
+    [
+     29.0,
+     3.0
+    ],
+    [
+     43.5,
+     3.0
+    ]
+   ]
+  },
+  {
+   "key": "SAL",
+   "title": "5. Salon (déplacé, agrandi, boucle forcée)",
+   "x0": 43.5,
+   "x1": 59.5,
+   "platforms": [
+    {
+     "name": "sol",
+     "x0": 43.5,
+     "x1": 59.5,
+     "h": 0.0,
+     "kind": "sol"
+    },
+    {
+     "name": "cube",
+     "x0": 44.12,
+     "x1": 44.2,
+     "h": 0.08,
+     "kind": "plat"
+    },
+    {
+     "name": "tour de cubes",
+     "x0": 44.32,
+     "x1": 44.4,
+     "h": 0.16,
+     "kind": "plat"
+    },
+    {
+     "name": "magazines",
+     "x0": 44.75,
+     "x1": 45.02,
+     "h": 0.13,
+     "kind": "plat"
+    },
+    {
+     "name": "coffre à jouets",
+     "x0": 45.12,
+     "x1": 45.72,
+     "h": 0.35,
+     "kind": "plat"
+    },
+    {
+     "name": "table basse",
+     "x0": 45.8,
+     "x1": 46.72,
+     "h": 0.44,
+     "kind": "plat"
+    },
+    {
+     "name": "tablette de la table basse",
+     "x0": 45.83,
+     "x1": 46.69,
+     "h": 0.12,
+     "kind": "plat"
+    },
+    {
+     "name": "pouf",
+     "x0": 46.8,
+     "x1": 47.22,
+     "h": 0.42,
+     "kind": "plat"
+    },
+    {
+     "name": "accoudoir",
+     "x0": 47.4,
+     "x1": 47.58,
+     "h": 0.64,
+     "kind": "plat"
+    },
+    {
+     "name": "coussins du dossier (instables)",
+     "x0": 47.58,
+     "x1": 49.52,
+     "h": 0.86,
+     "kind": "instable"
+    },
+    {
+     "name": "accoudoir",
+     "x0": 49.52,
+     "x1": 49.7,
+     "h": 0.64,
+     "kind": "plat"
+    },
+    {
+     "name": "rebord de fenêtre",
+     "x0": 47.8,
+     "x1": 49.3,
+     "h": 1.1,
+     "kind": "plat"
+    },
+    {
+     "name": "guéridon",
+     "x0": 49.77,
+     "x1": 50.19,
+     "h": 0.56,
+     "kind": "plat"
+    },
+    {
+     "name": "meuble TV",
+     "x0": 50.27,
+     "x1": 51.56,
+     "h": 0.5,
+     "kind": "plat"
+    },
+    {
+     "name": "étagère au-dessus de la TV",
+     "x0": 50.3,
+     "x1": 52.2,
+     "h": 1.52,
+     "kind": "plat"
+    },
+    {
+     "name": "âtre",
+     "x0": 52.3,
+     "x1": 54.45,
+     "h": 0.08,
+     "kind": "plat"
+    },
+    {
+     "name": "manteau de la cheminée",
+     "x0": 52.3,
+     "x1": 54.45,
+     "h": 1.15,
+     "kind": "plat"
+    },
+    {
+     "name": "panier en osier",
+     "x0": 54.51,
+     "x1": 54.69,
+     "h": 0.2,
+     "kind": "plat"
+    },
+    {
+     "name": "gradin 1",
+     "x0": 54.7,
+     "x1": 54.96,
+     "h": 0.38,
+     "kind": "plat"
+    },
+    {
+     "name": "marche",
+     "x0": 54.818,
+     "x1": 54.948,
+     "h": 0.57,
+     "kind": "plat"
+    },
+    {
+     "name": "gradin 2",
+     "x0": 54.96,
+     "x1": 55.22,
+     "h": 0.76,
+     "kind": "plat"
+    },
+    {
+     "name": "marche",
+     "x0": 55.078,
+     "x1": 55.208,
+     "h": 0.95,
+     "kind": "plat"
+    },
+    {
+     "name": "gradin 3",
+     "x0": 55.22,
+     "x1": 55.48,
+     "h": 1.14,
+     "kind": "plat"
+    },
+    {
+     "name": "marche",
+     "x0": 55.338,
+     "x1": 55.468,
+     "h": 1.33,
+     "kind": "plat"
+    },
+    {
+     "name": "gradin 4",
+     "x0": 55.48,
+     "x1": 55.74,
+     "h": 1.52,
+     "kind": "plat"
+    },
+    {
+     "name": "marche",
+     "x0": 55.598,
+     "x1": 55.728,
+     "h": 1.71,
+     "kind": "plat"
+    },
+    {
+     "name": "gradin 5 (sommet)",
+     "x0": 55.74,
+     "x1": 56.0,
+     "h": 1.9,
+     "kind": "plat"
+    },
+    {
+     "name": "pouf poire",
+     "x0": 56.07,
+     "x1": 56.51,
+     "h": 0.36,
+     "kind": "plat"
+    },
+    {
+     "name": "étagère haute à plantes",
+     "x0": 47.6,
+     "x1": 55.55,
+     "h": 2.1,
+     "kind": "plat"
+    },
+    {
+     "name": "entrait de la charpente",
+     "x0": 47.8,
+     "x1": 57.6,
+     "h": 2.75,
+     "kind": "plat"
+    },
+    {
+     "name": "étagère près de la porte-fenêtre",
+     "x0": 58.3,
+     "x1": 59.0,
+     "h": 1.3,
+     "kind": "plat"
+    },
+    {
+     "name": "banquette",
+     "x0": 57.95,
+     "x1": 59.2,
+     "h": 0.45,
+     "kind": "plat"
+    }
+   ],
+   "blocks": [
+    {
+     "name": "",
+     "x0": 44.12,
+     "x1": 44.2,
+     "h0": 0,
+     "h1": 0.08,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 44.32,
+     "x1": 44.4,
+     "h0": 0,
+     "h1": 0.16,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 44.75,
+     "x1": 45.02,
+     "h0": 0,
+     "h1": 0.13,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 45.12,
+     "x1": 45.72,
+     "h0": 0,
+     "h1": 0.35,
+     "kind": "bloc"
+    },
+    {
+     "name": "dessous table",
+     "x0": 45.8,
+     "x1": 46.72,
+     "h0": 0.405,
+     "h1": 0.44,
+     "kind": "plafond"
+    },
+    {
+     "name": "",
+     "x0": 46.8,
+     "x1": 47.22,
+     "h0": 0,
+     "h1": 0.42,
+     "kind": "bloc"
+    },
+    {
+     "name": "canapé",
+     "x0": 47.4,
+     "x1": 49.7,
+     "h0": 0.18,
+     "h1": 0.64,
+     "kind": "bloc"
+    },
+    {
+     "name": "coussins",
+     "x0": 47.58,
+     "x1": 49.52,
+     "h0": 0.64,
+     "h1": 0.86,
+     "kind": "bloc"
+    },
+    {
+     "name": "dessous du rebord",
+     "x0": 47.8,
+     "x1": 49.3,
+     "h0": 1.06,
+     "h1": 1.1,
+     "kind": "plafond"
+    },
+    {
+     "name": "",
+     "x0": 49.77,
+     "x1": 50.19,
+     "h0": 0.53,
+     "h1": 0.56,
+     "kind": "bloc"
+    },
+    {
+     "name": "meuble TV suspendu",
+     "x0": 50.27,
+     "x1": 51.56,
+     "h0": 0.1,
+     "h1": 0.5,
+     "kind": "bloc"
+    },
+    {
+     "name": "dessous de l'étagère",
+     "x0": 50.3,
+     "x1": 52.2,
+     "h0": 1.49,
+     "h1": 1.52,
+     "kind": "plafond"
+    },
+    {
+     "name": "jambage",
+     "x0": 52.4,
+     "x1": 52.7,
+     "h0": 0.08,
+     "h1": 1.05,
+     "kind": "bloc"
+    },
+    {
+     "name": "jambage",
+     "x0": 54.05,
+     "x1": 54.35,
+     "h0": 0.08,
+     "h1": 1.05,
+     "kind": "bloc"
+    },
+    {
+     "name": "manteau",
+     "x0": 52.3,
+     "x1": 54.45,
+     "h0": 1.05,
+     "h1": 1.15,
+     "kind": "bloc"
+    },
+    {
+     "name": "âtre",
+     "x0": 52.3,
+     "x1": 54.45,
+     "h0": 0,
+     "h1": 0.08,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 54.51,
+     "x1": 54.69,
+     "h0": 0,
+     "h1": 0.2,
+     "kind": "bloc"
+    },
+    {
+     "name": "bibliothèque",
+     "x0": 54.7,
+     "x1": 54.96,
+     "h0": 0,
+     "h1": 0.38,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 54.96,
+     "x1": 55.22,
+     "h0": 0,
+     "h1": 0.76,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 55.22,
+     "x1": 55.48,
+     "h0": 0,
+     "h1": 1.14,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 55.48,
+     "x1": 55.74,
+     "h0": 0,
+     "h1": 1.52,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 55.74,
+     "x1": 56.0,
+     "h0": 0,
+     "h1": 1.9,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 54.818,
+     "x1": 54.948,
+     "h0": 0.38,
+     "h1": 0.57,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 55.078,
+     "x1": 55.208,
+     "h0": 0.76,
+     "h1": 0.95,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 55.338,
+     "x1": 55.468,
+     "h0": 1.14,
+     "h1": 1.33,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 55.598,
+     "x1": 55.728,
+     "h0": 1.52,
+     "h1": 1.71,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 56.07,
+     "x1": 56.51,
+     "h0": 0,
+     "h1": 0.36,
+     "kind": "bloc"
+    },
+    {
+     "name": "étagère haute",
+     "x0": 47.6,
+     "x1": 55.55,
+     "h0": 2.07,
+     "h1": 2.1,
+     "kind": "plafond"
+    },
+    {
+     "name": "entrait",
+     "x0": 47.8,
+     "x1": 57.6,
+     "h0": 2.6,
+     "h1": 2.75,
+     "kind": "plafond"
+    },
+    {
+     "name": "étagère",
+     "x0": 58.3,
+     "x1": 59.0,
+     "h0": 1.27,
+     "h1": 1.3,
+     "kind": "plafond"
+    },
+    {
+     "name": "banquette",
+     "x0": 57.95,
+     "x1": 59.2,
+     "h0": 0,
+     "h1": 0.45,
+     "kind": "bloc"
+    },
+    {
+     "name": "porte-fenêtre",
+     "x0": 59.48,
+     "x1": 59.52,
+     "h0": 0,
+     "h1": 2.3,
+     "kind": "porte"
+    }
+   ],
+   "grapples": [
+    {
+     "name": "G1 suspension (pendue à l'entrait)",
+     "x": 49.65,
+     "h": 1.62
+    },
+    {
+     "name": "G2 suspension en rotin",
+     "x": 47.7,
+     "h": 2.45
+    }
+   ],
+   "levers": [
+    {
+     "name": "poignée de la porte-fenêtre",
+     "x": 59.4,
+     "h": 1.05
+    }
+   ],
+   "keys": [
+    {
+     "name": "K1 sous le canapé",
+     "x": 48.6,
+     "h": 0.04
+    },
+    {
+     "name": "K2 au-dessus de G1",
+     "x": 49.65,
+     "h": 1.95
+    },
+    {
+     "name": "K3 sous le meuble TV",
+     "x": 50.9,
+     "h": 0.04
+    }
+   ],
+   "dangers": [
+    {
+     "name": "braises dans le foyer",
+     "x0": 52.8,
+     "x1": 54.0,
+     "h": 0.1
+    }
+   ],
+   "ceiling": [
+    [
+     43.5,
+     2.8
+    ],
+    [
+     51.5,
+     4.5
+    ],
+    [
+     59.5,
+     2.8
+    ]
+   ]
+  }
+ ]
+}

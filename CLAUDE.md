@@ -8,17 +8,34 @@ Projet de groupe d'étudiants MMI : un **jeu d'arcade sous Unity** (web + borne 
 | `docs/CONSIGNES.md` | Consignes officielles de la SAÉ : livrables, plateformes, planning |
 | `docs/BORNE.md` | **Cahier des charges de la borne Anatidae** : contraintes, Toolkit Unity, API, exercices |
 | `GAMEPLAY.md` | *(exploration en pause)* reprise de SpeedRunners |
-| `docs/MOODBOARD.md` | *(exploration en pause)* pistes de DA, musique, sound design, juice |
+| `docs/MOODBOARD.md` | **DA V5 « Panique Mécanique »** : histoire de Clic (maison, carton des dons), DA juicy (Sunset Overdrive, Saints Row) + animation SpeedRunners, animation, matériaux, maps, panique (document visuel : `docs/moodboard/panique-mecanique.html`, planches dans `docs/moodboard/v5/`) |
+| `docs/ecrans/` | Écrans du jeu en SVG. `vectoriser.py` vectorise les planches validées (détail conservé), `build.py` compose les écrans. Ne pas redessiner les persos à la main en SVG simplifié |
+| `docs/niveaux/N1-CHAMBRE-LD.md` | **Niveau 1 (chambre) en 3D** : plan de level design (zones, paliers, chemins, échelle de Clic 0,15 m). Scène `blender/N1_chambre_LD_v1.blend`, rendus dans `docs/niveaux/n1-chambre/`. Blockout à valider |
+| `docs/niveaux/N2-COULOIR-LD.md` | **Niveau 2 (couloir) en 3D** : blockout (seuil, plinthe, sous la commode, range-chaussures, câbles, escalier à boosts, porte de la cuisine). Collection `N2_COULOIR` de la session Blender partagée. À valider |
+| `docs/niveaux/N3-CUISINE-LD.md` | **Niveau 3 (cuisine) en 3D** : blockout (damier et aspirateur, chaise et table, tiroirs à levier-cuillère, évier et grappin, grille-pain lanceur, chat, chatière). Collection `N3_CUISINE` de la session partagée, reconstruite par `blender/niveaux/build_n3_cuisine.py`. Prolonge l'aperçu de cuisine du N2 sans le modifier. À valider |
+| `docs/niveaux/SALON-LD.md` | **Salon (rez-de-chaussée) en 3D** : level design + modélisation détaillée (canapé à coussins instables, table basse poussée contre le mur, meuble TV suspendu à glissade, suspension-grappin, bibliothèque en escalier, aube). Collection `SAL_SALON`, script `blender/niveaux/build_salon.py`. Il vient désormais **après la cuisine** (voir `REWORK-MAISON.md`). En session partagée, ne pas relancer les scripts de construction (doublons) : retoucher en place |
+| `docs/niveaux/REWORK-MAISON.md` | **Rework de la maison (26/11/2026, appliqué, à valider)** : progression chambre → couloir de l'étage + escalier → **couloir inférieur** (nouveau, `CI_COULOIR_INF`) → **cuisine** (déplacée en X 29–43,5) → **salon** (déplacé en X 43,5–59,5, plafond cathédrale). Couloir de jeu Y = 2,15 partout au rez-de-chaussée ; boucles forcées (≈ 50–60 s par pièce). Scripts `blender/niveaux/rework_*.py`. Les positions des docs N3 et salon sont antérieures |
+| `docs/JOURNAL-IA.md` | Journal de l'usage de l'IA : prompts principaux, outils, corrections |
+| `docs/PROTO25D-CAMERA-GAMEFEEL.md` | **Proto 2,5D Unity (26/11/2026)** : projet passé en **URP**, caméra « diorama » Cinemachine 3 + Splines, rythme ralenti (v6), Animator de Cosmo (clips intégrés), modes Solo/Coop/OUT! |
+| `docs/trailer/` | **Bande-annonce d'avancement** (30 s, 22/11/2026) : Duck, Cosmo et Agent Banane fuient l'aspirateur-robot (boss) de la chambre au couloir. Scripts pour la refaire dans `blender/trailer/` (voir son `README.md`) |
 | `docs/UI.md` | *(exploration en pause)* maquettes d'interface B4 |
 
-## État actuel (19/10/2026)
-- **Le thème et la DA ne sont PAS choisis.** Le gameplay SpeedRunners, le nom « OUT! », le moodboard et les maquettes B4 sont une **exploration mise en pause**. Ne t'en sers pas comme décisions.
+## État actuel
+- **DA V5 (12/11/2026)** : cartoon **juicy** (couleurs bonbon, rendu brillant, pas de rouille) façon **Sunset Overdrive / Saints Row**, corps et animations façon **SpeedRunners**. L'émotion centrale est **la PANIQUE**, et le protagoniste est un **vrai jouet mécanique remontable**. Voir `docs/MOODBOARD.md`.
+  - On est en phase de conception. Pistes recommandées, **à valider par l'équipe** :
+    - **Histoire V4** : Clic (tête de tôle sous une capuche sarcelle, clé papillon dorée dans le dos, `docs/moodboard/v5/01b-turnaround-capuche.jpg`), un jouet à manivelle qui fuit le carton des dons à travers la maison avant l'aube ;
+    - **décidé** : mode solo = 4 niveaux en ligne droite (bac à jouets, couloir, cuisine, jardin) ; mode multi = la boucle V6 habillée en maison, avec 4 jouets de la même gamme (Clic, Kwak, Badaboum, Cosmo) ;
+    - à arbitrer : la bande-manivelle sur le bord du téléphone (vide = très lent, surcharge = perso déréglé). Voir `docs/MOODBOARD.md`.
+  - **Journal IA** : `docs/JOURNAL-IA.md`. Ajoute une entrée à chaque série de générations (prompts, outils, corrections).
+  - **Décidé le 12/11/2026 : le jeu s'appelle OUT!** (« Panique Mécanique » est le nom de la DA) **et sera en 2,5D** : décors et personnages en 3D plus tard, interface en 2D.
+  - ~~Ne pas toucher au gameplay, aux contrôles, à l'UI ni à l'architecture pendant cette phase.~~ **Reprise du gameplay le 26/11/2026** sur le proto 2,5D (`Desktop/anatidae-toolkit/Assets/Proto25D`) : voir `docs/PROTO25D-CAMERA-GAMEFEEL.md`. Règle des retardataires : solo / coop = points de vie + rappel par le fil de remontage ; mode OUT! = élimination façon SpeedRunners.
+- Les maquettes B4 (`docs/UI.md`) restent une exploration. Le style de l'UI sera revu plus tard, à partir de la DA V4.
 - **Pour l'instant, on suit le cours imposé** : installer la borne Anatidae en local, prendre en main l'Anatidae Toolkit, faire un mini-jeu de cube puis un squelette de jeu. Voir `docs/BORNE.md`.
 - L'équipe donnera plus tard son thème et sa DA. Mets alors ces fichiers à jour.
 - **Prototype « OUT! lite » (20/10/2026)** fait pour la fin de l'exercice 2 (squelette), à la demande de l'utilisateur.
   - Il reprend `GAMEPLAY.md` et la maquette B4.
   - Il se joue de 1 à 4 joueurs, avec la borne, le clavier ou un téléphone.
-  - Le code est dans le projet Unity local `anatidae-toolkit/Assets/OUT/`, qui n'est pas encore dans ce dépôt. Le serveur des manettes téléphone est dans `serveur-manettes/`.
+  - Le code est dans le projet Unity local `anatidae-toolkit/Assets/OUT/`. Une copie du projet Unity (OUT, Proto25D, map, réglages) est dans ce dépôt sous `unity/anatidae-toolkit/` (copie du 26/11/2026, à ouvrir avec Unity 6000.0.40f1). Le serveur des manettes téléphone est dans `serveur-manettes/`.
   - Commandes (3 boutons, comme l'impose la borne) :
     - B1 : saut ;
     - B2 : grappin ;
@@ -53,7 +70,7 @@ Projet de groupe d'étudiants MMI : un **jeu d'arcade sous Unity** (web + borne 
 - Retour au menu avec le bouton blanc, et au bout de 60 s d'inactivité. Dead zone sur les joysticks.
 
 ## Pas encore décidé
-- **Le thème, la DA et le gameplay.**
+- L'univers précis, le design final du héros et son nom (voir les décisions à valider dans `docs/MOODBOARD.md`).
 - La plateforme (tirage au sort en semaine 2).
 - La stack du site (back-end, BDD, API jeu ↔ site).
 

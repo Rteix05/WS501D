@@ -1,0 +1,178 @@
+# Carte V3 de OUT! : grande boucle à plusieurs chemins, avec portes à levier, lanceurs, boosts au sol.
+# Échelle du jeu : 0,25 u/px. Repères physiques (en px) : coureur ≈ 6 px de haut, saut ≈ 22 px de haut / ≈ 47 px de long,
+# grappin ≈ 80 px tiré à 45–75° (plafonds à ≤ 64 px au-dessus du sol pour s'y accrocher), puits « mur à mur » ≈ 24 px.
+# Sorties : map_v3_mask.png (noir = solide) + map_v3_markers.json (pour build_map.py) + map_v3.svg (Figma) + aperçu.
+import json, sys, os
+from PIL import Image, ImageDraw
+
+OUT = sys.argv[1]
+W, H = 2320, 1260
+
+# ---------- Air (rectangles creusés dans le noir) ----------
+air = {
+    # Haut : deux voies vers la droite
+    "T1": (140, 86, 2140, 150),          # voie du toit (sol y=150)
+    "T2": (300, 236, 2140, 300),         # voie couverte (sol y=300)
+    "T1>T2 trou": (600, 150, 640, 236),
+    "T1 grappin": (1000, 150, 1140, 236),
+    "T1 trappe": (1500, 150, 1560, 236),
+    "T2>T1 lanceur": (1780, 150, 1840, 236),
+    # Colonne de droite : on descend
+    "Colonne droite": (2140, 86, 2260, 1200),
+    # Raccourci du milieu (porte à levier) vers la gauche
+    "M": (140, 396, 2140, 460),
+    "M fosse": (1300, 460, 1420, 976),   # tomber ici = retour dans la voie B1
+    # Bas : deux voies vers la gauche
+    "B1": (700, 976, 2140, 1040),
+    "B2": (960, 1136, 2140, 1200),
+    "B1 grappin": (1500, 1040, 1640, 1136),
+    "B1 trappe": (1100, 1040, 1160, 1136),
+    "B2>B1 lanceur": (960, 1040, 1040, 1136),
+    # Gauche : escalier à lanceurs puis tube de propulsion jusqu'au toit
+    "Escalier": (140, 480, 700, 1076),
+    "Tube": (60, 86, 140, 620),
+}
+# Solides ajoutés dans l'air (marches de l'escalier, corniches, haies)
+solids = {
+    "Marche 952": (420, 952, 513, 1076),
+    "Marche 828": (327, 828, 420, 1076),
+    "Marche 704": (233, 704, 327, 1076),
+    "Marche 580": (140, 580, 233, 1076),
+    "Corniche levier": (2140, 460, 2215, 472),
+    "Corniche droite": (2205, 700, 2260, 712),
+    "Rebord B1": (2140, 1040, 2185, 1052),
+    "Haie T1": (480, 134, 500, 150),
+    "Haie T2 a": (800, 284, 816, 300),
+    "Haie T2 b": (1100, 284, 1116, 300),
+    "Haie M": (900, 444, 916, 460),
+    "Haie B1": (1300, 1024, 1316, 1040),
+    "Haie B2": (1600, 1184, 1616, 1200),
+}
+# bosses en pente (polygones), pour glisser
+bumps = [
+    [(1180, 1200), (1230, 1176), (1270, 1176), (1320, 1200)],
+    [(1900, 300), (1940, 280), (1980, 280), (2020, 300)],
+    [(600, 460), (640, 440), (680, 440), (720, 460)],
+]
+
+M = {
+    "start": [330, 150],
+    "cuts": [[60, 140, 200]],          # ligne d'arrivée dans le tube (côté arrivée = en dessous)
+    # lanceurs : [x0, x1, y du sol, hauteur atteinte en px]
+    "launchers": [[66, 134, 620, 170], [515, 552, 1076, 150], [422, 459, 952, 150], [329, 366, 828, 150],
+                  [235, 272, 704, 150], [1786, 1834, 300, 190], [966, 1034, 1200, 205]],
+    # anneaux de propulsion du tube : [x0, x1, y, hauteur atteinte en px]
+    "rings": [[60, 140, 540, 170], [60, 140, 420, 170], [60, 140, 290, 170]],
+    # boosts au sol : [x0, x1, y du sol, direction]
+    "boosts": [[360, 440, 150, 1], [1250, 1330, 150, 1], [480, 560, 300, 1], [1300, 1380, 300, 1],
+               [1700, 1780, 460, -1], [760, 840, 460, -1], [1850, 1930, 1040, -1], [1900, 1980, 1200, -1], [1400, 1480, 1200, -1]],
+    # portes : [x0, y0, x1, y1 (fermée), charnière 0=gauche 1=droite 2=haut]
+    "doors": [[1500, 150, 1560, 158, 0], [2132, 396, 2140, 460, 2], [1100, 1040, 1160, 1048, 1]],
+    # leviers : [x, y du sol, porte, durée d'ouverture en s]
+    "levers": [[1640, 150, 0, 3], [2190, 460, 1, 4], [1030, 1040, 2, 3]],
+    "items": [[800, 138], [1420, 288], [1100, 448], [1750, 1028], [1300, 1188], [470, 940], [100, 360]],
+    "crates": [[900, 150], [1650, 300], [1500, 460], [1250, 1040], [1750, 1200]],
+    "gems": [[1050, 120], [1950, 260], [1360, 420], [1560, 1000], [1700, 1160], [600, 1050]],
+}
+
+def rect_pts(r):
+    x0, y0, x1, y1 = r
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+os.makedirs(OUT, exist_ok=True)
+
+# ---------- Masque de collisions ----------
+im = Image.new('RGB', (W, H), (0, 0, 0))
+d = ImageDraw.Draw(im)
+for r in air.values(): d.rectangle([r[0], r[1], r[2] - 1, r[3] - 1], fill=(255, 230, 0))
+for r in solids.values(): d.rectangle([r[0], r[1], r[2] - 1, r[3] - 1], fill=(0, 0, 0))
+for p in bumps: d.polygon(p, fill=(0, 0, 0))
+im.save(os.path.join(OUT, 'map_v3_mask.png'))
+json.dump(M, open(os.path.join(OUT, 'map_v3_markers.json'), 'w'), indent=1)
+
+# ---------- SVG pour Figma ----------
+YEL, BLK, WHT, RED, BLU, GRN = "#FFE600", "#111111", "#F5F5F5", "#E63946", "#3A86FF", "#2BB673"
+LEG = 260
+def pts(p): return " ".join(f"{x},{y}" for x, y in p)
+s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H + LEG}" viewBox="0 0 {W} {H + LEG}">',
+     f'<rect width="{W}" height="{H + LEG}" fill="{BLK}"/>']
+s.append('<g id="Liseré">' + "".join(f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]-r[0]}" height="{r[3]-r[1]}" fill="{WHT}" stroke="{WHT}" stroke-width="6"/>' for r in air.values()) + '</g>')
+s.append('<g id="Air">' + "".join(f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]-r[0]}" height="{r[3]-r[1]}" fill="{YEL}"/>' for r in air.values()) + '</g>')
+s.append('<g id="Solides">' + "".join(f'<rect x="{r[0]}" y="{r[1]}" width="{r[2]-r[0]}" height="{r[3]-r[1]}" fill="{BLK}" stroke="{WHT}" stroke-width="2"/>' for r in solids.values())
+         + "".join(f'<polygon points="{pts(p)}" fill="{BLK}" stroke="{WHT}" stroke-width="2"/>' for p in bumps) + '</g>')
+g = ['<g id="Mécanismes">']
+for x0, x1, y, hgt in M["launchers"]:
+    cx = (x0 + x1) / 2
+    g.append(f'<rect x="{x0}" y="{y-8}" width="{x1-x0}" height="8" fill="{RED}" stroke="{BLK}" stroke-width="2"/>'
+             f'<polygon points="{cx-8},{y-12} {cx+8},{y-12} {cx},{y-26}" fill="{RED}" stroke="{BLK}" stroke-width="2"/>')
+for x0, x1, y, hgt in M["rings"]:
+    g.append(f'<rect x="{x0+6}" y="{y-5}" width="{x1-x0-12}" height="10" rx="5" fill="none" stroke="{RED}" stroke-width="4"/>'
+             f'<polygon points="{(x0+x1)/2-6},{y-10} {(x0+x1)/2+6},{y-10} {(x0+x1)/2},{y-20}" fill="{RED}"/>')
+for x0, x1, y, dr in M["boosts"]:
+    g.append(f'<rect x="{x0}" y="{y-6}" width="{x1-x0}" height="6" fill="{BLU}" stroke="{BLK}" stroke-width="2"/>')
+    for i in range(3):
+        cx = x0 + (x1 - x0) * (i + 1) / 4
+        g.append(f'<polyline points="{cx-5*dr},{y-18} {cx+5*dr},{y-12} {cx-5*dr},{y-6}" fill="none" stroke="{BLU}" stroke-width="3"/>')
+for i, (x0, y0, x1, y1, piv) in enumerate(M["doors"]):
+    w, h = x1 - x0, y1 - y0
+    n = max(3, int(max(w, h) / 8))
+    for k in range(n):
+        col = YEL if k % 2 == 0 else BLK
+        if w >= h: g.append(f'<rect x="{x0 + k*w/n}" y="{y0}" width="{w/n}" height="{h}" fill="{col}"/>')
+        else: g.append(f'<rect x="{x0}" y="{y0 + k*h/n}" width="{w}" height="{h/n}" fill="{col}"/>')
+    g.append(f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" fill="none" stroke="{BLK}" stroke-width="1.5"/>')
+    px_, py_ = [(x0, (y0+y1)/2), (x1, (y0+y1)/2), ((x0+x1)/2, y0)][piv]
+    g.append(f'<circle cx="{px_}" cy="{py_}" r="5" fill="#888" stroke="{BLK}" stroke-width="2"/>')
+    g.append(f'<text x="{(x0+x1)/2}" y="{y0-8}" font-family="Bangers" font-size="14" text-anchor="middle" fill="{BLK}">PORTE {i+1}</text>')
+for x, y, door, t in M["levers"]:
+    g.append(f'<rect x="{x-6}" y="{y-6}" width="12" height="6" fill="{BLK}"/><line x1="{x}" y1="{y-5}" x2="{x+8}" y2="{y-20}" stroke="{BLK}" stroke-width="3"/>'
+             f'<circle cx="{x+8}" cy="{y-20}" r="4" fill="{RED}" stroke="{BLK}" stroke-width="1.5"/>'
+             f'<text x="{x}" y="{y-26}" font-family="Bangers" font-size="13" text-anchor="middle" fill="{BLK}">LEVIER {door+1}</text>')
+for x, y in M["items"]:
+    g.append(f'<rect x="{x-8}" y="{y-8}" width="16" height="16" fill="{RED}" stroke="{BLK}" stroke-width="2"/><text x="{x}" y="{y+5}" font-family="Bangers" font-size="14" text-anchor="middle" fill="{WHT}">?</text>')
+for x, y in M["crates"]:
+    g.append(f'<rect x="{x-6}" y="{y-12}" width="12" height="12" fill="{WHT}" stroke="{BLK}" stroke-width="2"/><line x1="{x-6}" y1="{y-12}" x2="{x+6}" y2="{y}" stroke="{BLK}" stroke-width="1.5"/><line x1="{x+6}" y1="{y-12}" x2="{x-6}" y2="{y}" stroke="{BLK}" stroke-width="1.5"/>')
+for x, y in M["gems"]:
+    for i in range(3):
+        gx = x + i * 10
+        g.append(f'<polygon points="{gx},{y-5} {gx+4},{y} {gx},{y+5} {gx-4},{y}" fill="{BLU}" stroke="{BLK}" stroke-width="1"/>')
+sx, sy = M["start"]
+g.append(f'<line x1="{sx}" y1="{sy}" x2="{sx}" y2="{sy-34}" stroke="{BLK}" stroke-width="3"/><polygon points="{sx},{sy-34} {sx+22},{sy-28} {sx},{sy-22}" fill="{GRN}" stroke="{BLK}" stroke-width="2"/>'
+         f'<text x="{sx+6}" y="{sy-40}" font-family="Bangers" font-size="18" fill="{BLK}">DÉPART</text>')
+for x0, x1, y in M["cuts"]:
+    n = 8; w = (x1 - x0) / n
+    for i in range(n):
+        for r in range(2):
+            g.append(f'<rect x="{x0+i*w}" y="{y-5+r*5}" width="{w}" height="5" fill="{BLK if (i+r)%2==0 else WHT}"/>')
+g.append('</g>')
+s += g
+labels = [(700, 112, "T1 · VOIE DU TOIT →"), (700, 262, "T2 · VOIE COUVERTE →"), (1700, 420, "← RACCOURCI (PORTE 2)"),
+          (2200, 640, "CHUTE"), (1250, 1000, "← B1 · VOIE HAUTE"), (1250, 1160, "← B2 · VOIE BASSE"),
+          (470, 640, "ESCALIER À LANCEURS ↖"), (100, 70, "TUBE ↑")]
+s.append('<g id="Zones">' + "".join(f'<text x="{x}" y="{y}" font-family="Bangers" font-size="18" text-anchor="middle" fill="{BLK}" opacity="0.5">{t}</text>' for x, y, t in labels) + '</g>')
+ly = H + 50
+leg = [f'<g id="Légende"><text x="60" y="{ly}" font-family="Bangers" font-size="48" fill="{YEL}">OUT! — MAP V3 · PLUSIEURS CHEMINS, PORTES À LEVIER</text>',
+       f'<text x="60" y="{ly+36}" font-family="Space Grotesk" font-size="18" fill="{WHT}">Sens horaire · noir = sol / murs · jaune = air · échelle du jeu 0,25 u/px · tour ≈ 5 600 px par le bas, ≈ 4 600 px par le raccourci (carte actuelle ≈ 2 000 px)</text>',
+       f'<text x="60" y="{ly+62}" font-family="Space Grotesk" font-size="18" fill="{WHT}">Passer sur un levier ouvre sa porte quelques secondes : trappes 1 et 3 = font tomber les suivants dans la voie du dessous · porte 2 = ouvre le raccourci du milieu</text>']
+items = [(RED, "LANCEUR / ANNEAU DU TUBE"), (BLU, "BOOST AU SOL"), (YEL, "PORTE (rayée, charnière grise)"), (RED, "LEVIER"),
+         (RED, "BOÎTE « ? »"), (WHT, "CAISSE"), (BLU, "LOSANGES DE BOOST"), (GRN, "DÉPART · damier = ARRIVÉE")]
+for i, (c, t) in enumerate(items):
+    x = 60 + (i % 4) * 540; y = ly + 110 + (i // 4) * 44
+    leg.append(f'<rect x="{x}" y="{y-16}" width="22" height="22" fill="{c}" stroke="{WHT}" stroke-width="2"/><text x="{x+32}" y="{y+2}" font-family="Space Grotesk" font-size="18" fill="{WHT}">{t}</text>')
+leg.append('</g>')
+s += leg + ['</svg>']
+open(os.path.join(OUT, 'map_v3.svg'), 'w', encoding='utf-8').write("\n".join(s))
+
+# aperçu raster
+prev = im.copy(); pd = ImageDraw.Draw(prev)
+for x0, x1, y, hgt in M["launchers"]: pd.rectangle([x0, y - 8, x1, y], fill=(230, 57, 70))
+for x0, x1, y, hgt in M["rings"]: pd.rectangle([x0 + 6, y - 5, x1 - 6, y + 5], outline=(230, 57, 70), width=3)
+for x0, x1, y, dr in M["boosts"]: pd.rectangle([x0, y - 6, x1, y], fill=(58, 134, 255))
+for x0, y0, x1, y1, piv in M["doors"]: pd.rectangle([x0, y0, x1, y1], fill=(255, 140, 0), outline=(0, 0, 0))
+for x, y, door, t in M["levers"]: pd.line([(x, y), (x + 8, y - 20)], fill=(230, 57, 70), width=4)
+for x, y in M["items"]: pd.rectangle([x - 8, y - 8, x + 8, y + 8], fill=(230, 57, 70))
+for x, y in M["crates"]: pd.rectangle([x - 6, y - 12, x + 6, y], fill=(245, 245, 245), outline=(17, 17, 17))
+pd.ellipse([sx - 6, sy - 12, sx + 6, sy], fill=(43, 182, 115))
+for x0, x1, y in M["cuts"]: pd.line([(x0, y), (x1, y)], fill=(0, 200, 0), width=4)
+prev.save(os.path.join(OUT, 'map_v3_preview.png'))
+print('ok')

@@ -1,0 +1,117 @@
+/*
+ ToyTuning — SOURCE UNIQUE des paramètres de game feel du proto 2,5D (passe d'équilibrage du 26/11/2026).
+ Trois fichiers dans Assets/Proto25D/Tuning/ :
+   Tuning_BASELINE.asset   comportement d'origine, verrouillé (jamais modifié)
+   Tuning_CURRENT.asset    configuration de travail (celle que la scène utilise)
+   Tuning_VALIDATED.asset  dernière configuration approuvée explicitement
+ Les valeurs par défaut ci-dessous = BASELINE (y compris les constantes autrefois écrites en dur dans le code).
+ Outils : menu Anatidae > Tuning (instantanés, restauration, validation) et ToyTuningBench (mesures).
+*/
+using UnityEngine;
+
+[CreateAssetMenu(menuName = "OUT!/Toy Tuning", fileName = "Tuning")]
+public class ToyTuning : ScriptableObject
+{
+    [Tooltip("Configuration verrouillée (BASELINE) : ne pas modifier")] public bool locked;
+    [TextArea] public string note;
+
+    [Header("1. Sol")]
+    public float runSpeed = 0.60f;
+    public float sprintSpeed = 1.00f;
+    public float boostTime = 1.0f;
+    public float groundAccel = 3.2f;
+    [Tooltip("Multiplicateur d'accélération selon vitesse/vitesse max")]
+    public AnimationCurve accelCurve = new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.45f, 1f), new Keyframe(1f, 0.65f));
+    public float groundDecel = 4.5f;
+    [Tooltip("Vitesse de retournement visuel du modèle (1/s)")] public float turnSpeed = 18f;
+
+    [Header("2. Air")]
+    public float gravity = 5.6f;
+    public float fallMultiplier = 1.6f;
+    public float airAccel = 2.6f;
+    [Tooltip("Plaquage au sol : vitesse verticale mini au sol (m/s, valeur positive)")] public float groundStick = 0.5f;
+
+    [Header("3. Saut")]
+    public float jumpHeight = 0.26f;
+    [Tooltip("Gravité ×… en montée quand on relâche le saut (saut court)")] public float jumpCutMultiplier = 2.2f;
+    public float apexThreshold = 0.22f;
+    public float apexGravityMul = 0.5f;
+    public float coyoteTime = 0.12f;
+    public float jumpBuffer = 0.14f;
+    public bool doubleJump = true;
+    [Tooltip("Hauteur du double saut / hauteur du saut")] public float doubleJumpRatio = 0.8f;
+
+    [Header("4. Grappin")]
+    public float grappleRange = 1.15f;
+    [Tooltip("Vitesse d'attraction de la corde pendant la phase tirée (m/s)")] public float zipSpeed = 1.6f;
+    public float zipTimeGround = 0.30f;
+    public float zipTimeAir = 0.10f;
+    [Tooltip("Vitesse de décollage vers l'ancre depuis le sol (m/s)")] public float groundLaunchSpeed = 0.9f;
+    [Tooltip("Corde visée = longueur × … (accroche depuis le sol)")] public float groundRopeShorten = 0.72f;
+    [Tooltip("Corde visée = longueur × … (accroche en l'air)")] public float ropeShorten = 0.88f;
+    public float maxSwingRope = 0.62f;
+    public float minRope = 0.22f;
+    public float reelSpeed = 0.28f;
+    public float climbSpeed = 0.55f;
+    [Tooltip("Montée progressive de l'élan après l'accroche (s)")] public float swingRampTime = 0.6f;
+    public float swingGravity = 1.0f;
+    public float swingAssist = 0.8f;
+    public float swingPump = 1.0f;
+    public float swingMaxSpeed = 1.7f;
+    public float swingDamping = 0.30f;
+    public float ropeStiffness = 10f;
+    public float releaseBoost = 0.9f;
+    public float releaseFling = 1.08f;
+    [Tooltip("Petite poussée vers l'avant au lâcher (m/s)")] public float releaseForward = 0.15f;
+    [Tooltip("Affaissement de la corde quand elle a du mou (× mou)")] public float ropeSag = 0.6f;
+    [Tooltip("Amplitude de l'ondulation de la corde à l'accroche (m)")] public float ropeWobbleAmp = 0.018f;
+    public float ropeWobbleDecay = 2.5f;
+    public float ropeWobbleFreq = 24f;
+
+    [Header("5. Collisions et interactions")]
+    public float groundCheckDistance = 0.04f;
+    public float groundCheckRadiusMul = 0.9f;
+    [Tooltip("Au-dessus de cette vitesse verticale, on n'est pas au sol (m/s)")] public float groundMaxVy = 0.05f;
+    public float landLagPerImpact = 0.06f;
+    public float landLagMax = 0.12f;
+    public float landLagAccelMul = 0.4f;
+    public float slideSpeed = 0.90f;
+    public float slideTime = 0.75f;
+    public float slideMinSpeed = 0.25f;
+    public float slideEndSpeed = 0.40f;
+    public float slideDecay = 1.5f;
+    public float slideHeight = 0.07f;
+    [Tooltip("Correctif du 26/11/2026 : la glissade part bien à slideSpeed (BASELINE = faux, comportement d'origine)")] public bool slideBoostFix = false;
+    public float colliderLerp = 0.7f;
+    [Tooltip("Retour au départ si on tombe de plus de … m sous le point de départ")] public float fallRespawnDepth = 4f;
+    [Tooltip("Distance de contact du collider du jouet (PhysX ; s'ajoute à celle du décor, 0,01)")] public float playerContactOffset = 0.01f;
+
+    [Header("6. Caméra")]
+    public Vector2 composerDamping = new Vector2(0.35f, 1.8f);
+    public Vector2 deadZone = new Vector2(0.06f, 0.26f);
+    public Vector2 hardLimits = new Vector2(0.75f, 0.8f);
+    public Vector2 screenPosition = new Vector2(-0.04f, -0.06f);
+    public float lookaheadRun = 0.22f;
+    public float lookaheadSlide = 0.55f;
+    public float lookaheadSmoothing = 8f;
+    public Vector3 dollyDamping = new Vector3(0.35f, 0.6f, 0.35f);
+    public float platformDeadZone = 0.04f;
+    public float riseTime = 0.45f;
+    public float fallTime = 0.35f;
+    public float maxRise = 1.4f;
+    public float framingSize = 0.62f;
+    public float framingDamping = 1.2f;
+    public Vector2 dollyRange = new Vector2(-0.45f, 0.10f);
+    public Vector2 fovRange = new Vector2(34f, 50f);
+    public float lensFov = 40f;
+    public float playerRadius = 0.36f;
+    public float anchorWeight = 0.35f;
+    public float landingWeight = 0.2f;
+    public float landingAhead = 0.45f;
+    public float weightSpeed = 2.5f;
+    public float defaultBlend = 0.8f;
+
+    static ToyTuning fallback;
+    /// Valeurs BASELINE si aucune configuration n'est assignée.
+    public static ToyTuning Fallback => fallback ? fallback : (fallback = CreateInstance<ToyTuning>());
+}

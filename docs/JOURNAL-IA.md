@@ -1,0 +1,683 @@
+# Journal IA — direction artistique
+
+Ce journal trace l'usage de l'IA sur la DA du projet, pour la transparence de la SAÉ.
+Il note, étape par étape, la demande de l'équipe, ce que l'IA a produit, les prompts clés, les problèmes rencontrés et la décision de l'équipe.
+
+Toutes les entrées datent du **12/11/2026**.
+
+## Outils utilisés
+- **Claude Code** (modèle Claude Opus 5.5) : réflexion de DA, textes, document HTML `docs/moodboard/panique-mecanique.html`, mise à jour de `docs/MOODBOARD.md` et `CLAUDE.md`.
+- **Figma AI `generate_image`** : toutes les illustrations.
+  - Modèle par défaut : `gpt-image-2.5-flare`.
+  - Modèle de secours : `gemini-3.1-flash-image` (rendu plus plat).
+- **Où trouver les images :**
+  - `docs/moodboard/v3/` : piste « Tin City », archivée ;
+  - `docs/moodboard/v5/` : planches en cours ;
+  - fichier Figma du projet : frames 275:x, 279:x, 283:x, 285:x, 289:x, 292:x.
+- **Document publié :** https://claude.ai/artifact/FNAXs25Z4rSNkWT6tQM36u (privé).
+
+---
+
+## Entrée 1 — V2 : moodboard en croquis SVG
+
+**Demande de l'équipe**
+- Reprendre le moodboard depuis le début, avec une DA Jet Set Radio centrée sur la panique et un héros jouet mécanique à manivelle, en s'inspirant de la piste B.
+- Citation : « Je veux une DA qui soit fun, déjantée, mais aussi stressante. »
+
+**Ce que l'IA a produit**
+- Une page HTML avec des persos dessinés en SVG : 3 pistes d'univers, palettes, matières, 3 pistes de héros, le héros « KRANK », ses expressions et une démo interactive de « jauge de panique ».
+- Pas de génération d'image.
+
+**Prompts principaux**
+- Aucun : tout était dessiné en code (SVG/CSS).
+
+**Problèmes et corrections**
+- Aucune référence visuelle n'était jointe au message de l'équipe. La planche s'est basée sur la piste B et les maquettes B4.
+
+**Décision de l'équipe**
+- **Rejeté** : « les personnages font trop cartoon enfantin, les dessins sont trop simplistes ».
+
+---
+
+## Entrée 2 — V3 : Sunset Overdrive et SpeedRunners
+
+**Demande de l'équipe**
+- Un vrai document de DA de jeu commercial. Sunset Overdrive pour la richesse graphique, SpeedRunners pour les corps et l'animation. Un jouet mécanique adulte, pas une mascotte.
+- Citation : « présente de vraies planches de concept art […] plutôt que d'essayer de dessiner tout le jeu avec quelques formes CSS/SVG. »
+
+**Ce que l'IA a produit** (17 planches, `docs/moodboard/v3/`)
+- Personnage :
+  - turnaround de KRANK, expressions, détails mécaniques ;
+  - poses, 3 études d'animation (course, saut/boost, glissade/chute) ;
+  - matériaux.
+- Monde et ambiance :
+  - key art ;
+  - planche d'éléments urbains ;
+  - 3 maps (Toits néon, Fonderie, Chantier) en vue d'ambiance et en vue de jeu ;
+  - planche de panique en 4 états.
+
+**Prompts principaux**
+```text
+Professional AAA video game character design turnaround sheet, stylized punk cartoon style with hand-painted textures and crisp cel-shading, exaggerated but controlled proportions, mature and edgy, not childish. [...]
+Character "KRANK": an adult-proportioned wind-up mechanical toy who is a street runner. Lanky athletic build about 6.5 heads tall [...] Body built from riveted lithographed tin plates painted cherry red [...] paint chipped and scratched showing bare steel, dents, rust spots [...] A large brass wind-up crank sticks out of the upper back, L-shaped, wrapped in black grip tape with a BMX handlebar grip and colorful tassels [...] hinged mechanical lower jaw full of chunky steel teeth like a chattering-teeth toy [...]
+Layout left to right: FRONT, SIDE PROFILE, BACK, THREE-QUARTER, SILHOUETTE.
+```
+```text
+Professional 2D game animation study sheet, RUN CYCLE breakdown [...] thin arc guide lines drawn in red showing the paths of the head, hand, foot and crank tip [...]
+Top strip "NORMAL RUN - 8 frames": CONTACT, DOWN (squash, jaw clacks shut), PASSING, UP [...] crank rotating a quarter turn each frame [...]
+Bottom strip "MAX SPEED PANIC SPRINT - 6 frames": [...] legs over-extended and almost bending the wrong way [...]
+```
+```text
+In-game screenshot mockup of a 2D side-scrolling racing platformer, strict side view [...]
+Level "NEON ROOFTOPS": the running path is a continuous chain of rooftops with gentle wavy slopes, a low hurdle, a low duct to slide under, a small gap and a wide chasm with a hanging neon sign as a grapple point [...]
+```
+
+**Problèmes et corrections**
+- **Dérive du perso :** sur la key art et la planche de panique, KRANK a une clé papillon au lieu de la manivelle BMX, d'autres baskets et pas de hublot. C'est signalé dans le document, et le turnaround reste la référence.
+- Sunset Overdrive et SpeedRunners sont cités comme des références de principes. Aucune image de ces jeux n'est reproduite.
+
+**Décision de l'équipe**
+- **Accepté comme base**, puis remplacé par l'histoire de Clic (entrée 3). Les maps « Tin City » sont archivées.
+
+---
+
+## Entrée 3 — V4 : l'histoire de Clic
+
+**Demande de l'équipe**
+- Intégrer le storytelling : un jouet à manivelle oublié dans une chambre fuit le carton des dons à travers la maison avant l'aube, avec 1 niveau par pièce.
+- En cours de route : « pas de look simple et rond, tu peux garder le type de corps qu'il y avait avant ».
+
+**Ce que l'IA a produit** (8 planches, dossier v4 supprimé depuis)
+- Key art dans la chambre, storyboard BD en 6 cases.
+- 4 niveaux en vue de jeu : bac à jouets, couloir, cuisine, jardin.
+- Panique dans le couloir.
+- Concept smartphone : jauge et radar.
+
+**Prompts principaux**
+```text
+Comic book page, six panels, bold flat colors with halftone dot shading, hard black shadows, thick ink outlines [...]
+Panel 1: night, a teenager's bedroom, two parents filling a cardboard box marked "DONS", caption "Ce soir, on trie tout." Panel 2: inside a dusty toy bin, Clic lying motionless [...] Panel 3: extreme close-up of the brass crank starting to turn by itself, big "KRRRK" [...] Panel 6: dawn light at the window [...] "...clic."
+```
+
+**Problèmes et corrections**
+- Un premier turnaround « Clic rond » a été généré, puis abandonné. Les 4 générations suivantes ont été annulées en cours de route : si l'une a abouti, son image peut être restée dans Figma.
+- **Vraie marque :** « Whiskas » est apparu sur la gamelle de la cuisine. Corrigé en V5 (« MIAOU »).
+- **Titre inventé « TIN HEARTS »** sur la planche smartphone. C'est le nom d'un vrai jeu : planche supprimée.
+
+**Décision de l'équipe**
+- **Histoire acceptée**, avec le corps de KRANK pour Clic.
+
+---
+
+## Entrée 4 — Correction : le smartphone est une manette
+
+**Demande de l'équipe**
+- « Le téléphone sert à utiliser le grappin, à sauter et à glisser. Éventuellement, on pourrait rajouter un bouton manivelle. »
+
+**Ce que l'IA a produit**
+- Une planche de manette en paysage : joystick, SAUT, GRAPPIN, GLISSE, et MANIVELLE en option. Elle est calquée sur `serveur-manettes/public/index.html`, sans modifier le code.
+
+**Prompts principaux**
+```text
+Video game UI concept art board: a smartphone used as a GAMEPAD controller [...] one smartphone in LANDSCAPE orientation [...] Left half: a virtual joystick [...] label "BOUGER". Right half: four big chunky touch buttons [...] "SAUT" [...] "GRAPPIN" [...] "GLISSE" [...] and "MANIVELLE" (brass round button shaped like an L-shaped wind-up crank [...] marked "option") [...]
+```
+
+**Problèmes et corrections**
+- La première idée (jauge et radar sur le téléphone) ne correspondait pas à l'usage voulu. Elle a été remplacée.
+
+**Décision de l'équipe**
+- **Accepté.** Reste à décider : est-ce que MANIVELLE remplace BOOST ?
+
+---
+
+## Entrée 5 — V5 : DA juicy et clé papillon
+
+**Demande de l'équipe**
+- Prendre la clé papillon, et sortir d'un rendu jugé trop apocalyptique.
+- Citation : « ta DA penche un peu trop vers l'univers apocalyptique type Fallout, pense à bien garder cette DA juicy qu'on retrouve dans Sunset Overdrive ou encore Saints Row. »
+
+**Ce que l'IA a produit** (16 planches, `docs/moodboard/v5/` 00 à 21)
+- Personnage :
+  - key art, turnaround, expressions, mécanique ;
+  - poses, 3 études d'animation (dont la panne sèche) ;
+  - matériaux.
+- Le reste : storyboard, 4 niveaux, panique, manette avec un bouton en clé papillon.
+
+**Prompts principaux**
+```text
+Professional AAA video game character design turnaround sheet. Style: vibrant, juicy stylized cartoon like a colorful over-the-top open-world action game: candy-bright saturated colors, glossy clean cel-shading with crisp highlights and colored shadows, playful pop-art energy, fun and punchy. NOT gritty, NOT post-apocalyptic, no rust, no grime [...]
+Character "CLIC": a lanky wind-up tin toy with adult proportions (about 6.5 heads tall) [...] Glossy candy-red lithographed tin head shaped like a box with a hinged chattering-teeth jaw full of big bright white teeth, small glowing yellow round eyes, bent antenna with a red ball tip. Glossy red tin chest with a round glass porthole showing a shiny coiled spring [...] cropped sunny-yellow bomber jacket [...] bright teal knitted scarf [...] oversized white/teal/orange high-top sneakers. A LARGE SHINY GOLD BUTTERFLY WIND-UP KEY with two rounded wings sticks out of the middle of his back [...]
+```
+```text
+In-game screenshot mockup of a 2D side-scrolling platformer, strict side view, 16:9, toy scale. Style: vibrant, juicy [...] No real brand names anywhere.
+Level 3 "LA CUISINE" [...] a cat food bowl labeled "MIAOU" [...] A round black robot vacuum cleaner with a glowing red eye and cartoon angry eyebrows chases the runner [...] a kid's drawing of a red robot titled "Mon héros". Microwave clock showing 05:12 [...]
+```
+
+**Problèmes et corrections**
+- Une génération a échoué (manette) et a été relancée avec un prompt plus court.
+- Sur la key art, les parents sourient : c'est moins menaçant que prévu. C'est signalé à l'équipe.
+
+**Décision de l'équipe**
+- **Accepté.** C'est la DA de référence.
+
+---
+
+## Entrée 6 — Maps solo et multi, 3 nouveaux persos
+
+**Demande de l'équipe**
+- « Commence à travailler les maps, et fais 3 autres persos qui diffèrent mais qui restent des jouets mécaniques. Les maps doivent être des lignes droites pour le mode solo, la loop on la gardera pour le mode multi. »
+
+**Ce que l'IA a produit**
+- 3 persos : Kwak (canard), Pirouette (danseuse de boîte à musique), Badaboum (singe à cymbales).
+- 4 plans de niveaux solo en ligne droite.
+- 1 plan de la boucle multi (la carte V6 habillée en maison).
+
+**Prompts principaux**
+```text
+AAA game character turnaround sheet, vibrant juicy glossy cartoon style, candy-bright colors, clean cel-shading, not gritty [...]
+Character "KWAK": a vintage wind-up tin toy duck as a cocky street racer. Glossy electric-blue tin body with printed feathers, big orange tin beak, small round orange sunglasses, white puffer vest with blue stripes, gold chain, backwards blue cap, big flat orange webbed feet on tiny roller wheels [...] a big shiny gold wind-up key on his side.
+```
+```text
+AAA game character turnaround sheet [...] Character "PIROUETTE": an adult music-box dancer toy turned punk roller-derby racer, slim and tall. Glossy porcelain-white toy face [...] glossy magenta bob hairdo, visible gold pivot joints [...] On her back, a round gold music-box mechanism with a big shiny gold butterfly wind-up key.
+```
+```text
+Level design overview for a 2D side-scrolling platformer: one long horizontal side-view panorama of an entire LINEAR level from START on the left to FINISH on the right, with numbered section labels 1 to 6 above the path and a thin dotted line showing the running route [...]
+Level 1 "LE BAC À JOUETS": 1 START inside a big plastic toy bin among plush toys; 2 jumps across giant LEGO-like bricks; 3 slide under a low bridge of dominoes; 4 first grapple: a hook on a hanging toy plane mobile over a gap; 5 boost strip on an orange toy race-car track; 6 FINISH at the half-open bedroom door [...]
+```
+```text
+Level design map for a 4-player racing platformer, a cutaway side view of a whole family house like a dollhouse, showing one continuous LOOP race track [...] 1 TOP SHELVES [...] 2 UNDER THE BED [...] 3 THE STAIRCASE: four zigzag ramps [...] 4 THE KITCHEN: a risky high path [...] or a longer low path [...] 5 THE GAP [...] hanging ladle as a grapple beam. 6 THE TUBE [...] a vacuum-cleaner hose tube that carries the racers back up to the start.
+```
+
+**Problèmes et corrections**
+- **Échecs en parallèle :** 4 générations lancées en même temps ont toutes échoué. Depuis, on les envoie une par une.
+- **Bascule sur gemini :** le modèle par défaut est resté en panne pour Pirouette, Badaboum et les maps. Elles ont été faites avec `gemini-3.1-flash-image`, au rendu plus plat.
+- **Coureur humain sur les plans :** sur les 4 plans solo, le coureur dessiné est un enfant humain, et la boucle multi montre des voitures. C'est signalé dans le document, et ces plans sont à régénérer.
+
+**Décision de l'équipe**
+- **Maps : structure acceptée** (solo en ligne droite, boucle en multi).
+- **Persos : rejetés tels quels.** Ils sont jugés pas assez détaillés ni articulés (voir l'entrée 7).
+
+---
+
+## Entrée 7 — Refonte des 3 persos, astronaute Cosmo, manivelle sur le côté du téléphone
+
+**Demande de l'équipe**
+- « Les personnages en plus doivent être autant détaillés que le J1, articulés et cohérents. Fais des jouets qui seraient cohérents avec une manivelle, comme une sorte d'astronaute style Buzz l'Éclair. »
+- Proposition du prof pour la manette : une manivelle sur un côté du téléphone, chargée par un geste de haut en bas. Si la jauge n'est pas chargée, on devient très lent. Si elle est surchargée, la manivelle se dérègle et le perso devient dur à contrôler.
+
+**Ce que l'IA a produit**
+- Une gamme de jouets qui partagent la même construction : corps de 6,5 têtes en tôle rivetée, tiges chromées, rotules dorées, hublot à ressort, clé papillon dans le dos.
+  - **Cosmo** : astronaute en tôle rétro, design original (blanc et orange, casque bocal, jetpack qui porte la clé). Il remplace Pirouette.
+  - **Kwak** et **Badaboum** sont refaits au niveau de détail de Clic.
+- Une planche « line-up » des 4 jouets, avec leurs silhouettes en course.
+- Une planche de la manette avec la bande-manivelle sur le bord droit et la jauge en 3 zones (`v5/22-manette-manivelle.jpg`), plus un tableau des effets de chaque zone dans le document (section 07).
+- Pirouette (`v5/31`) et l'ancienne manette (`v5/21`) sont retirées du document et du dépôt.
+
+**Prompts principaux**
+```text
+Professional AAA video game character design turnaround sheet. Style: vibrant, juicy stylized cartoon [...] rich detail. NOT gritty, no rust, not a baby mascot [...]
+Character "COSMO": an original retro 1950s wind-up tin toy ASTRONAUT, a heroic space-ranger action figure turned street racer. Lanky adult proportions (6.5 heads), articulated like a toy: glossy white and tangerine-orange lithographed tin spacesuit plates with rivets [...] chrome steel rod limbs with shiny gold ball joints [...] Big clear glass fishbowl helmet with a gold rim and two small antennas; inside, a tin robot face [...] glowing cyan eyes. Chest control panel [...] round porthole showing a shiny coiled spring. A compact tin jetpack [...] and a LARGE SHINY GOLD BUTTERFLY WIND-UP KEY coming out of the jetpack. [...] cropped bright cyan bomber jacket [...] star-pattern scarf, oversized white and orange space sneakers [...]
+```
+```text
+[...] Character "KWAK": a vintage wind-up tin toy DUCK built as an articulated action figure and street racer. Lanky adult proportions (6.5 heads) [...] glossy electric-blue lithographed tin body plates [...] chrome steel rod arms and legs with shiny gold ball joints [...] big glossy orange hinged beak that clacks open and shut on gold pivots [...] Chest porthole [...] A LARGE SHINY GOLD BUTTERFLY WIND-UP KEY in the middle of his back [...]
+```
+```text
+[...] Character "BADABOUM": a vintage wind-up tin toy cymbal MONKEY built as an articulated action figure and street drummer. Lanky adult proportions (6.5 heads) with long arms [...] glossy lime-green lithographed tin body plates [...] hinged jaw with a huge toothy grin on gold pivots [...] red fez [...] Two big shiny gold cymbals mounted on his tin hands on little hinges. A LARGE SHINY GOLD BUTTERFLY WIND-UP KEY [...]
+```
+```text
+Game UI concept board: a smartphone in LANDSCAPE orientation used as a game controller [...] left side a round glossy red and gold joystick labeled "BOUGER". Center-right: three chunky glossy buttons "SAUT" [...] "GRAPPIN" [...] "GLISSE" [...] Along the RIGHT EDGE of the screen, a tall vertical ribbed gold strip shaped like a crank gear rack labeled "MANIVELLE", with big downward arrows showing a thumb swipe from top to bottom. Next to it a vertical wind-up gauge [...] bottom red zone "VIDE · TRÈS LENT", middle green zone "OK", top violet zone with sparks "SURCHARGE · DÉRÉGLÉ" [...]
+```
+
+**Problèmes et corrections**
+- **Buzz l'Éclair :** on ne copie pas le perso (propriété de Pixar). Cosmo reprend l'archétype du jouet astronaute, avec ses propres couleurs et sa propre forme.
+- **Silhouette de Cosmo :** sa clé papillon est peu visible en noir. À vérifier.
+- **Line-up :** les proportions sont plus trapues que sur les fiches, et les baskets de Clic portent une virgule qui rappelle un logo de marque. Les fiches individuelles font référence.
+- **Manette :** l'icône du grappin est une ancre au lieu d'un crochet.
+- **Mécanique de la manivelle :** c'est une proposition de gameplay. Elle n'est pas codée, et la version borne (sans téléphone) reste à définir.
+
+**Décision de l'équipe**
+- **En attente de validation.**
+
+---
+
+## Entrée 8 — Exploration de la tête de Clic
+
+**Demande de l'équipe**
+- « Revois la tête de Clic. »
+
+**Ce que l'IA a produit**
+- Une planche de 8 têtes possibles sur le même cou et le même col (`v5/35-clic-tetes.jpg`), ajoutée au chapitre de Clic dans le document.
+- Recommandation : la n° 2 (boîte haute inclinée, paupières et sourcils en tôle), avec l'antenne de la n° 1.
+
+**Prompt principal**
+```text
+Character HEAD EXPLORATION sheet for a video game protagonist, 8 numbered head options in a 4x2 grid [...] vibrant, juicy stylized cartoon [...] CLIC, a wind-up tin toy street racer: glossy candy-red lithographed tin, gold rivets and gold hinge pivots, a hinged chattering-teeth jaw [...] Every option keeps the red tin and a mechanical jaw, but changes the head design: 1 CURRENT box head [...] 2 TALLER TILTED BOX with big expressive round eyes behind sliding tin eyelids and tin eyebrow plates [...] 3 ROUNDED DOME [...] 4 OLD TV HEAD [...] 5 BUCKET HEAD [...] 6 HOODED [...] 7 CAP & SMIRK [...] 8 TRAPEZOID JAW-FIRST head [...]
+```
+
+**Problèmes et corrections**
+- Aucun pour l'instant. Quand une tête sera choisie, il faudra refaire le turnaround et les expressions de Clic avec cette tête.
+
+**Décision de l'équipe**
+- **Tête n° 6 (capuche) choisie.** Voir l'entrée 9.
+
+---
+
+## Entrée 9 — Clic à capuche
+
+**Demande de l'équipe**
+- « Prends la 6 pour Clic. »
+
+**Ce que l'IA a produit**
+- Un nouveau turnaround (`v5/01b-turnaround-capuche.jpg`), de nouvelles expressions (`v5/02b-expressions-capuche.jpg`) et une nouvelle ligne des 4 jouets (`v5/34-lineup.jpg`).
+- Adaptations pour garder la silhouette lisible :
+  - le sweat se porte sous le bomber ;
+  - l'antenne passe à travers la capuche ;
+  - la clé sort par un trou dans le dos ;
+  - l'écharpe est retirée : les cordons de la capuche la remplacent.
+
+**Prompt principal**
+```text
+[...] Character "CLIC": a lanky wind-up tin toy street racer [...] HEAD: a glossy candy-red tin box head worn inside a tight teal knitted HOODIE HOOD with a white lightning bolt on the side; in the shadow of the hood only two glowing yellow eyes are visible, and below them a big hinged chattering-teeth steel jaw with bright white teeth sticks out of the hood on gold pivots; a thin antenna with a red ball tip pokes out through a small hole in the top of the hood; long teal hoodie drawstrings [...] teal hoodie worn under a cropped sunny-yellow bomber jacket [...] sneakers without any brand logo. A LARGE SHINY GOLD BUTTERFLY WIND-UP KEY comes out of the middle of his back through a hole in the bomber and the hoodie [...]
+```
+
+**Problèmes et corrections**
+- Ligne des 4 jouets : la silhouette noire de Clic a des roulettes par erreur, et une petite marque en forme de virgule reste sur une basket.
+- La key art, les poses, les études d'animation, la panique, le storyboard et les vues en jeu montrent encore l'ancienne tête : ils sont à refaire.
+
+**Décision de l'équipe**
+- Tête validée. Les planches restantes sont à refaire.
+
+---
+
+## Entrée 10 — Maquettage Figma et plans solo refaits
+
+**Demande de l'équipe**
+- « Passe au maquettage Figma : Personnages, Maps, Moodboard, Charte graphique. Fais bien toutes les maps solo, le multijoueur plus tard. »
+
+**Ce que l'IA a produit**
+- 4 plans de parcours solo refaits avec Clic à capuche (`v5/40` à `43`), à la place des plans qui montraient un enfant humain.
+- 4 pages Figma construites par script (outil `use_figma`) : « DA — Moodboard », « DA — Personnages », « DA — Maps solo », « DA — Charte graphique ».
+- Dans Figma : deux composants (« Étape de parcours », « Nuance ») et 24 styles (couleurs et textes, dossier « DA »).
+- Les textes, nuanciers, boutons et jauges des pages sont des calques Figma modifiables. Seules les illustrations sont des images générées.
+
+**Prompt principal (plan d'un niveau)**
+```text
+Level design overview for a 2D side-scrolling platformer: one long horizontal strict side-view panorama of an entire LINEAR level from START on the left to FINISH on the right, with six numbered round markers [...] toy scale [...] No humans anywhere. The only character, drawn small at each numbered step, is CLIC, a 20 cm lanky wind-up tin toy: red tin head hidden inside a teal knitted hoodie hood [...] Level 3, a colorful retro family kitchen at night [...] 1 START on glossy checkered floor tiles, chased from the left by a round black robot vacuum [...] 6 [...] FINISH at the pet flap [...]
+```
+
+**Problèmes et corrections**
+- Deux scripts Figma ont échoué au premier essai (une apostrophe mal fermée, une propriété interdite). Ils ont été corrigés et relancés après nettoyage.
+- Les vues « en jeu » et les planches d'animation montrent encore l'ancienne tête de Clic.
+
+**Décision de l'équipe**
+- **En attente de relecture des pages Figma.**
+
+---
+
+## Entrée 11 — Écrans du jeu en SVG et CSS
+
+**Demande de l'équipe**
+- « Refais les écrans titres etc., et commence à refaire en SVG / CSS tout ce que tu as fait. »
+
+**Ce que l'IA a produit**
+- 5 écrans de 1920 × 1080 dessinés en SVG, sans image générée : titre, choix du jouet, en jeu, panne sèche, niveau terminé.
+- Un kit vectoriel : Clic de face, Clic en course de profil, la clé papillon, les têtes des 4 jouets.
+- Les fichiers sont dans `docs/ecrans/`. Ils sont produits par le script `build.py` (Python), écrit par l'IA.
+- Une page de galerie avec des animations CSS (clé qui tourne, mâchoire qui claque, texte qui clignote).
+- Les 6 SVG sont importés dans Figma, page « DA — Écrans », en calques modifiables.
+
+**Prompts**
+- Aucune génération d'image : tout est du code SVG écrit par Claude Code.
+
+**Problèmes et corrections**
+- Les dessins vectoriels sont plus simples que les planches de concept art.
+- Seul Clic est dessiné en entier. Kwak, Badaboum et Cosmo n'ont que leur tête.
+- Les décors des niveaux ne sont pas encore convertis, sauf un début pour le bac à jouets.
+
+**Décision de l'équipe**
+- **Rejeté** : « tu as recommencé à faire du pas détaillé ». Voir l'entrée 12.
+
+---
+
+## Entrée 12 — Vectorisation des planches (SVG détaillés)
+
+**Demande de l'équipe**
+- « Garde l'aspect travaillé qu'on avait juste avant. Ce n'est pas parce que tu fais du SVG que tu dois refaire des designs cartoon pas détaillés. »
+
+**Ce que l'IA a produit**
+- Changement de méthode : les personnages et les décors ne sont plus dessinés à la main en SVG. Les planches de concept art validées sont **vectorisées** avec l'outil open source `vtracer` (installé avec l'accord de l'équipe).
+- 3 nouvelles planches générées (Figma AI) pour avoir des sources propres : les 6 poses de Clic à capuche sur fond blanc, le décor de l'écran titre, le décor du niveau 1.
+- `docs/ecrans/vectoriser.py` : découpe, détourage et vectorisation. Résultat dans `docs/ecrans/vecteurs/` (11 personnages, 2 décors).
+- `docs/ecrans/build.py` : recompose les 5 écrans et le kit avec ces vecteurs. L'interface reste dessinée en SVG.
+- La page Figma « DA — Écrans » est mise à jour avec les nouveaux écrans.
+
+**Prompt principal (poses de Clic)**
+```text
+AAA game character pose sheet on a plain flat pure white background, no text, no labels [...] 6 full-body poses [...] strict SIDE VIEW facing right [...] Character CLIC [...] teal knitted hoodie hood [...] LARGE SHINY GOLD BUTTERFLY WIND-UP KEY [...] Poses: 1 RUN, 2 PANIC SPRINT, 3 JUMP, 4 SLIDE, 5 LOOKING BACK IN TERROR while running, 6 OUT OF POWER
+```
+
+**Problèmes et corrections**
+- Premier réglage trop lourd (2 Mo par personnage) : allégé à environ 600 Ko.
+- Le fond quadrillé des fiches laissait des morceaux de grille : détourage corrigé.
+- Le décor du titre contient une basket avec une virgule de marque : elle est cachée sous le menu, mais reste dans `vecteurs/fond-titre.svg`.
+- Il reste de petites zones blanches entre les jambes de Kwak et de Badaboum (invisibles sur fond clair).
+- Les vecteurs sont des tracés automatiques : ils ne sont pas découpés en pièces animables.
+
+**Décision de l'équipe**
+- **En attente de relecture.**
+
+---
+
+## Entrée 13 — Titre OUT!, 2,5D, décors des niveaux 2 à 4
+
+**Demande de l'équipe**
+- « On garde bien OUT! en titre. Génère, d'ailleurs on va faire de la 2,5D, donc décors et personnages 3D qu'on fera plus tard. Fais le Figma. »
+
+**Ce que l'IA a produit**
+- 3 décors générés (Figma AI), sans personnage : le couloir, la cuisine, le jardin. Ils sont vectorisés dans `docs/ecrans/vecteurs/`.
+- 9 écrans : titre OUT!, choix du jouet, un écran de jeu par niveau (4), panne, score, kit.
+- Figma : page « DA — Écrans » refaite avec les 9 écrans. Le titre OUT! est reporté sur les pages Charte graphique et Moodboard. Sur la page Maps solo, les anciennes vues en jeu sont remplacées par les nouveaux décors.
+
+**Prompt principal (décor d'un niveau)**
+```text
+2.5D side-scrolling platformer level BACKGROUND, strict side view with real depth (foreground, playable plane, background), 16:9, no characters, no HUD, no text [...] Level "the kitchen" [...] a continuous running path from left to right: glossy checkered floor tiles, a wooden chair with rungs to climb, a long kitchen counter [...] a red pop-up toaster [...] a pet flap in the back door on the right glowing with dawn light [...]
+```
+
+**Problèmes et corrections**
+- Le titre « OUT! » débordait de sa plaque : corrigé.
+- Le décor du jardin pèse 4,5 Mo une fois vectorisé (beaucoup de feuillage).
+
+**Décision de l'équipe**
+- **Décidé :** le jeu s'appelle OUT! et sera en 2,5D. Les décors et les personnages seront refaits en 3D plus tard ; ces planches servent de référence.
+
+---
+
+## Entrée 14 — Nouveau Cosmo (13/11/2026)
+
+**Demande de l'équipe**
+- « Revois le chara design de Cosmo », avec une image de référence (une figurine d'alien de Toy Story déguisé en Buzz l'Éclair) et la consigne « fais-lui des jambes classiques ».
+
+**Ce que l'IA a produit**
+- Une nouvelle fiche de Cosmo (`v5/33-cosmo.jpg`, source `docs/ecrans/sources/cosmo.png`) : petit extraterrestre-jouet en combinaison d'astronaute, avec de vraies jambes.
+- Sa version vectorisée (`docs/ecrans/vecteurs/cosmo-34.svg`), les écrans « Choix du jouet » et « Kit » refaits, et les pages Figma « DA — Personnages » et « DA — Écrans » mises à jour.
+
+**Prompt principal**
+```text
+[...] Character "COSMO": an ORIGINAL little alien wind-up toy dressed as a space ranger (original design, not based on any existing character). Big rounded glossy lilac-purple alien head, TWO large round expressive eyes with sliding eyelids, a wide cocky smile, two small pointed tangerine-orange ear fins, one short antenna ending in a small gold star [...] white and tangerine-orange toy space suit with cyan trim [...] REGULAR FULL LEGS: two normal sturdy suit legs with knee joints and chunky white and orange space boots [...] jetpack [...] LARGE SHINY GOLD BUTTERFLY WIND-UP KEY [...] about 4 heads tall [...]
+```
+
+**Problèmes et corrections**
+- La référence est un personnage de Pixar : on ne le copie pas. Cosmo a deux yeux au lieu de trois, une peau lilas, et une combinaison blanche et orange.
+- Cosmo est maintenant plus trapu (4 têtes) que les trois autres jouets (6,5 têtes).
+- La planche « ligne des 4 jouets » montre encore l'ancien Cosmo.
+
+**Décision de l'équipe**
+- **En attente de relecture.**
+
+---
+
+## Entrée 15 — Niveau 1 : plan de level design de la chambre dans Blender (20/11/2026)
+
+**Demande de l'équipe**
+- Construire la chambre d'enfant en 3D dans Blender (référence : la chambre d'Andy dans Toy Story, et deux images de chambres). Puis la penser comme un vrai niveau de plateforme, avec un plan de level design avant toute décoration.
+
+**Ce que l'IA a produit**
+- Un blockout complet de la chambre, construit en Python via MCP for Blender (Claude). Il comprend l'architecture, le mobilier, les objets de gameplay, des dalles colorées par palier, 4 chemins annotés, des figurines de Clic à l'échelle, des lumières et 7 caméras.
+- Le document `docs/niveaux/N1-CHAMBRE-LD.md`, les rendus dans `docs/niveaux/n1-chambre/` et la scène `blender/N1_chambre_LD_v1.blend`.
+
+**Prompt principal**
+```text
+Je veux maintenant que tu réfléchisses à la chambre comme un véritable niveau de jeu vidéo de plateforme. [...] Lecture spatiale [...] progression verticale [...] chemins et alternatives [...] Avant de détailler davantage la décoration, établis un véritable plan de level design. [...]
+```
+
+**Problèmes et corrections**
+- Le jeu est en 2,5D : les objets doivent croiser le couloir de jeu. Le mur du fond et les profondeurs du mobilier ont été réglés en conséquence.
+- Une chaise tournée de profil bloquait le passage avec son dossier : elle a été tournée vers la caméra.
+- Depuis la caméra de jeu, le dessous du lit est caché : une caméra rasante a été ajoutée.
+- La façade du tiroir masquait la plateforme : on se tient maintenant sur le haut de la façade.
+- On ne recopie pas le papier peint à nuages de la chambre d'Andy : on garde la DA V5 (bleu nuit, LED violette).
+
+**Décision de l'équipe**
+- **En attente de validation** (voir la section 9 du document).
+
+---
+
+## Entrée 16 — Chambre (détails, mood) puis couloir dans Blender (20/11/2026)
+
+**Demande de l'équipe**
+- Ajouter du désordre dans la moitié vide de la chambre, détailler les posters et refaire la chaise de bureau (les roues surtout).
+- Assombrir l'ambiance pour retrouver le mood des maquettes Figma : LEDs colorées, lumières tamisées.
+- Après le crash de la session partagée, remettre les modifications, mais pas le tracé du parcours ni les annotations.
+- Construire la zone suivante : le couloir.
+
+**Ce que l'IA a produit**
+- Collections `35_DECOR_ZONE_AVANT`, `22_POSTERS_DETAIL` (5 illustrations originales faites avec Pillow, textures dans `docs/niveaux/n1-chambre/textures/`) et `81_LUMIERES_LED_MOOD`, plus une chaise de 100 pièces.
+- Le couloir (`N2_COULOIR`) et sa fiche `docs/niveaux/N2-COULOIR-LD.md`.
+
+**Problèmes et corrections**
+- Les posters s'affichaient en aplat : les UV manquaient. Corrigé.
+- Le premier réglage du mood était trop sombre (noirs écrasés). La lumière de remplissage indigo a été remontée.
+- Après le crash, 61 objets manquaient. Ils ont été réimportés depuis `blender/N1_chambre_LD_v1.blend`. Le parcours et les annotations ont ensuite été retirés à la demande de l'équipe.
+- Dans le couloir, les balustres de la rampe masquaient l'escalier : il y en a moitié moins, et ils sont plus fins. Les chaussures ressemblaient à des coussins : elles ont été refaites.
+
+**Décision de l'équipe**
+- **En attente de validation.**
+
+---
+
+## Entrée 17 — Bande-annonce d'avancement (22/11/2026)
+
+**Demande de l'équipe**
+- Une vidéo d'environ 30 s façon bande-annonce, avec les persos et la map de `blender/`.
+- Citation : « au départ ils sortent du bac à jouet, puis l'aspirateur se met à les poursuivre, tu leur fais faire différentes actions comme double saut grappin et slide […] à la fin l'aspirateur meurt (un objet de la map lui tombe dessus) et les 3 font des emotes et on a un écran de fin où les 3 personnages courent dans la maison et l'aspirateur derrière eux ».
+
+**Ce que l'IA a produit**
+- `docs/trailer/OUT_bande-annonce_avancement.mp4` : 30 s, 1920×1080, 24 i/s, avec musique et bruitages.
+- Les scripts pour la refaire, dans `blender/trailer/` (voir le `README.md` du dossier) :
+  - `build_trailer.py` construit la scène ;
+  - `render_full.py` fait le rendu ;
+  - `music.py` synthétise la bande-son ;
+  - `compose.py` ajoute les titres.
+- Le découpage en 8 plans :
+  1. le bac ;
+  2. le réveil de l'aspirateur ;
+  3. les briques (double saut) et les dominos (glissade) ;
+  4. sous le lit (le balai, que Banane esquive en glissant) ;
+  5. le grappin sur le mobile d'avions ;
+  6. l'aspiration, puis le **carton DONS** aspiré qui tombe sur l'aspirateur ;
+  7. les emotes sur le carton (Gangnam, SixSeven, toupie sautée) ;
+  8. l'écran de fin dans le couloir, avec le logo OUT!.
+
+**Outils**
+- Claude Code (Claude Opus 5.5) a piloté Blender 5.1 en ligne de commande, sur une **copie** de la session partagée : la session multijoueur n'a pas été modifiée.
+- Animations : celles des GLB (Duck, Cosmo, Agent Banane, aspirateur), enchaînées en NLA. Les déplacements, les caméras et les effets sont calculés image par image.
+- Musique : synthèse numpy, sans échantillon externe. Habillage : Pillow, avec les polices Bungee et Archivo (licence OFL) de l'écran titre.
+
+**Problèmes et corrections**
+- Les persos regardaient dans la mauvaise direction : l'import glTF met la racine en mode quaternion, et la rotation de correction était ignorée.
+- L'aspirateur est noir (#050505) et devenait invisible dans la chambre de nuit. Sa coque a été éclaircie en anthracite brillant, avec une lumière de contour bleutée.
+- Le tiroir ouvert de la commode est refermé **dans la copie seulement**, pour laisser tomber le carton. Les dalles de gameplay et les annotations sont masquées.
+- La fumée en sphères transparentes faisait des « bulles » facettées. Elle est passée en boules opaques qui gonflent puis disparaissent.
+- Le rendu prenait 15 s par image à cause de la synchronisation des ~2 000 objets. Il a été accéléré en mode animation, avec le mobilier du couloir masqué pour les plans de la chambre.
+- **Retours de l'équipe sur la v1, corrigés en v2 :**
+  - l'aspirateur traversait le coffre à jouets au début : il démarre maintenant à côté ;
+  - il « reculait » à 11 s et à partir de 24 s : ses animations `Run`, `Walk` et `SpinCharge` contenaient une avancée de la coque qui revenait en arrière à chaque boucle. Ce déplacement est supprimé ;
+  - les plans manquaient de variété : on passe de 10 à 19 plans (contre-plongées, très gros plan sur ses yeux, contrechamps, mouvement tournant, caméra à l'épaule, cadres inclinés).
+- En corrigeant, on a vu que **l'aspirateur était démonté depuis le début** : le NLA remettait à 0 les canaux non animés, et ses yeux et sourcils étaient cachés dans la coque. Chaque animation reçoit désormais tous les canaux de la pièce, à leur valeur de repos.
+- Les briques, la voiture RC et la boîte s'envolent maintenant au contact réel de l'aspirateur, et non plus à une image fixée à la main.
+
+**Décision de l'équipe**
+- **En attente de validation.**
+
+---
+
+## Entrée 18 — Niveau 3 : blockout de la cuisine dans Blender (26/11/2026)
+
+**Demande de l'équipe**
+- « On attaque la cuisine, niveau 3. On est en partagé : Ramo s'occupe des détails sur les pièces préexistantes. »
+
+**Ce que l'IA a produit**
+- La collection `N3_CUISINE` dans la session Blender partagée (environ 245 objets). Elle est construite par un script rejouable, `blender/niveaux/build_n3_cuisine.py`, qui ne supprime et ne reconstruit que cette collection.
+- Le parcours suit la planche `v5/42` : damier et aspirateur → chaise et table → tiroirs à levier-cuillère → plan de travail → évier et grappin sur la poignée → grille-pain lanceur → chat et gamelle → chatière. On a 3 chemins et 3 clés secrètes.
+- Les rendus de contrôle et la coupe annotée sont dans `docs/niveaux/n3-cuisine/`, le plan dans `docs/niveaux/N3-CUISINE-LD.md`.
+
+**Outils**
+- Claude Code (Claude Opus 5.5) pilote Blender 5.1 en direct (MCP Blender) dans la session multijoueur. Les annotations sont faites avec Pillow.
+
+**Problèmes et corrections**
+- Pour ne pas gêner Ramo, aucun objet N1/N2 n'est modifié. La cuisine **prolonge l'aperçu de cuisine du N2** au lieu de le remplacer.
+- Le battant de la porte du N2, ouvert dans la cuisine, masquait le départ : la caméra 1 coupe tout ce qui est à moins de 1,95 m.
+- Tiroirs : des façades vers la caméra étaient impossibles en 2,5D (le meuble est un bloc dans le couloir de jeu). Les tiroirs sont donc sur la **joue** du meuble, façades tournées vers le joueur, et forment un escalier.
+- D'autres défauts ont été vus au rendu et corrigés : un trou noir sous l'évier (façades en cadre sans fond), du verre sombre et bruité (passé en transparence), des rayures du chat qui flottaient, le ciel qui dépassait du plafond, et les repères de gameplay visibles au rendu.
+
+**Décision de l'équipe**
+- **En attente de validation** (voir les points à valider dans `N3-CUISINE-LD.md`).
+
+---
+
+## Entrée 19 — Proto 2,5D : URP, caméra diorama, rythme et animations (26/11/2026)
+
+**Demande de l'équipe**
+- Prompt « développeur Unity senior, Game Feel » (résumé) :
+  - ralentir le rythme ;
+  - Animator en Blend Trees ;
+  - saut avec anticipation et sommet flottant ;
+  - glissade et grappin plus souples ;
+  - animations procédurales ;
+  - caméra « diorama » façon *Little Nightmares* (Cinemachine 3, Splines, profondeur de champ Bokeh) ;
+  - grappin dans le TargetGroup, caméra d'emote, multijoueur ;
+  - transparence du premier plan.
+- Choix de l'équipe :
+  - passer le projet en URP ;
+  - garder la règle OUT! en versus ; en solo et en coop, des points de vie et un respawn ;
+  - « les persos sont trop rapides, il faut des animations plus lentes et plus fluides » ;
+  - « utiliser les animations intégrées des persos ».
+
+**Ce que l'IA a produit** (Claude Code, piloté dans Unity par MCP)
+- Le projet `anatidae-toolkit` est passé en URP :
+  - 338 matériaux convertis ;
+  - les 3 shaders de Cosmo réécrits en HLSL URP ;
+  - une sauvegarde zip a été faite avant.
+- La caméra Cinemachine 3 :
+  - un rail Splines par pièce, généré automatiquement en reculant jusqu'au mur ;
+  - un Composer avec un amorti en Y fort et une zone morte ;
+  - un GroupFraming, une caméra d'emote, et la profondeur de champ réglée sur les jouets ;
+  - le décor du premier plan s'efface en trame.
+- Le rythme est passé en v6 (vitesses ×0,7, gravité ajustée) et les clips de Cosmo sont passés dans un Animator (Blend Trees).
+- Du procédural (squash & stretch, buste, ressorts, IK des pieds) et les modes Solo / Coop / OUT!, avec le fil de remontage.
+- La documentation : `docs/PROTO25D-CAMERA-GAMEFEEL.md`.
+
+**Problèmes et corrections**
+- Le décalage trois-quarts était compris en fraction du rail au lieu de mètres : la caméra partait derrière le mur gauche. Le rail est passé en unités de distance, et le recul est borné.
+- La caméra se retrouvait dans le battant de la porte du couloir : les collisions de gameplay étaient ignorées par le rail et par le fondu. Elles sont maintenant prises en compte, et une porte ouverte compte comme un meuble.
+- La trame du premier plan floutait le jouet, à cause du DoF. Le décor tramé n'écrit plus dans la profondeur, et l'ouverture est passée à f/4,5.
+- `??` sur des composants Unity (faux null) : l'Animator n'était pas ajouté. Remplacé par un test explicite.
+- Vérifications :
+  - le pilote automatique termine les 2 niveaux en 44,5 s, contre 31 s avant ;
+  - le proto 2D OUT! s'affiche toujours en URP.
+
+**Décision de l'équipe**
+- À tester à la manette et sur la borne (performances WebGL).
+
+---
+
+## Entrée 20 — Le salon : level design et modélisation dans Blender (26/11/2026)
+
+**Demande de l'équipe**
+- « Nous passons maintenant à la deuxième zone de la maison : le salon. » Cahier des charges détaillé : un salon familial chaleureux et habité (canapé, table basse, meuble TV, bibliothèque, tapis, plantes, rideaux, lampes) ; une modélisation soignée, sans cubes simplistes ; un level design sur 4 paliers avec plusieurs chemins, des passages sous les meubles, des raccourcis en hauteur et des zones cachées ; une lumière cinématographique mais lisible. Référence : une image de salon ensoleillé fournie par l'équipe.
+
+**Ce que l'IA a produit**
+- La collection `SAL_SALON` (environ 405 objets), construite par `blender/niveaux/build_salon.py`, au rez-de-chaussée sous la chambre et le couloir. Même couloir de jeu que le N2 (Y = 2,15), et mêmes parquet, lambris et moulures que le hall.
+- 7 zones, 3 chemins, 3 clés secrètes, des coussins instables, un grappin sur la suspension en laiton, une glissade sous le meuble TV, une bibliothèque en escalier.
+- Une modélisation procédurale : coussins gonflés avec passepoils, accoudoirs roulés, plaid et rideaux à plis, tapis à motifs avec franges, objets tournés (lampes, vases, verres, pots), plantes à feuilles individuelles, rangées de livres variées.
+- La lumière de l'aube : rayons par les fenêtres, contre-jour rose, lampes restées allumées, téléphone perdu qui éclaire le dessous du canapé.
+- Le plan `docs/niveaux/SALON-LD.md`, les rendus et la coupe annotée dans `docs/niveaux/salon/`.
+
+**Outils**
+- Claude Code (Claude Opus 5.5) pilote Blender 5.1 en direct (MCP Blender) dans la session multijoueur. Les annotations sont faites avec Pillow.
+
+**Problèmes et corrections**
+- Le jeu n'a qu'un plan : le canapé est donc parcouru par ses **coussins de dossier**, et la table basse est « poussée contre le mur par les enfants » pour entrer dans le parcours.
+- La première version était trop profonde (5,9 m, vide à l'avant) : elle passe à 3,75 m, avec un coin fauteuil, une plante et un lampadaire.
+- Le plafond se superposait au plancher du couloir du N2 (scintillement) : il est passé juste en dessous.
+- Erreur de level design trouvée en traçant le chemin : les marches de la bibliothèque étaient à gauche des gradins, ce qui faisait un saut de +0,38. Elles sont passées à droite.
+- Les ombres de l'aube manquaient : le pool d'ombres d'EEVEE (512 Mo) était saturé par les 48 lumières de la maison. Les rendus ont été faits à 1024 Mo.
+- **Session multijoueur** : les purges et reconstructions successives avaient laissé des copies orphelines du salon et du N3 chez l'hôte. Elles ont été supprimées. Désormais, on construit une fois puis on retouche en place.
+- Autres défauts corrigés : coussins déco en forme de ballon, caméra rasante prise dans un coussin, niche du meuble TV bouchée, lumière du vestibule dans le mauvais sens (et celle de la chatière du N3).
+
+**Décision de l'équipe**
+- **En attente de validation**, en particulier la place du salon dans l'enchaînement des niveaux (voir `SALON-LD.md`).
+
+---
+
+## Entrée 21 — Rework de la maison : nouveau couloir, nouvel ordre, pièces agrandies (26/11/2026)
+
+**Demande de l'équipe**
+- Ajouter un couloir en bas de l'escalier, placer la cuisine avant le salon, agrandir les pièces et allonger nettement les parcours (verticalité, plusieurs chemins), sans détruire le travail existant. Méthode imposée : analyser, proposer, faire un blockout, puis appliquer.
+
+**Ce que l'IA a produit**
+- Une analyse et un plan (`docs/niveaux/REWORK-MAISON.md`, `docs/niveaux/rework/01-plan-rework.png`).
+- Un **blockout 2D en données avec un vérificateur automatique** (physique du proto v6), qui a trouvé de vraies erreurs avant toute modification de la scène.
+- L'application dans la session partagée :
+  - déplacement de la cuisine et du salon, sans reconstruction ;
+  - nouvelles architectures ;
+  - nouveau couloir inférieur ;
+  - dalles de gameplay générées depuis les données ;
+  - caméras et rendus de contrôle.
+- Les parcours principaux passent de 13–17 s à ≈ 51–63 s par pièce, grâce à des boucles forcées en hauteur.
+
+**Outils**
+- Claude Code (Claude Opus 5.5), MCP Blender (Blender 5.1), Pillow pour les coupes.
+
+**Problèmes et corrections**
+- Les premières durées estimées (75–95 s) étaient trop optimistes. Une fois mesurées, la cuisine et le salon faisaient seulement ×2 : l'équipe a choisi la boucle forcée.
+- Le vérificateur a trouvé un saut impossible sous le rebord de la fenêtre et un panier qui bloquait une glissade. En appliquant, on a aussi vu un porte-parapluies qui bloquait la route basse (remplacé par un tabouret).
+- Des chevrons « en escalier », une hotte qui perçait le toit et des ciels qui dépassaient ont été corrigés après les rendus.
+- Le N2 n'a été modifié qu'en deux points de connexion, documentés pour Ramo.
+
+**Décision de l'équipe**
+- **En attente de validation** (et agrandissement de la chambre à faire avec Ramo).
+
+---
+
+## Entrée 20 — Proto 2,5D : équilibrage, maison complète, mécanismes (26/11/2026)
+
+**Demande de l'équipe**
+- Passe d'équilibrage du game feel, un paramètre à la fois, avec trois configurations (BASELINE / CURRENT / VALIDATED).
+- Puis, en cours de route : « prends la dernière version de la map », « programme les mécanismes », « pas de coupure entre chaque niveau, le joueur les passe manuellement, adapte juste le parallax ».
+
+**Ce que l'IA a produit** (Claude Code, Unity piloté par MCP ; Blender en arrière-plan sur une copie de la session)
+- `ToyTuning` (source unique des réglages), les 3 configurations en fichiers, l'historique CSV et les instantanés, ainsi qu'un banc de mesure automatique (43 mesures).
+- Sections validées par l'équipe :
+  - sol : course 0,55, accélération 2,6, correctif de l'élan de glissade ;
+  - air : gravité 5,0, contrôle en l'air 3,2 ;
+  - saut : sommet moins flottant (0,7).
+- L'export Blender → Unity de la maison complète (5 pièces), avec les collisions du rez-de-chaussée construites depuis les données de level design.
+- Les mécanismes : leviers et portes, tiroir, grille-pain, coussins instables, piège, dangers, aspirateur, clés, points de reprise.
+- Le passage de porte sans coupure, avec un fondu de caméra entre deux rails.
+
+**Problèmes et corrections**
+- Faux diagnostics corrigés par la mesure :
+  - le blocage du pilote au château venait d'un tunnel de 9,4 cm avec une marche de 8 mm, et du bug de la glissade dont l'élan était écrasé, pas de la vitesse ;
+  - `slideHeight` 0,06 n'avait aucun effet, car une capsule ne descend pas sous 2 × son rayon.
+- Le banc n'était pas reproductible (saut lu dans `Update`) : l'appui est maintenant injecté au pas physique.
+- Lanceur : le premier vol atterrissait sur l'étagère, puis glissait 1 m après la réception. Le sommet est maintenant borné par le plafond et la vitesse ramenée au sprint à la réception.
+- Portes : la vitre (1 cm) n'était pas détectée et le battant « Cadre » était exclu. Les deux sont corrigés.
+
+**Décision de l'équipe**
+- Les sections 1 à 3 de l'équilibrage sont validées. Le grappin et la suite sont à reprendre.
+- La maison et les mécanismes sont à tester à la main.
+
+---
+
+## Comment continuer le journal
+- Ajoute une entrée **à chaque nouvelle série de générations** (images, textes de DA, code produit par l'IA).
+- Pour chaque entrée, garde le même plan :
+  - demande de l'équipe ;
+  - ce que l'IA a produit ;
+  - prompts principaux ;
+  - problèmes et corrections ;
+  - décision de l'équipe.
+- Copie les prompts tels qu'envoyés. Tu peux les abréger avec `[...]`, mais garde la description du perso et le style.
+- Note le modèle utilisé s'il change, et l'emplacement des images (dossier et frames Figma).
+- Note aussi les erreurs de l'IA (vraies marques, noms existants, dérives du perso) et la façon dont elles ont été corrigées.

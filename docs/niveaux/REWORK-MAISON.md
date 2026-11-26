@@ -1,0 +1,149 @@
+# Rework de la maison : analyse, nouveau plan et application (26/11/2026)
+
+> Statut : **appliqué dans la session Blender partagée, à valider par l'équipe** (voir la section 7). Plan schématique : `docs/niveaux/rework/01-plan-rework.png` (script `blender/niveaux/plan_rework_maison.py`).
+
+## 1. Analyse de la structure actuelle
+| Pièce | Collection | Emprise (X) | Taille | Plafond | Couloir de jeu | Parcours principal |
+|---|---|---|---|---|---|---|
+| Chambre (N1) | `N1_CHAMBRE` | 0 → 7,8 | 7,8 × 4,3 m | 2,6 | Y 0,38 | ≈ 8 m, hauteur max 1,22 |
+| Couloir étage + escalier (N2) | `N2_COULOIR` | 6,3 → 17,5 | 11,2 × 1,6 m | 2,6 | Y 2,15 | ≈ 11 m, puis l'escalier (12,3 → 15,3, −2,60) |
+| Palier du rez-de-chaussée (N2) | `N2_COULOIR` | 12,3 → 17,5 | 5,2 × 1,7 m | 2,35 | Y 2,15 | porte de la cuisine dans le mur du fond |
+| Cuisine (N3) | `N3_CUISINE.003` | 15,7 → 25 | 9,3 × 3,7 m | 2,6 | Y 3,70 | ≈ 7,7 m, hauteur max 2,25 |
+| Salon | `SAL_SALON` | 2 → 12,1 | 10,1 × 3,75 m | 2,35 | Y 2,15 | ≈ 10 m, hauteur max 1,90 |
+
+**Physique du prototype (v6)** : course 0,60 m/s, sprint 1,00 m/s, glissade 0,90 m/s, gravité 5,6. Règles de level design : marche ≤ 0,22 m (0,25 m au maximum, plus avec le double saut), trou ≤ 0,45 m en courant, corde du grappin ≤ 0,62 m. Le pilote automatique traverse chambre + couloir en **44,5 s**.
+
+**Problèmes constatés**
+- **Parcours trop courts** : chaque pièce se traverse en 13 à 18 s en courant. Le parcours principal fait environ 1,0 à 1,2 fois la longueur de la pièce, car il y a peu de montées et de traversées hautes.
+- **Ordre incohérent avec la demande** : la cuisine est derrière le palier (porte dans le mur du fond), et le salon est à gauche, sous la chambre, donc avant l'escalier dans l'espace.
+- **Connexions** :
+  - la porte de la cuisine du N2 ouvre sur un « aperçu de cuisine » qui chevauche la cuisine du N3 ;
+  - le passage du salon vers le hall bute sur le mur `N2_MurGauche_RDC` ;
+  - le palier se termine par un mur plein (`N2_MurDroit`, X 17,5).
+- **Couloirs de jeu différents** (Y 0,38 / 2,15 / 3,70 / 2,15) : le rail de caméra change à chaque pièce.
+- **Plafonds bas au rez-de-chaussée** (2,35 sous le couloir de l'étage) : la verticalité est limitée.
+
+## 2. Nouveau plan global
+**Progression : 1. Chambre → 2. Escalier (on garde le couloir de l'étage qui y mène) → 3. Couloir inférieur (nouveau) → 4. Cuisine → 5. Salon → (jardin, plus tard).**
+
+Principe : **tout le rez-de-chaussée avance vers la droite** à partir du pied de l'escalier. Tous les niveaux se lisent de gauche à droite, et **le couloir de jeu est à Y = 2,15 de l'escalier jusqu'au salon** (même valeur que le N2) : un seul rail de caméra, des transitions sans rupture.
+
+| # | Pièce | Emprise proposée (X) | Taille | Plafond | Connexion d'entrée → de sortie |
+|---|---|---|---|---|---|
+| 1 | Chambre | 0 → 7,8 (option : −4 → 7,8) | 7,8 (11,8) × 4,3 m | 2,6 | — → porte vers le couloir de l'étage |
+| 2 | Couloir étage + escalier | 6,3 → 15,3 | inchangé | 2,6 | porte de la chambre → pied de l'escalier |
+| 3 | **Couloir inférieur** | **12,3 → 29,0** | **16,7 × 2,65 m** | 2,35 sous l'étage, puis **3,6** (hall d'entrée en double hauteur après X 17,6) | pied de l'escalier (et dessous, en secret) → **porte de la cuisine** |
+| 4 | **Cuisine** (déplacée) | **29,0 → 43,5** | **14,5 × 4,8 m** | **3,0** | porte de la cuisine → **grande baie ouverte** vers le salon |
+| 5 | **Salon** (déplacé) | **43,5 → 59,5** | **16,0 × 5,1 m** | **2,8 → 4,5** (plafond en pente, poutres apparentes, comme la référence) | baie depuis la cuisine → **porte-fenêtre** vers le jardin |
+
+Le rez-de-chaussée n'a rien au-dessus après X 17,6. On peut donc y monter les plafonds **sans toucher à l'escalier ni aux niveaux du sol** : on gagne de la verticalité sans risque pour l'étage.
+
+## 3. Les pièces, une par une
+
+### 3. Couloir inférieur (nouveau, ≈ 40 m de parcours)
+Un vrai hall de maison familiale : il va du pied de l'escalier jusqu'à l'entrée, qui est en double hauteur.
+- **Sous l'escalier** (déjà dans le N2 : cartons, balai, station de l'aspirateur) : zone secrète au départ.
+- **Banc à chaussures, rangée de bottes, parapluies** : premières marches et petits sauts.
+- **Porte-manteaux mural** : les crochets en laiton sont des **points de grappin**, et un manteau qui pend sert de mur souple.
+- **Console de l'entrée** (bol à clés, courrier, lampe) puis **grand miroir** : une plateforme intermédiaire.
+- **Radiateur en fonte** sous la fenêtre : les ailettes forment des marches, et le dessus est une plateforme.
+- **Le carton des DONS** près de la porte d'entrée : **c'est la menace de l'histoire**. Des cartons empilés forment une tour à escalader jusqu'à une **étagère haute et une suspension** (verticalité de la double hauteur).
+- **Tapis de couloir** au sol, **aspirateur-robot** qui sort de sa station (le boss annoncé).
+- Fin : **porte vitrée de la cuisine**, lumière chaude.
+
+### 4. Cuisine (déplacée et agrandie, ≈ 45 m)
+On **garde tous les modules existants** : damier et aspirateur, chaise et table, tiroirs à levier-cuillère, évier et poignée G1, grille-pain lanceur, chat et gamelle. On les déplace avec plus d'espace entre eux, et on ajoute :
+- **le frigo ouvert** au départ : ses clayettes forment une montée verticale vers **le dessus des placards hauts**, à 2,25 m. On obtient une **traversée haute** sous le plafond de 3,0 m (le chemin rapide) ;
+- **la plaque de cuisson et la hotte** : casseroles pendues à une barre (grappin en chaîne) et vapeur qui pousse vers le haut ;
+- **le cellier ou les étagères à conserves** : une zone d'exploration secondaire avec une clé ;
+- la **chatière** reste dans le décor (secret ou future sortie vers le jardin). On sort de la cuisine par **la baie vers le salon**.
+
+### 5. Salon (déplacé et agrandi, ≈ 50 m)
+On **garde le mobilier modélisé** (canapé, table basse, pouf, meuble TV, suspension-grappin, bibliothèque en escalier, pouf poire, tapis, fauteuil, plantes) et on le **redistribue avec plus de recul**. On ajoute ce que permet le plafond en pente :
+- **une cheminée** (comme la référence) : son manteau sert de plateforme, avec des cadres photos au-dessus ;
+- **une bibliothèque haute** (3,2 m) avec une échelle de bibliothèque ;
+- **des poutres apparentes** : un **chemin en hauteur** au-dessus de toute la pièce, rejoint par la bibliothèque ;
+- **une grande baie vitrée** (lumière de l'aube) avec une banquette ;
+- la sortie par la **porte-fenêtre**, vers le jardin.
+
+### 1. Chambre (option)
+Elle peut s'allonger vers la gauche (7,8 → 11,8 m) en ajoutant une zone avant le bac à jouets : une armoire et une penderie à escalader, ou un lit superposé. **C'est la zone de Ramo** : je ne la touche qu'avec son accord (voir les questions).
+
+## 4. Ce qui ne change pas
+DA, matériaux, style de modélisation, échelle de Clic (0,15 m) et mécaniques existantes (saut, double saut, glissade, grappin, lanceur, levier, coussins instables). Les règles de saut ci-dessus restent valables partout. On allonge les distances entre les meubles sans dépasser 0,45 m de vide en course.
+
+## 5. Ce qu'il faut modifier dans le N2 (objets de Ramo)
+- `N2_MurDroit`, partie du rez-de-chaussée (X 17,5) : **à ouvrir** pour prolonger le palier dans le nouveau couloir.
+- `N2_PorteCuisine_*` et l'**aperçu de cuisine** derrière le palier : à transformer en **porte de cellier ou de buanderie** (on garde le damier et le frigo, qui deviennent la buanderie).
+- `N2_MurGauche_RDC` : il n'a plus besoin d'être ouvert, puisque le salon part ailleurs.
+- L'espace sous la chambre, libéré par le salon, reste disponible (bureau, chambre des parents, plus tard).
+
+## 5 bis. Blockout 2D vérifié (avant de toucher la scène)
+Les trois pièces du rez-de-chaussée sont décrites en données dans `blender/niveaux/rework_layout.py`. Le script vérifie chaque déplacement des chemins avec la physique du proto v6 (marche ≤ 0,25, double saut ≤ 0,45, trou ≤ 0,55 en courant, corde ≤ 0,62, hauteur libre) et produit les coupes `docs/niveaux/rework/02-04-blockout-*.png`.
+
+| Pièce | Parcours principal | Durée | Autres chemins | Vérification |
+|---|---|---|---|---|
+| Couloir inférieur | **29,5 m** (aller-retour forcé en hauteur : cartons → étagère à chapeaux vers la gauche → G1 → cimaise vers la droite → G2 → armoire → poignée de la porte) | **≈ 52 s** | bas : 16 m (sous l'escalier, tunnel du carton) | OK |
+| Cuisine | **17,9 m** (table → plan → G1 → grille-pain → dessus des placards → hotte → casseroles G2-G3 → chat) | **≈ 34 s** | tiroirs à levier | OK (1 double saut voulu : le chat) |
+| Salon | **19,7 m** (jouets → table → dossier → guéridon → meuble TV → foyer → bibliothèque → G2 → entrait → porte-fenêtre) | **≈ 36 s** | haut 8 m, bas 7 m, entrait 10 m | OK |
+
+Aujourd'hui, une pièce se traverse en 13 à 17 s. Le couloir inférieur est **forcé** en aller-retour : la porte de la cuisine ne s'ouvre que par sa poignée, et on n'atteint la poignée que par la route haute. La cuisine et le salon gagnent ×2. **Pour aller plus loin** (≈ 50 s chacun), on peut leur appliquer la même boucle forcée : une porte ou une barrière qu'on ne déverrouille que depuis la route haute.
+
+Erreurs trouvées et corrigées par le vérificateur :
+- salon : on ne pouvait pas sauter des coussins vers le rebord quand on était dessous (0,20 m de hauteur libre). On saute désormais depuis la partie gauche du dossier ;
+- salon : le panier à bûches bloquait la sortie de la glissade. Il passe en décor.
+
+## 6. Méthode d'application (après validation)
+1. Ranger les collections (`N3_CUISINE.003` → `N3_CUISINE`).
+2. **Déplacer** la cuisine et le salon par translation de leurs collections. On ne reconstruit pas.
+3. **Blockout** du couloir inférieur et des agrandissements (dalles de gameplay et volumes), avec une coupe annotée par pièce, **à valider**.
+4. Agrandir sur place : écarter les modules, rallonger les murs, monter les plafonds.
+5. Modéliser les ajouts (hall, frigo et hotte, cheminée et poutres) dans le style existant.
+6. Vérifier : sauts ≤ règles, plafonds au-dessus des sauts, pas d'objet flottant ni d'intersection, un rendu par caméra.
+7. Le tout **en retouches directes** dans la session partagée (pas de purge et reconstruction : doublons chez l'hôte).
+
+## 7. Ce qui a été appliqué (26/11/2026)
+Les décisions de l'équipe : le couloir de l'étage reste dans la progression ; je modifie moi-même les connexions du N2, en prévenant Ramo ; la chambre sera agrandie plus tard, avec lui ; la cuisine et le salon ont une **boucle forcée**, comme le couloir inférieur.
+
+**Durées du parcours principal** (vérifiées sur les données, course de 0,60 m/s) :
+
+| Pièce | Avant | Après |
+|---|---|---|
+| Couloir inférieur | — | 29,5 m, ≈ 52 s |
+| Cuisine | ≈ 8 m, 13 s | 27,8 m, ≈ 51 s |
+| Salon | ≈ 10 m, 17 s | 36,2 m, ≈ 63 s |
+
+Les trois boucles suivent le même principe : on monte vers la droite, on revient vers la gauche sur une étagère, un grappin fait monter d'un étage, puis on traverse tout en haut jusqu'à une sortie fermée qu'on n'ouvre que depuis le haut.
+- **Couloir** : poignée de la porte de la cuisine, atteinte depuis l'armoire à chaussures.
+- **Cuisine** : loquet de la barrière bébé, atteint depuis le dessus du frigo.
+- **Salon** : poignée de la porte-fenêtre, atteinte depuis son étagère.
+
+**Scripts (dans `blender/niveaux/`, à lancer dans l'ordre, chacun rejouable sans doublon grâce à l'étiquette `rw`)**
+| Script | Rôle |
+|---|---|
+| `rework_layout.py` | les données du blockout et le vérificateur (sauts, trous, grappin, hauteur libre) ; il produit les coupes `02`–`04` |
+| `rework_etape1_deplacer.py` | range les collections, **déplace** la cuisine (+12,0 / +12,8 / +18,05 en X, −1,55 en Y) et le salon (+41,5 / +44,45 en X) ; supprime seulement murs, sols, plafonds, dalles, caméras et repères. Une seule fois (drapeau `rework_etape1`) |
+| `rework_etape2_cuisine.py` | murs de la cuisine (14,5 × 4,8 m, plafond 3 m), cuisinière, plan C, étagères ouvertes, poêle-grappin, frigo rétro, barrière bébé, porte de service et chatière |
+| `rework_cuisine_ilot.py` | îlot et tabourets à l'avant (décor) |
+| `rework_etape3_salon.py` | murs du salon (16 × 5 m, plafond cathédrale 2,80 → 4,50, chevrons), cheminée, étagère haute à plantes, poutre sur corbeaux, suspension en rotin, porte-fenêtre, étagère et banquette ; recale sur place la suspension (pendue à la poutre), les rideaux, l'horloge et la guirlande |
+| `rework_etape4_couloir.py` | **nouveau couloir inférieur** (collection `CI_COULOIR_INF`) + ouverture du bas de `N2_MurDroit` + fermeture de la buanderie |
+| `rework_gameplay.py` | dalles de gameplay des 3 pièces, générées depuis les mêmes données que les coupes vérifiées |
+| `rework_cameras.py`, `rework_rendu.py` | caméras de jeu (Y = −0,10), coupes et vues d'ensemble ; rendus avec le pool d'ombres à 1024 Mo |
+
+**Rendus** (`docs/niveaux/rework/`) : `10`–`12` coupes avec le gameplay, `20`–`22` vues d'ensemble, `30`–`32` vues de jeu.
+
+**Changements faits dans le N2 (pour Ramo)**
+- `N2_MurDroit` : la partie sous Z = +1,0 est supprimée (on passe du palier au couloir inférieur). Le haut, côté cage d'escalier, est conservé.
+- L'ancien aperçu de cuisine derrière le palier **devient la buanderie** : un mur la ferme à X 18,0, et un lave-linge est ajouté. Les objets `N2_PorteCuisine_*` et `N2_Cuisine_*` ne sont pas modifiés. On pourrait les renommer « buanderie » plus tard.
+- Rien d'autre du N2 ni du N1 n'est touché.
+
+**Corrections trouvées en appliquant**
+- Le porte-parapluies (cylindre plein) bloquait la route basse du couloir. Il est remplacé par un **tabouret** (même marche à 0,50, on passe dessous), et la route basse glisse sous le radiateur.
+- Des petits objets (couvercle, anse) auraient été déformés par l'étirement du plan de travail : seuls les grands meubles sont étirés.
+- Les chevrons en tronçons « en escalier » sont remplacés par de vrais chevrons inclinés. La hotte de la cheminée et les ciels extérieurs dépassaient du toit ou du sol : corrigé.
+
+**Reste à faire**
+- Agrandir la chambre, avec Ramo.
+- Coder les nouvelles mécaniques dans le prototype Unity : poignées et loquets-leviers qui ouvrent une porte, coussins instables.
+- Remettre de l'aspirateur-robot (patrouille du couloir inférieur) et décorer la façade du couloir.
+- L'espace sous la chambre (ancien salon) est libre.

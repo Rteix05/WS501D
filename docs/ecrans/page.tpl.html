@@ -1,0 +1,60 @@
+<title>Écrans OUT!</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bungee&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Layout : galerie verticale d'écrans 16:9, un écran par section, sur fond nuit (thème unique, celui de la charte). */
+:root{
+  --ink:#14101F; --night:#1C1830; --card:#2A2444; --paper:#FFF8EC; --muted:#B9B3D0; --yellow:#FFC81F; --red:#FF3B3B;
+  --f-display:'Bungee','Impact','Arial Black',sans-serif; --f-body:'Archivo',system-ui,'Segoe UI',sans-serif; --f-mono:'Space Mono',ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--paper);font-family:var(--f-body);font-size:16px;line-height:1.55}
+.wrap{max-width:1280px;margin:0 auto;padding-block:36px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:46px}
+h1,h2{font-family:var(--f-display);font-weight:400;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3.6rem)}
+h1 span{color:var(--yellow)}
+.kicker{font-family:var(--f-mono);font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--yellow);margin:0 0 8px}
+.lead{max-width:68ch;color:var(--muted);font-size:1.05rem;margin:12px 0 0}
+section{display:flex;flex-direction:column;gap:10px}
+.head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.num{font-family:var(--f-mono);font-weight:700;background:var(--yellow);color:var(--ink);padding:3px 9px}
+h2{font-size:clamp(1.3rem,3.4vw,2rem)}
+.desc{margin:0;color:var(--muted);max-width:75ch}
+.screen{border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);background:var(--ink);line-height:0}
+.screen svg{display:block;width:100%;height:auto}
+.notes{background:var(--card);border:2px solid var(--ink);padding:18px 20px}
+.notes h2{font-size:1.2rem;color:var(--yellow);margin-bottom:8px}
+.notes ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+footer{color:var(--muted);font-size:.85rem}
+/* Animations : uniquement sur des groupes internes sans attribut transform */
+.spin-key{transform-box:fill-box;transform-origin:center;animation:spin 1.6s linear infinite}
+.blink{animation:blink 4s steps(1) infinite}
+.blink-txt{animation:pulse 1.1s steps(2) infinite}
+.jaw{animation:clac .45s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,94%{opacity:1}95%,100%{opacity:.15}}
+@keyframes pulse{50%{opacity:.25}}
+@keyframes clac{to{transform:translateY(7px)}}
+@media (prefers-reduced-motion:reduce){.spin-key,.blink,.blink-txt,.jaw{animation:none}}
+</style>
+<div class="wrap">
+  <header>
+    <p class="kicker">SAÉ WS501D · Écrans du jeu · 12/11/2026</p>
+    <h1>Écrans <span>OUT!</span></h1>
+    <p class="lead">Les écrans du jeu dans la nouvelle DA. Les personnages et les décors sont les planches de concept art validées, vectorisées en SVG pour garder tout leur détail. L'interface est dessinée en SVG et animée en CSS.</p>
+  </header>
+<!--SCREENS-->
+  <div class="notes">
+    <h2>À savoir</h2>
+    <ul>
+      <li>Chaque écran existe aussi en fichier <code>.svg</code> de 1920 × 1080 dans <code>docs/ecrans/</code>. Ils sont générés par <code>build.py</code>.</li>
+      <li>Le jeu s'appelle OUT!. « Panique Mécanique » est le nom de la direction artistique. Les scores et les noms affichés sont des exemples.</li>
+      <li>Le jeu sera en 2,5D : les décors et les personnages seront refaits en 3D plus tard. Ces écrans servent de référence.</li>
+      <li>Le mode « 2 joueurs · course » et la jauge de manivelle sont des propositions : rien n'est codé dans le jeu.</li>
+      <li>Les personnages et les décors viennent des planches de concept art, vectorisées avec <code>vectoriser.py</code>. Ils gardent leur détail, mais ce sont des tracés automatiques : ils ne sont pas découpés en pièces.</li>
+    </ul>
+  </div>
+  <footer>Écrans en SVG et CSS. Les illustrations sont des planches générées par IA puis vectorisées.</footer>
+</div>

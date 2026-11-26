@@ -1,0 +1,572 @@
+<title>Panique Mécanique</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Bungee&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap">
+<style>
+/* Layout : document de DA. Grandes planches pleine largeur, notes numérotées à côté, bandes « ruban de chantier » entre les chapitres. Thème unique sombre, assumé. */
+:root{
+  --ink:#0E0B14; --bg:#18151F; --bg-2:#221E2B; --bg-3:#2E2939; --line:#433C52;
+  --paper:#F3F1EA; --muted:#B0AABD;
+  --red:#E8323A; --mustard:#E9B22A; --teal:#1FA7A8; --orange:#F2702B; --magenta:#FF2E9A; --cyan:#22D3F0; --brass:#D9A53A;
+  --f-display:'Bungee','Impact','Arial Black',sans-serif;
+  --f-body:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-tag:'Permanent Marker','Comic Sans MS',cursive;
+  --f-mono:'Space Mono',ui-monospace,'Consolas',monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--paper);font-family:var(--f-body);font-size:16px;line-height:1.6;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
+h3{font-size:1.12rem}
+p{margin:0}
+b{font-weight:600}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase}
+.stack{display:flex;flex-direction:column;gap:12px}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.card{background:var(--bg-2);border:2px solid var(--line);padding:18px;min-width:0}
+ul.clean{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:7px}
+ul.clean li{padding-left:18px;position:relative}
+ul.clean li::before{content:"";position:absolute;left:0;top:.66em;width:8px;height:8px;background:var(--mustard);transform:rotate(45deg)}
+
+.tape{height:20px;background:repeating-linear-gradient(-45deg,var(--mustard) 0 20px,var(--ink) 20px 40px);border-block:3px solid var(--ink)}
+section{padding-block:60px}
+.chap{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.chap .num{font-family:var(--f-display);font-size:clamp(2.4rem,6vw,4rem);line-height:.9;color:transparent;-webkit-text-stroke:2px var(--mustard)}
+.chap h2{font-size:clamp(1.6rem,4vw,2.5rem)}
+.chap-lead{max-width:72ch;color:var(--muted);margin-bottom:28px;font-size:1.04rem}
+.sub{margin:40px 0 14px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.sub h3{font-size:1.25rem}
+.sub .mono{color:var(--teal)}
+
+/* Planches */
+.board{margin:0;display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:22px;align-items:start}
+.board.full{grid-template-columns:1fr}
+@media (max-width:900px){.board{grid-template-columns:1fr}}
+.shot{position:relative;border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);background:var(--bg-3);cursor:zoom-in;display:block;padding:0;width:100%;max-width:100%}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.shot .zoom{position:absolute;right:10px;bottom:10px;font-family:var(--f-mono);font-size:.7rem;background:var(--ink);color:var(--paper);padding:4px 8px;border:1px solid var(--line)}
+.shot:focus-visible{outline:3px solid var(--mustard);outline-offset:4px}
+.notes{display:flex;flex-direction:column;gap:12px;min-width:0}
+.notes h3{font-size:1.15rem}
+.notes ol{margin:0;padding:0;list-style:none;counter-reset:n;display:flex;flex-direction:column;gap:10px}
+.notes ol li{counter-increment:n;display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:.93rem}
+.notes ol li::before{content:counter(n);font-family:var(--f-display);font-size:.85rem;background:var(--red);color:var(--paper);width:26px;height:26px;display:grid;place-items:center;border:2px solid var(--ink)}
+.flag{border-left:4px solid var(--orange);background:rgba(242,112,43,.08);padding:10px 12px;font-size:.88rem}
+.flag b{color:var(--orange)}
+
+/* Hero */
+.hero{position:relative;border-bottom:3px solid var(--ink)}
+.hero-img{display:block;width:100%;aspect-ratio:16/9;max-height:78vh;object-fit:cover;object-position:center 40%;cursor:zoom-in;border:0;padding:0;background:var(--ink)}
+.hero-img img{width:100%;height:100%;object-fit:cover;object-position:center 40%;display:block}
+.hero-text{padding-block:34px 40px}
+.hero h1{font-size:clamp(2.4rem,7vw,5rem);text-shadow:3px 0 0 var(--red),-3px 0 0 var(--cyan),0 5px 0 var(--ink)}
+.hero h1 span{color:var(--mustard)}
+.kicker{font-family:var(--f-mono);font-size:.8rem;color:var(--mustard);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+.hero .lead{font-size:1.15rem;max-width:66ch;margin-top:16px}
+.formula{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center;font-family:var(--f-display);font-size:clamp(.9rem,2vw,1.1rem)}
+.formula span{padding:8px 12px;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.formula i{font-style:normal;color:var(--muted)}
+
+/* Références */
+.ref{display:flex;flex-direction:column;gap:12px}
+.ref h3{font-size:1.4rem}
+.ref .role{font-family:var(--f-mono);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+.ref table{width:100%;border-collapse:collapse;font-size:.92rem}
+.ref td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ref td:first-child{width:36%;padding-right:12px;font-weight:600;color:var(--paper)}
+.ref td:last-child{color:var(--muted)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{font-family:var(--f-mono);font-size:.74rem;color:var(--cyan);border:1px solid var(--line);padding:4px 8px;text-decoration:none}
+.links a:hover{border-color:var(--cyan)}
+.principles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:22px}
+.principles div{border-top:4px solid var(--c,var(--mustard));padding-top:10px;font-size:.92rem}
+.principles b{display:block;font-family:var(--f-display);font-weight:400;font-size:1rem;margin-bottom:4px;color:var(--c,var(--mustard))}
+
+/* Palette */
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,128px),1fr));gap:10px}
+.pal div{border:2px solid var(--ink);background:var(--bg-2)}
+.pal i{display:block;height:58px;border-bottom:2px solid var(--ink)}
+.pal span{display:block;padding:6px 8px;font-size:.8rem;line-height:1.3}
+.pal code{font-family:var(--f-mono);font-size:.72rem;color:var(--muted)}
+
+/* Tables */
+.tbl{overflow-x:auto;border:2px solid var(--line)}
+table.data{border-collapse:collapse;width:100%;min-width:760px;font-size:.9rem}
+table.data th,table.data td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.data th{font-family:var(--f-mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg-2)}
+table.data td:first-child{font-weight:600;white-space:nowrap}
+.st{display:inline-block;width:12px;height:12px;border:2px solid var(--ink);vertical-align:-1px;margin-right:6px}
+
+/* Maps */
+.map-head{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin:46px 0 16px}
+.map-head h3{font-size:clamp(1.3rem,3vw,1.8rem)}
+.map-head .tag{font-family:var(--f-tag);font-size:1.1rem;color:var(--c);transform:rotate(-2deg)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:22px}
+.pair figcaption{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);margin-top:10px;text-transform:uppercase;letter-spacing:.05em}
+.pair figure{margin:0}
+.map-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:20px;font-size:.9rem}
+.map-notes div{background:var(--bg-2);border:2px solid var(--line);padding:12px 14px}
+.map-notes b{display:block;font-family:var(--f-mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--c);margin-bottom:4px}
+
+/* Lightbox */
+.lb{position:fixed;inset:0;background:rgba(10,8,14,.94);display:flex;align-items:center;justify-content:center;z-index:50;padding:calc(env(safe-area-inset-top,0px) + 14px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(14px,env(safe-area-inset-left,0px));cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border:2px solid var(--ink)}
+.lb button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));font-family:var(--f-display);background:var(--mustard);color:var(--ink);border:2px solid var(--ink);padding:6px 12px;cursor:pointer}
+
+.todo ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.todo ol li::marker{font-family:var(--f-mono);color:var(--mustard)}
+footer{padding-block:30px 50px;color:var(--muted);font-size:.85rem}
+:focus-visible{outline:3px solid var(--mustard);outline-offset:3px}
+</style>
+<style>
+.shot.portrait img{aspect-ratio:3/4}
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+@media (max-width:900px){.story{grid-template-columns:1fr}}
+.beats{display:flex;flex-direction:column;gap:14px}
+.beat{border-left:5px solid var(--c);padding:4px 0 4px 14px}
+.beat b{font-family:var(--f-display);font-weight:400;display:block;color:var(--c);font-size:1.02rem}
+.quote{font-family:var(--f-display);font-size:clamp(1.15rem,2.6vw,1.55rem);line-height:1.3;border:3px solid var(--ink);background:var(--mustard);color:var(--ink);padding:16px 18px;box-shadow:6px 6px 0 var(--ink)}
+.arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+.arch .shot{box-shadow:4px 4px 0 var(--ink)}
+.decide td:first-child{white-space:normal;width:22%}
+.beat-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:.93rem}
+.beat-list li::marker{font-family:var(--f-mono);color:var(--mustard)}
+.notes ol li.flag{counter-increment:none}
+.notes ol li.flag::before{display:none}
+</style>
+
+<header class="hero">
+  <button class="hero-img" data-full="v5/00-key-art.jpg" aria-label="Agrandir la key art"><img src="v5/00-key-art.jpg" alt="Key art : Clic s'enfuit en panique dans la chambre, devant le carton DONS et la main d'un parent"></button>
+  <div class="wrap hero-text">
+    <p class="kicker">SAÉ WS501D · Document de direction artistique · V5 · 12/11/2026</p>
+    <h1>Panique <span>Mécanique</span></h1>
+    <p class="lead">Un jouet mécanique à remontoir, oublié au fond d'une chambre, se réveille un soir de grand tri. Il doit traverser toute la maison avant que son ressort ne s'arrête, et avant de finir dans le carton des dons.</p>
+    <div class="formula">
+      <span style="background:var(--orange);color:var(--ink)">Sunset Overdrive · Saints Row</span><i>juicy, couleurs, finition</i>
+      <span style="background:var(--teal);color:var(--ink)">SpeedRunners</span><i>corps de coureur, animation</i>
+      <span style="background:var(--mustard);color:var(--ink)">Comics B4</span><i>cases et trames sur les frayeurs</i>
+      <span style="background:var(--red)">Une maison à hauteur de jouet</span><i>la panique</i>
+    </div>
+  </div>
+</header>
+<div class="tape"></div>
+
+<!-- ================= 00 HISTOIRE ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">00</span><h2>L'histoire</h2></div>
+    <div class="story">
+      <div class="stack" style="gap:18px">
+        <p class="quote">« Tout ce qui n'est pas repéré avant l'aube finit dans le carton. »</p>
+        <div class="beats">
+          <div class="beat" style="--c:var(--teal)"><b>Le jouet oublié</b>Clic est un jouet à manivelle. L'enfant qui l'aimait a grandi : en devenant ado, il l'a habillé à son image avec un bomber, une écharpe, des baskets et des stickers. Puis il l'a laissé au fond du bac. Clic n'a jamais marché tout seul.</div>
+          <div class="beat" style="--c:var(--mustard)"><b>Le déclencheur</b>Ce soir, les parents trient la chambre pour le don. Clic surprend la conversation, et sa manivelle se remet à tourner toute seule, par panique pure.</div>
+          <div class="beat" style="--c:var(--orange)"><b>La course</b>Il doit traverser la maison avant l'aube : le bac à jouets, le couloir, la cuisine, le jardin. Derrière lui, les lumières s'éteignent, les pas se rapprochent et le ciel rougit.</div>
+          <div class="beat" style="--c:var(--red)"><b>La fin, en deux versions</b>Il atteint la fenêtre de la chambre juste avant le lever du jour. Soit il se glisse sous le lit pour être retrouvé plus tard, soit il regarde une dernière fois la chambre et s'éteint, son ressort enfin vide.</div>
+        </div>
+        <p class="muted" style="font-size:.92rem">Ce que l'histoire apporte à la DA : la panique a une cause concrète (le tri, l'aube), le monde change d'échelle (tout est géant), et chaque pièce a sa propre lumière. La tenue street de Clic est justifiée : c'est l'ado qui l'a customisé.</p>
+      </div>
+      <figure class="board full" style="margin:0">
+        <button class="shot portrait" data-full="v5/09-storyboard.jpg" aria-label="Agrandir la planche de BD"><img src="v5/09-storyboard.jpg" alt="Planche de BD en six cases : le tri, Clic dans le bac, la manivelle qui démarre, l'évasion, la course, l'aube à la fenêtre" loading="lazy"><span class="zoom">Agrandir</span></button>
+      </figure>
+    </div>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= 01 DA ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">01</span><h2>Direction artistique</h2></div>
+    <p class="chap-lead">On reprend les principes des deux références, mais ni leurs personnages ni leurs décors. Les moments de frayeur ajoutent une couche BD, héritée de la piste B4.</p>
+    <div class="grid g2">
+      <div class="card ref" style="border-top:6px solid var(--orange)">
+        <span class="role" style="color:var(--orange)">Références principales · finition juicy</span>
+        <h3>Sunset Overdrive, Saints Row</h3>
+        <table>
+          <tr><td>Juicy, pas apocalyptique</td><td>Couleurs bonbon, rendu brillant et propre, ombres colorées, effets pop (étoiles, bouffées, étincelles). Pas de rouille ni de crasse : l'usure se limite à quelques éraflures et stickers.</td></tr>
+          <tr><td>Exagéré, mais pas enfantin</td><td>L'humour est excessif et l'attitude insolente. Le personnage a du caractère, ce n'est pas une mascotte.</td></tr>
+          <tr><td>Costume = personnalité</td><td>La tenue de Clic se superpose en couches : bomber, patches, écharpe, baskets. Chaque élément raconte l'ado qui l'a habillé.</td></tr>
+          <tr><td>Densité du décor</td><td>Chaque pièce est pleine d'objets qui racontent la famille : dessins sur le frigo, photos, chaussures, câbles.</td></tr>
+          <tr><td>Lisibilité malgré la densité</td><td>Le chemin a une arête claire et le fond est désaturé et flou.</td></tr>
+        </table>
+        <div class="links"><a href="https://en.wikipedia.org/wiki/Sunset_Overdrive" target="_blank" rel="noopener">Wikipedia</a><a href="https://www.artstation.com/search?sort_by=relevance&query=sunset%20overdrive" target="_blank" rel="noopener">ArtStation · concept art</a></div>
+      </div>
+      <div class="card ref" style="border-top:6px solid var(--teal)">
+        <span class="role" style="color:var(--teal)">Référence corps et animation</span>
+        <h3>SpeedRunners</h3>
+        <table>
+          <tr><td>Silhouette de coureur</td><td>Penché vers l'avant, la tête devant les hanches, il tombe en permanence vers l'avant.</td></tr>
+          <tr><td>Accessoire flottant</td><td>L'écharpe de Clic montre la vitesse et la direction.</td></tr>
+          <tr><td>Poses lisibles</td><td>Course, saut et glissade se reconnaissent en une image.</td></tr>
+          <tr><td>La menace hors-champ</td><td>Le bord de l'écran devient l'obscurité, les pas et l'aube.</td></tr>
+        </table>
+        <div class="links"><a href="https://store.steampowered.com/app/207140/SpeedRunners/" target="_blank" rel="noopener">Steam · vidéos de gameplay</a><a href="https://en.wikipedia.org/wiki/SpeedRunners" target="_blank" rel="noopener">Wikipedia</a></div>
+      </div>
+    </div>
+    <div class="principles">
+      <div style="--c:var(--red)"><b>Tout est géant</b>La caméra est à 15 cm du sol. Une basket fait un immeuble, un câble une liane, un mouton de poussière un buisson. L'échelle fait peur à elle seule.</div>
+      <div style="--c:var(--magenta)"><b>Juicy avant tout</b>Chaque image doit donner envie de jouer : saturée, brillante, drôle. Si une planche fait penser à Fallout (rouille, crasse, tons bruns), elle est hors DA.</div>
+      <div style="--c:var(--orange)"><b>La nuit est colorée</b>Pas de noir plat : lune bleue, lampe chaude, LED magenta de l'ado, lumière blanche du frigo. Puis l'aube orange et rouge pour la panique finale.</div>
+      <div style="--c:var(--mustard)"><b>Des cases de BD pour les frayeurs</b>Chat, aspirateur, lumière du couloir : l'image s'ouvre sur une case penchée, avec trames et onomatopée. C'est l'héritage de B4.</div>
+      <div style="--c:var(--teal)"><b>Le parcours se lit d'abord</b>Le chemin jouable est la bande la plus contrastée de l'écran. Le décor est riche mais ne le cache jamais.</div>
+    </div>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= 02 CLIC ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">02</span><h2>Character design : Clic</h2></div>
+    <p class="chap-lead">Clic garde le corps de la piste précédente : jouet grand et maigre (6,5 têtes, environ 20 cm), membres en tiges d'acier, tête de dentier claqueur, clé papillon dorée dans le dos. Sa tête de tôle est cachée dans une <b>capuche sarcelle</b>, d'où sortent deux yeux lumineux, sa mâchoire et son antenne. Sa signature reste la <b>grande clé papillon dorée</b> dans le dos.</p>
+    <figure class="board full">
+      <button class="shot" data-full="v5/01b-turnaround-capuche.jpg" aria-label="Agrandir le turnaround"><img src="v5/01b-turnaround-capuche.jpg" alt="Turnaround de Clic : face, profil, dos, trois-quarts et silhouette noire" loading="lazy"><span class="zoom">Agrandir</span></button>
+    </figure>
+    <div class="grid g3" style="margin-top:22px">
+      <div class="card stack"><h3 style="color:var(--mustard)">Silhouette</h3><p class="muted" style="font-size:.93rem">Trois formes le rendent reconnaissable en noir : la <b>clé papillon</b> dorée qui dépasse du dos, la <b>capuche percée par l'antenne</b>, avec la mâchoire qui dépasse, et les <b>baskets énormes</b> au bout de tiges fines.</p></div>
+      <div class="card stack"><h3 style="color:var(--mustard)">Une tenue faite par l'ado</h3><p class="muted" style="font-size:.93rem">Bomber taille poupée, écharpe tricotée, baskets de figurine, patches et stickers. Ce sont des vêtements bricolés, avec des coutures visibles : on sent que quelqu'un l'a aimé.</p></div>
+      <div class="card stack"><h3 style="color:var(--mustard)">Le ressort = la vie</h3><p class="muted" style="font-size:.93rem">Le hublot du torse montre le ressort qui se détend. La clé n'est pas un accessoire : c'est son temps qui reste. Elle doit se lire de loin.</p></div>
+    </div>
+    <p class="flag" style="margin-top:18px"><b>À refaire avec la capuche :</b> la key art, la planche de poses, les études d'animation, la panique, le storyboard et les vues en jeu montrent encore l'ancienne tête-boîte. Le turnaround, les expressions et la ligne des 4 jouets sont à jour.</p>
+    <div class="sub"><span class="mono">Tête · choisie : n° 6</span><h3>Exploration : 8 têtes pour Clic</h3></div>
+    <figure class="board">
+      <button class="shot" data-full="v5/35-clic-tetes.jpg" aria-label="Agrandir l'exploration des têtes de Clic"><img src="v5/35-clic-tetes.jpg" alt="Huit propositions de tête pour Clic, numérotées de 1 à 8" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Lecture rapide</h3><ol>
+        <li><span><b>1 · Actuelle</b> : boîte, petits yeux lumineux. Lisible, mais peu expressive.</span></li>
+        <li><span><b>2 · Boîte haute inclinée</b> : grands yeux à paupières et sourcils en tôle. C'est la plus expressive tout en restant une boîte.</span></li>
+        <li><span><b>3 · Dôme à visière</b> et <b>4 · Télé rétro</b> : originales, mais on perd la tête-boîte qui le distingue de Cosmo.</span></li>
+        <li><span><b>5 · Seau asymétrique</b> : un œil plus gros que l'autre, côté déjanté.</span></li>
+        <li><span><b>6 · Capuche</b> et <b>7 · Casquette</b> : de l'attitude street, mais la capuche cache la tête et la clé.</span></li>
+        <li><span><b>8 · Mâchoire géante</b> : panique maximale. C'est peut-être trop pour les autres moments du jeu.</span></li>
+      </ol>
+      <p class="muted" style="font-size:.9rem"><b style="color:var(--mustard)">Choix de l'équipe : la 6 (capuche).</b> Pour garder la silhouette et la clé lisibles : le sweat se porte <b>sous</b> le bomber, l'antenne passe <b>à travers</b> la capuche, et la clé sort par un trou dans le dos. L'écharpe disparaît : les cordons et le bord de la capuche flottent avec la vitesse. Toute l'expression passe par la forme des yeux lumineux et par la mâchoire.</p></div>
+    </figure>
+
+    <div class="sub"><span class="mono">Tête</span><h3>Expressions</h3></div>
+    <figure class="board">
+      <button class="shot" data-full="v5/02b-expressions-capuche.jpg" aria-label="Agrandir les expressions"><img src="v5/02b-expressions-capuche.jpg" alt="Huit expressions de Clic" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Les états dont l'histoire a besoin</h3><ol>
+        <li><span><b>Réveil en sursaut</b> : les paupières en tôle claquent et s'ouvrent.</span></li>
+        <li><span><b>Panique</b> (par défaut) et <b>regard en arrière</b> : pupilles minuscules, mâchoire ouverte.</span></li>
+        <li><span><b>Effort</b> quand on le remonte : sourcils en V, vapeur.</span></li>
+        <li><span><b>Ressort qui faiblit</b> : paupières qui tombent, mâchoire lente, un petit « clic ».</span></li>
+        <li><span><b>Fin calme</b> à la fenêtre : regard levé, lumière de l'aube.</span></li>
+      </ol></div>
+    </figure>
+    <div class="sub"><span class="mono">Mécanique</span><h3>Clé papillon, ressort, articulations, chaussures</h3></div>
+    <figure class="board">
+      <button class="shot" data-full="v5/03-mecanique.jpg" aria-label="Agrandir les détails mécaniques"><img src="v5/03-mecanique.jpg" alt="Détails mécaniques de Clic" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Ce que l'histoire ajoute</h3><ol>
+        <li><span><b>La clé papillon</b> : grande, dorée et brillante, avec deux ailes rondes. C'est la forme qu'on reconnaît de loin. Un cliquet fait « krrrk » quand elle tourne.</span></li>
+        <li><span><b>Le hublot montre la jauge</b> : ressort serré quand il est remonté, lâche et tremblant avant la panne.</span></li>
+        <li><span><b>Panne sèche</b> : les articulations se figent une par une, la tête tombe en dernier.</span></li>
+      </ol></div>
+    </figure>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= 02b ROSTER ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">02b</span><h2>Les jouets du bac</h2></div>
+    <p class="chap-lead">Clic n'est pas le seul jouet promis au carton. Trois autres jouets se réveillent la même nuit : ce sont les rivaux du mode multi. <b>Ils sortent tous de la même gamme de jouets</b> : même corps articulé de 6,5 têtes, plaques de tôle rivetées, membres en tiges chromées, rotules dorées, hublot à ressort et grande clé papillon. Seuls la tête, la tenue et l'attitude changent.</p>
+    <figure class="board full">
+      <button class="shot" data-full="v5/34-lineup.jpg" aria-label="Agrandir la gamme des 4 jouets"><img src="v5/34-lineup.jpg" alt="Les 4 jouets côte à côte avec leur couleur de joueur, et leurs silhouettes en course" loading="lazy"><span class="zoom">Agrandir</span></button>
+    </figure>
+    <p class="flag" style="margin-top:14px"><b>À lire :</b> cette planche montre la gamme et les silhouettes en course. Cosmo y a encore son ancien design (astronaute à casque-bocal). Les proportions y sont plus trapues que sur les fiches. La silhouette noire de Clic a des roulettes par erreur, et une petite marque en forme de virgule reste sur une de ses baskets, à retirer. <b>Les fiches individuelles font référence.</b></p>
+    <div class="tbl" style="margin:22px 0 10px">
+      <table class="data">
+        <thead><tr><th>Joueur</th><th>Jouet</th><th>Signe distinctif</th><th>Silhouette en noir</th><th>Attitude</th></tr></thead>
+        <tbody>
+          <tr><td><span class="st" style="background:#FF3B3B"></span>J1 · Clic</td><td>Robot de tôle à capuche</td><td>Yeux lumineux dans l'ombre, mâchoire de dentier claqueur</td><td>Capuche + antenne + mâchoire</td><td>Nerveux, insolent, mystérieux</td></tr>
+          <tr><td><span class="st" style="background:#2F7BFF"></span>J2 · Kwak</td><td>Canard de tôle</td><td>Bec articulé, lunettes rondes, pattes palmées sur roulettes</td><td>Bec + casquette à l'envers</td><td>Frimeur</td></tr>
+          <tr><td><span class="st" style="background:#2BB34A"></span>J3 · Badaboum</td><td>Singe à cymbales</td><td>Cymbales montées sur charnières, fez</td><td>Deux disques + fez</td><td>Bruyant, chaotique</td></tr>
+          <tr><td><span class="st" style="background:#FF8A1F"></span>J4 · Cosmo</td><td>Petit extraterrestre astronaute</td><td>Tête ronde lilas à deux grands yeux, antenne à étoile, jetpack qui porte la clé</td><td>Grosse tête ronde + oreilles pointues + antenne</td><td>Héroïque, trop sûr de lui</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="map-head" style="--c:#2F7BFF"><h3>Kwak</h3><span class="tag">J2 · canard frimeur</span></div>
+    <figure class="board full">
+      <button class="shot" data-full="v5/30-kwak.jpg" aria-label="Agrandir la fiche de Kwak"><img src="v5/30-kwak.jpg" alt="Fiche de Kwak, canard de tôle bleu articulé" loading="lazy"><span class="zoom">Agrandir</span></button>
+    </figure>
+    <div class="card" style="margin-top:14px"><ol class="beat-list"><li><span>Plaques de tôle bleu électrique imprimées de plumes, bec orange articulé sur pivots dorés, paupières en tôle derrière des lunettes rondes.</span></li><li><span>Pattes palmées orange sur roulettes : il se dandine, puis file sur ses roues.</span></li><li><span>Doudoune sans manches blanche, chaîne dorée, casquette à l'envers. C'est un clin d'œil à la borne Anatidae.</span></li></ol></div>
+
+    <div class="map-head" style="--c:#2BB34A"><h3>Badaboum</h3><span class="tag">J3 · singe à cymbales</span></div>
+    <figure class="board full">
+      <button class="shot" data-full="v5/32-badaboum.jpg" aria-label="Agrandir la fiche de Badaboum"><img src="v5/32-badaboum.jpg" alt="Fiche de Badaboum, singe à cymbales vert articulé" loading="lazy"><span class="zoom">Agrandir</span></button>
+    </figure>
+    <div class="card" style="margin-top:14px"><ol class="beat-list"><li><span>Tôle vert acide imprimée de pelage, visage crème, mâchoire articulée avec un sourire immense, fez rouge.</span></li><li><span>Ses cymbales dorées sont montées sur charnières au bout des mains : il les frappe à chaque saut (« CLAC »).</span></li><li><span>Veste de survêtement, casque autour du cou, baskets montantes vertes.</span></li></ol></div>
+
+    <div class="map-head" style="--c:#FF8A1F"><h3>Cosmo</h3><span class="tag">J4 · extraterrestre astronaute</span></div>
+    <figure class="board full">
+      <button class="shot" data-full="v5/33-cosmo.jpg" aria-label="Agrandir la fiche de Cosmo"><img src="v5/33-cosmo.jpg" alt="Fiche de Cosmo, petit extraterrestre astronaute" loading="lazy"><span class="zoom">Agrandir</span></button>
+    </figure>
+    <div class="card" style="margin-top:14px"><ol class="beat-list"><li><span>Petit extraterrestre-jouet en combinaison d'astronaute : tête ronde lilas, deux grands yeux à paupières, oreilles pointues orange, antenne terminée par une étoile.</span></li><li><span>Il a de vraies jambes, avec genoux articulés dorés et grosses bottes spatiales. Il mesure environ 4 têtes : il est plus trapu que les trois autres.</span></li><li><span>Sa clé papillon sort de son <b>jetpack</b> : c'est le seul jouet de la gamme dont la clé est intégrée à un accessoire.</span></li><li><span>Combinaison blanche et mandarine à liserés cyan, tableau de bord et hublot à ressort sur le torse, foulard étoilé.</span></li><li><span>Il s'inspire de l'idée d'un petit extraterrestre déguisé en ranger de l'espace, avec un design original : deux yeux au lieu de trois, peau lilas, combinaison blanche et orange.</span></li></ol></div>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= 03 ANIMATION ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">03</span><h2>Animation design</h2></div>
+    <p class="chap-lead">Toutes les vues sont de profil, vers la droite. Les lignes rouges tracent les arcs de la tête, de la main, du pied et du bout de la manivelle.</p>
+    <figure class="board full">
+      <button class="shot" data-full="v5/04-poses.jpg" aria-label="Agrandir la planche de poses"><img src="v5/04-poses.jpg" alt="Neuf poses dynamiques" loading="lazy"><span class="zoom">Agrandir</span></button>
+    </figure>
+    <div class="sub"><span class="mono">Cycles</span><h3>Course normale et sprint de panique</h3></div>
+    <figure class="board">
+      <button class="shot" data-full="v5/06-anim-course.jpg" aria-label="Agrandir l'étude de course"><img src="v5/06-anim-course.jpg" alt="Cycle de course en 8 images et sprint de panique en 6 images" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Règles du cycle</h3><ol>
+        <li><span><b>8 images</b> : contact, compression, passage, suspension. La mâchoire claque sur les images « down ».</span></li>
+        <li><span><b>Clé papillon</b> : +45° par image, un tour par cycle, calée sur les pas.</span></li>
+        <li><span><b>Tête et écharpe</b> : une image de retard, pour l'inertie.</span></li>
+        <li><span><b>Sprint de panique</b> : bras désynchronisés, genoux presque à l'envers, clé floue qui vibre.</span></li>
+      </ol></div>
+    </figure>
+    <div class="sub"><span class="mono">Séquences</span><h3>Saut, réception, boost</h3></div>
+    <figure class="board">
+      <button class="shot" data-full="v5/07-anim-saut-boost.jpg" aria-label="Agrandir l'étude saut et boost"><img src="v5/07-anim-saut-boost.jpg" alt="Saut et boost décomposés" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Départ → anticipation → action → impact → récupération</h3><ol>
+        <li><span><b>Anticipation</b> : il s'accroupit, le ressort se comprime et la clé recule d'un cran.</span></li>
+        <li><span><b>Impact</b> : les baskets s'écrasent, la mâchoire claque, des vis rebondissent.</span></li>
+        <li><span><b>Boost</b> : bouffée colorée et étoiles, image étirée, pas titubants.</span></li>
+      </ol></div>
+    </figure>
+    <div class="sub"><span class="mono">Séquences</span><h3>Glissade, chute, panne sèche</h3></div>
+    <figure class="board">
+      <button class="shot" data-full="v5/08-anim-glissade-panne.jpg" aria-label="Agrandir l'étude glissade et chute"><img src="v5/08-anim-glissade-panne.jpg" alt="Glissade et chute décomposées" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Le corps encaisse</h3><ol>
+        <li><span><b>Glissade</b> sous les meubles : la hanche en métal racle le parquet en faisant des étincelles.</span></li>
+        <li><span><b>Chute</b> : vrille, image figée, pièces qui volent, ressort qui jaillit.</span></li>
+        <li><span><b>Panne sèche</b> : il se relève de plus en plus lentement, la clé ralentit, les paupières tombent, puis il se fige en plein pas avec un « …clic ».</span></li>
+      </ol></div>
+    </figure>
+    <div class="sub"><span class="mono">En permanence</span><h3>Animation secondaire selon le ressort</h3></div>
+    <div class="tbl">
+      <table class="data">
+        <thead><tr><th>Pièce</th><th>Bien remonté</th><th>À fond / panique</th><th>Ressort presque vide</th><th>Impact</th></tr></thead>
+        <tbody>
+          <tr><td>Clé papillon</td><td>1 tour par cycle, tic-tac régulier</td><td>Rotation floue, vibration, étincelles</td><td>Saccades, s'arrête presque entre deux pas</td><td>Se bloque 2 images, puis rebondit</td></tr>
+          <tr><td>Ressort (hublot)</td><td>Serré</td><td>Tremble</td><td>Lâche, ballotte</td><td>Se détend d'un coup</td></tr>
+          <tr><td>Tête / antenne</td><td>1 image de retard</td><td>Mâchoire qui claque sans arrêt</td><td>Tête qui pique du nez</td><td>Antenne qui oscille</td></tr>
+          <tr><td>Écharpe, franges</td><td>Ondulation</td><td>Fouettent à l'horizontale</td><td>Pendent</td><td>Continuent puis retombent</td></tr>
+          <tr><td>Articulations</td><td>Propres</td><td>Surextension, vis qui sautent</td><td>Grincent, se raidissent</td><td>Compression et rebond</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= 04 MATÉRIAUX ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">04</span><h2>Design des matériaux</h2></div>
+    <figure class="board">
+      <button class="shot" data-full="v5/05-materiaux.jpg" aria-label="Agrandir le guide des matériaux"><img src="v5/05-materiaux.jpg" alt="Guide des matériaux, niveaux d'usure, palette et tests de lumière" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Règles de rendu</h3><ol>
+        <li><span><b>Clic</b> : tôle laquée brillante, or, chrome, textile coloré. L'usure est ludique : éraflures, stickers, petite bosse. Jamais de rouille.</span></li>
+        <li><span><b>La maison</b> : bois ciré, carrelage brillant, tissus colorés, plastique de jouets, carton. Elle est chaleureuse et vivante.</span></li>
+        <li><span><b>Trois lumières de test</b> : lampe chaude, lune avec LED magenta, aube rose-orangé. Ce sont les états de la panique.</span></li>
+        <li><span><b>Échelle</b> : les matières de la maison sont vues de très près. Fibres du tapis, grain du bois et joints du carrelage deviennent des reliefs.</span></li>
+      </ol></div>
+    </figure>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= 05 MAPS ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">05</span><h2>Maps</h2></div>
+    <p class="chap-lead"><b>En solo, chaque niveau est une ligne droite</b> : une pièce, un départ à gauche, une arrivée à droite (porte, chatière, fenêtre). <b>En multi, on garde la boucle</b> du circuit V6, habillée en maison. Les parcours n'utilisent que les mécaniques qui existent déjà : saut, grappin, glissade, boosts au sol, lanceurs, portes à levier, boîtes « ? ».</p>
+    <p class="flag" style="margin-bottom:10px"><b>À noter :</b> les 4 plans solo montrent Clic avec sa capuche. Les vues « en jeu » montrent encore l'ancienne tête. Le plan de la boucle multi montre des petites voitures : il sera refait quand on travaillera le multi. La maquette complète est dans Figma, page « DA — Maps solo ».</p>
+    <div class="sub"><span class="mono">Mode solo</span><h3>Quatre lignes droites</h3></div>
+
+    <div class="map-head" style="--c:var(--mustard)"><h3>1 · Le bac à jouets</h3><span class="tag">tutoriel · 1 nouvelle mécanique par section</span></div>
+    <div class="pair">
+      <figure><button class="shot" data-full="v5/40-map-solo1.jpg" aria-label="Agrandir le plan du niveau 1"><img src="v5/40-map-solo1.jpg" alt="Plan du niveau 1, Le bac à jouets" loading="lazy"><span class="zoom">Agrandir</span></button><figcaption>Plan du parcours, de gauche à droite</figcaption></figure>
+      <figure><button class="shot" data-full="v5/10-niveau1-bac.jpg" aria-label="Agrandir la vue en jeu du niveau 1"><img src="v5/10-niveau1-bac.jpg" alt="Vue en jeu du niveau 1" loading="lazy"><span class="zoom">Agrandir</span></button><figcaption>Vue en jeu · ambiance</figcaption></figure>
+    </div>
+    <div class="card" style="margin-top:16px"><ol class="beat-list"><li><span><b>Départ</b> au fond du bac, entre les peluches : le réveil de Clic.</span></li><li><span><b>Saut</b> : des briques géantes de hauteurs croissantes.</span></li><li><span><b>Glissade</b> sous un pont de dominos.</span></li><li><span><b>Grappin</b> : premier crochet, sur le mobile d'avions suspendu au-dessus d'un trou.</span></li><li><span><b>Boost</b> : une piste de petites voitures orange qui accélère.</span></li><li><span><b>Arrivée</b> : la porte de la chambre entrebâillée, avec la lumière du couloir.</span></li></ol></div>
+
+    <div class="map-head" style="--c:var(--cyan)"><h3>2 · Le couloir</h3><span class="tag">le rythme accélère · l'obscurité poursuit</span></div>
+    <div class="pair">
+      <figure><button class="shot" data-full="v5/41-map-solo2.jpg" aria-label="Agrandir le plan du niveau 2"><img src="v5/41-map-solo2.jpg" alt="Plan du niveau 2, Le couloir" loading="lazy"><span class="zoom">Agrandir</span></button><figcaption>Plan du parcours, de gauche à droite</figcaption></figure>
+      <figure><button class="shot" data-full="v5/11-niveau2-couloir.jpg" aria-label="Agrandir la vue en jeu du niveau 2"><img src="v5/11-niveau2-couloir.jpg" alt="Vue en jeu du niveau 2" loading="lazy"><span class="zoom">Agrandir</span></button><figcaption>Vue en jeu · ambiance</figcaption></figure>
+    </div>
+    <div class="card" style="margin-top:16px"><ol class="beat-list"><li><span><b>Départ</b> sur le seuil de la chambre. Derrière, les plafonniers s'éteignent : le bord gauche de l'écran devient noir.</span></li><li><span>Course le long de la plinthe, entre les prises et les moutons de poussière (obstacles bas).</span></li><li><span><b>Glissade</b> longue sous la commode.</span></li><li><span><b>Sauts</b> sur le range-chaussures, de basket en basket.</span></li><li><span><b>Grappin</b> aux câbles de chargeurs qui pendent au-dessus d'un vide.</span></li><li><span><b>Descente</b> de l'escalier : une pente avec des boosts, et l'arrivée à la porte de la cuisine.</span></li></ol></div>
+
+    <div class="map-head" style="--c:var(--red)"><h3>3 · La cuisine</h3><span class="tag">l'aspirateur-robot chasse · parcours vertical</span></div>
+    <div class="pair">
+      <figure><button class="shot" data-full="v5/42-map-solo3.jpg" aria-label="Agrandir le plan du niveau 3"><img src="v5/42-map-solo3.jpg" alt="Plan du niveau 3, La cuisine" loading="lazy"><span class="zoom">Agrandir</span></button><figcaption>Plan du parcours, de gauche à droite</figcaption></figure>
+      <figure><button class="shot" data-full="v5/12-niveau3-cuisine.jpg" aria-label="Agrandir la vue en jeu du niveau 3"><img src="v5/12-niveau3-cuisine.jpg" alt="Vue en jeu du niveau 3" loading="lazy"><span class="zoom">Agrandir</span></button><figcaption>Vue en jeu · ambiance</figcaption></figure>
+    </div>
+    <div class="card" style="margin-top:16px"><ol class="beat-list"><li><span><b>Départ</b> sur le carrelage, l'aspirateur-robot surgit à gauche.</span></li><li><span><b>Montée</b> par les barreaux d'une chaise.</span></li><li><span>Course sur le plan de travail. Un tiroir fait office de <b>porte à levier</b>, ouverte par une cuillère suspendue.</span></li><li><span><b>Grappin</b> aux poignées de placard et au torchon, au-dessus de l'évier.</span></li><li><span><b>Lanceur</b> : le grille-pain éjecte Clic très haut.</span></li><li><span><b>Arrivée</b> : il redescend près de la gamelle et du chat endormi, puis passe par la chatière.</span></li></ol></div>
+
+    <div class="map-head" style="--c:var(--orange)"><h3>4 · Le jardin</h3><span class="tag">final · l'aube monte</span></div>
+    <div class="pair">
+      <figure><button class="shot" data-full="v5/43-map-solo4.jpg" aria-label="Agrandir le plan du niveau 4"><img src="v5/43-map-solo4.jpg" alt="Plan du niveau 4, Le jardin" loading="lazy"><span class="zoom">Agrandir</span></button><figcaption>Plan du parcours, de gauche à droite</figcaption></figure>
+      <figure><button class="shot" data-full="v5/13-niveau4-jardin.jpg" aria-label="Agrandir la vue en jeu du niveau 4"><img src="v5/13-niveau4-jardin.jpg" alt="Vue en jeu du niveau 4" loading="lazy"><span class="zoom">Agrandir</span></button><figcaption>Vue en jeu · ambiance</figcaption></figure>
+    </div>
+    <div class="card" style="margin-top:16px"><ol class="beat-list"><li><span><b>Départ</b> : il jaillit de la chatière.</span></li><li><span>Herbe mouillée et pots de fleurs : sauts courts et rapides.</span></li><li><span>Le tuyau d'arrosage enroulé et l'arroseur arc-en-ciel.</span></li><li><span><b>Tremplin</b> : le vieux vélo couché, avec un boost.</span></li><li><span><b>Zone de danger</b> : les poubelles et le carton DONS au bord du trottoir.</span></li><li><span><b>Grappin</b> à la gouttière, puis montée verticale le long du treillis fleuri.</span></li><li><span><b>Arrivée</b> sur le rebord de la fenêtre de la chambre, avec la fin de l'histoire.</span></li></ol></div>
+
+    <div class="sub"><span class="mono">Mode multi</span><h3>La maison en boucle</h3></div>
+    <figure class="board">
+      <button class="shot" data-full="v5/44-map-multi.jpg" aria-label="Agrandir la boucle multi"><img src="v5/44-map-multi.jpg" alt="Maison en coupe avec la boucle de course multijoueur" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Le tracé V6, habillé en maison</h3><p class="muted" style="font-size:.9rem">On ne change ni la géométrie ni les mécanismes de la carte V6 : chaque section reçoit seulement un décor de la maison.</p></div>
+    </figure>
+    <div class="tbl" style="margin-top:18px">
+      <table class="data">
+        <thead><tr><th>Section V6</th><th>Habillage maison</th><th>Mécanismes existants</th></tr></thead>
+        <tbody>
+          <tr><td>Les toits</td><td>Le dessus des étagères et du bureau de la chambre : terrain qui ondule sur les livres</td><td>Haies, passage bas, petit trou, gouffre à grappin (la lampe suspendue)</td></tr>
+          <tr><td>Les galeries</td><td>Sous le lit : boîtes, chaussettes, poussière, plus lent</td><td>Remontée par un lanceur</td></tr>
+          <tr><td>La cascade</td><td>L'escalier : 4 rampes en zigzag</td><td>Rampes, boosts au sol</td></tr>
+          <tr><td>Le bas</td><td>La cuisine : chemin haut sur le plan de travail ou chemin bas au sol</td><td>Porte à levier (tiroir + louche suspendue), boîtes « ? »</td></tr>
+          <tr><td>Le canyon</td><td>Le vide entre la table et le plan de travail</td><td>Poutre suspendue (une louche ou un torchon), lanceur au fond</td></tr>
+          <tr><td>La fin</td><td>Ligne droite jusqu'au damier, devant le frigo</td><td>Saut final, puis le tube à anneaux (le tuyau de l'aspirateur) remonte au départ</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= 06 PANIQUE ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">06</span><h2>Direction de la panique</h2></div>
+    <p class="chap-lead">La même scène du couloir, à quatre niveaux de menace. Dans l'histoire, la panique a trois sources visibles : les lumières qui s'éteignent, les parents qui approchent et l'aube qui monte.</p>
+    <figure class="board full">
+      <button class="shot" data-full="v5/16-panique.jpg" aria-label="Agrandir la planche de panique"><img src="v5/16-panique.jpg" alt="Quatre états de panique dans le couloir" loading="lazy"><span class="zoom">Agrandir</span></button>
+    </figure>
+    <div class="tbl" style="margin-top:22px">
+      <table class="data">
+        <thead><tr><th>État</th><th>Ce qui se passe</th><th>Lumière et couleur</th><th>Caméra et effets</th><th>Corps de Clic</th></tr></thead>
+        <tbody>
+          <tr><td><span class="st" style="background:#3F6FD8"></span>Calme</td><td>La maison dort</td><td>Lune bleue, veilleuse chaude</td><td>Cadre droit</td><td>Course régulière, manivelle lente</td></tr>
+          <tr><td><span class="st" style="background:#F2902B"></span>Accélération</td><td>Une porte s'ouvre, un bruit</td><td>Nappe de lumière chaude au sol</td><td>Traits de vitesse, cadre penché de 3°</td><td>Foulées longues, écharpe à l'horizontale</td></tr>
+          <tr><td><span class="st" style="background:#C2268A"></span>Danger</td><td>Les lumières s'éteignent derrière lui, un chausson approche</td><td>Obscurité à gauche, tons magenta et orange</td><td>Cadre penché de 6°, case BD, « CLAC CLAC »</td><td>Regard en arrière, mâchoire qui claque</td></tr>
+          <tr><td><span class="st" style="background:#E0102F"></span>Panique max</td><td>Aube, main qui descend, ressort presque vide</td><td>Rouge de l'aube, ombres noires</td><td>Aberration rouge/cyan, vignette, cadre penché de 10°, « VITE !! »</td><td>Membres désordonnés, vis qui sautent</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= 07 SMARTPHONE ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">07</span><h2>La manette et la manivelle</h2></div>
+    <p class="chap-lead">Le téléphone reste une <b>manette</b> (joystick, SAUT, GRAPPIN, GLISSE). La piste proposée par notre prof : <b>la manivelle est une bande sur le bord du téléphone</b>. On la recharge en glissant le pouce de haut en bas, et il faut la gérer en pleine course. C'est une proposition de gameplay, <b>rien n'est changé dans le prototype</b>.</p>
+    <figure class="board">
+      <button class="shot" data-full="v5/22-manette-manivelle.jpg" aria-label="Agrandir la manette avec la bande-manivelle"><img src="v5/22-manette-manivelle.jpg" alt="Manette smartphone avec bande-manivelle sur le bord droit et jauge à trois zones" loading="lazy"><span class="zoom">Agrandir</span></button>
+      <div class="notes"><h3>Le geste</h3><ol>
+        <li><span><b>Bande-manivelle</b> dorée et crantée sur le bord droit de l'écran. Un glissement du haut vers le bas = la clé tourne d'un cran (« KRRRK », petite vibration).</span></li>
+        <li><span><b>Jauge</b> à côté, avec trois zones : <b>vide</b> (rouge), <b>OK</b> (vert), <b>surcharge</b> (violet).</span></li>
+        <li><span><b>Le dilemme</b> : c'est le pouce droit qui charge, et aussi celui qui saute et qui s'accroche. On charge dans les lignes droites et on lâche avant les obstacles. On ne peut pas tout faire en même temps, et c'est ce qui crée la panique.</span></li>
+        <li><span>À corriger sur la planche : l'icône du grappin est une ancre, il faut un crochet.</span></li>
+      </ol></div>
+    </figure>
+    <div class="tbl" style="margin-top:22px">
+      <table class="data">
+        <thead><tr><th>Zone de la jauge</th><th>Effet sur Clic</th><th>Ce qu'on voit à l'écran</th><th>Ce qu'on sent sur le téléphone</th></tr></thead>
+        <tbody>
+          <tr><td><span class="st" style="background:#E0102F"></span>Vide</td><td>Il devient <b>très très lent</b>, puis s'arrête presque si on ne recharge pas</td><td>La clé ralentit, les paupières tombent, la course devient saccadée (« …clic »)</td><td>Jauge rouge qui clignote, vibration lente</td></tr>
+          <tr><td><span class="st" style="background:#2BB34A"></span>OK</td><td>Vitesse et contrôles normaux</td><td>La clé tourne au rythme des pas</td><td>Rien : on joue</td></tr>
+          <tr><td><span class="st" style="background:#8A2BE2"></span>Surcharge</td><td><b>La clé se dérègle</b> : il va trop vite et les contrôles deviennent difficiles (léger retard, il glisse dans les virages, sursauts)</td><td>Étincelles violettes, la clé tremble, des vis sautent, Clic tressaute</td><td>Écran qui tremble, vibration forte et irrégulière</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card stack"><h3 style="color:var(--mustard)">Règles proposées (à régler en playtest)</h3><ul class="clean">
+        <li>La jauge se vide toute seule en courant, plus vite quand on boost ou qu'on s'accroche.</li>
+        <li>Chaque glissement ajoute environ 8 %. Il faut 5 ou 6 glissements pour remplir la zone verte.</li>
+        <li>Au-delà de 100 %, on passe en surcharge pendant quelques secondes, le temps que la clé se « dévisse ».</li>
+        <li>La surcharge pourrait aussi être une prise de risque volontaire, comme un boost incontrôlable. À tester.</li>
+      </ul></div>
+      <div class="card stack"><h3 style="color:var(--teal)">Points à vérifier</h3><ul class="clean">
+        <li><b>Sur la borne</b>, sans téléphone : quel geste remplace le glissement ? Par exemple tapoter B3, ou faire des allers-retours haut/bas au joystick.</li>
+        <li>Le côté de la bande : à droite, le pouce qui charge est aussi celui des actions ; à gauche, ce serait celui du joystick. On recommande la droite, pour le dilemme.</li>
+        <li>Les gauchers : il faut une option pour inverser.</li>
+        <li>Cette mécanique remplace-t-elle le BOOST actuel (B3) ?</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+<div class="tape"></div>
+
+<!-- ================= ARBITRAGES ================= -->
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">!</span><h2>À arbitrer en équipe</h2></div>
+    <p class="chap-lead">L'histoire propose des changements de jeu. Rien n'a été modifié dans le prototype : ce tableau montre seulement les écarts.</p>
+    <div class="tbl decide">
+      <table class="data">
+        <thead><tr><th>Sujet</th><th>Prototype actuel</th><th>Histoire proposée</th><th>Point à vérifier</th></tr></thead>
+        <tbody>
+          <tr><td>Modes</td><td>1 à 4 joueurs en course (bots possibles)</td><td><b>Décidé :</b> mode solo (histoire de Clic) + mode multi (4 jouets)</td><td>Sur la borne, le multi se joue à 2 maximum (plus des bots ?).</td></tr>
+          <tr><td>Structure</td><td>Un circuit en boucle (carte V6)</td><td><b>Décidé :</b> solo = 4 lignes droites, multi = la boucle V6 habillée en maison</td><td>Il faut construire les 4 niveaux solo dans Unity (nouvelles cartes).</td></tr>
+          <tr><td>Manivelle</td><td>B3 = boost / objet</td><td>Bande-manivelle sur le bord du téléphone : on glisse de haut en bas, avec les zones vide / OK / surcharge (voir 07)</td><td>Remplace-t-elle le boost ? Quel geste sur la borne ? Quel réglage des vitesses de recharge et de vidage ?</td></tr>
+          <tr><td>Menace</td><td>Bord de l'écran (OUT)</td><td>Obscurité, parents, aspirateur, aube</td><td>Ça se traduit visuellement sans changer la règle du bord de l'écran.</td></tr>
+          <tr><td>Ton</td><td>DA juicy (Sunset Overdrive, Saints Row)</td><td>Comics B4 évoqué</td><td>Proposition : rendu juicy, plus des cases BD sur les frayeurs (voir le storyboard).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g2" style="margin-top:22px">
+      <div class="card stack todo"><h3 style="color:var(--mustard)">Planches à compléter</h3><ol>
+        <li>Animation du réveil dans le bac.</li>
+        <li>Les parents, le chat et l'aspirateur (silhouettes de menace).</li>
+              </ol></div>
+      <div class="card stack todo"><h3 style="color:var(--teal)">Nom du jeu</h3><ol>
+        <li>« OUT! » colle moins à cette histoire, où l'on ne se fait pas éliminer par d'autres joueurs.</li>
+        <li>Pistes à tester : « Clic », « Remonté », « Avant l'aube ».</li>
+        <li>Vérifier qu'aucun jeu existant ne porte déjà le nom.</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+<div class="tape"></div>
+
+<section>
+  <div class="wrap">
+    <div class="chap"><span class="num">×</span><h2>Archive : piste « Tin City »</h2></div>
+    <p class="chap-lead">C'est la V3 : une ville de jouets et un broyeur de recyclage. Elle est remplacée par la maison, mais on la garde pour un éventuel mode multijoueur ou pour d'autres jouets rivaux.</p>
+    <div class="arch">
+      <button class="shot" data-full="v3/00-key-art.jpg" aria-label="Agrandir la key art Tin City"><img src="v3/00-key-art.jpg" alt="Key art Tin City" loading="lazy"></button>
+      <button class="shot" data-full="v3/11-toits-jeu.jpg" aria-label="Agrandir les Toits néon"><img src="v3/11-toits-jeu.jpg" alt="Toits néon en jeu" loading="lazy"></button>
+      <button class="shot" data-full="v3/13-fonderie-jeu.jpg" aria-label="Agrandir la Fonderie"><img src="v3/13-fonderie-jeu.jpg" alt="Fonderie en jeu" loading="lazy"></button>
+      <button class="shot" data-full="v3/15-chantier-jeu.jpg" aria-label="Agrandir le Chantier"><img src="v3/15-chantier-jeu.jpg" alt="Chantier en jeu" loading="lazy"></button>
+      <button class="shot" data-full="v3/09-props.jpg" aria-label="Agrandir les éléments urbains"><img src="v3/09-props.jpg" alt="Éléments urbains" loading="lazy"></button>
+      <button class="shot" data-full="v3/16-panique.jpg" aria-label="Agrandir la panique Tin City"><img src="v3/16-panique.jpg" alt="Panique sur les toits" loading="lazy"></button>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">Document de DA V5 « Panique Mécanique » · SAÉ WS501D · MMI Troyes · 12/11/2026. Les planches sont des illustrations générées par IA (Figma AI) à partir de briefs originaux. Ce sont des références de direction, pas des assets finaux. Sunset Overdrive et SpeedRunners sont cités comme références de principes ; aucune de leurs images n'est reproduite.</div></footer>
+
+<div class="lb" id="lb" hidden><button type="button" id="lb-close">Fermer</button><img id="lb-img" alt=""></div>
+<script>
+(() => {
+  const lb = document.getElementById('lb'), img = document.getElementById('lb-img');
+  let last = null;
+  document.querySelectorAll('[data-full]').forEach(b => b.addEventListener('click', () => {
+    last = b; img.src = b.dataset.full; img.alt = b.getAttribute('aria-label') || '';
+    lb.hidden = false; document.getElementById('lb-close').focus();
+  }));
+  const close = () => { lb.hidden = true; img.removeAttribute('src'); if (last) last.focus(); };
+  lb.addEventListener('click', close);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) close(); });
+})();
+</script>

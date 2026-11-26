@@ -1,0 +1,243 @@
+# Proto 2,5D : caméra « diorama », rythme et animations (26/11/2026)
+
+Projet Unity : `Desktop/anatidae-toolkit`, scène `Assets/Proto25D/Proto25D_Couloir.unity`. Il contient N1 (la chambre) et N2 (le couloir), avec Cosmo.
+
+- **Le projet est passé en URP** (17.0.4), avec Cinemachine 3.1.3 et Splines 2.7.2.
+- **Sauvegarde d'avant migration** : `Desktop/anatidae-toolkit_sauvegarde_avant_URP_2026-11-26.zip`.
+- **Le proto 2D OUT! (`Assets/OUT/OUT.unity`) s'affiche toujours normalement** : c'est vérifié.
+
+## Reconstruire
+
+Les menus sont dans **Anatidae > Proto 2,5D** :
+
+| Menu | Rôle |
+|---|---|
+| 0. Passer en URP | Crée `Assets/Settings/URP/OUT_URP.asset` et l'assigne. Convertit les matériaux Standard en URP Lit. |
+| 2. Construire la scène | Reconstruit tout, y compris les menus 6 et 7. |
+| 6. Caméra Cinemachine (diorama) | Remonte la caméra, les rails, le Volume et les gestionnaires. |
+| 7. Animator de Cosmo (Blend Trees) | Passe les clips en Generic, crée `Cosmo.controller` et équipe les Cosmo. |
+| 5. Test pilote automatique | Parcourt les 2 niveaux et écrit les captures et le log dans `Proto25D_Autopilot/`. |
+
+Les shaders de Cosmo (`Proto25D/CouleurVertex`, `Contour`, `Lumineux`) ont été réécrits en HLSL URP. Ils ont maintenant des passes d'ombre et de profondeur.
+
+## Hiérarchie de la scène
+
+```
+OUT_CAMERA
+├─ Main Camera        Camera (FOV piloté) + CinemachineBrain + post-traitement URP activé
+├─ CM_Jeu             CinemachineCamera, priorité 10, FOV 40°
+│  │                  ├ CinemachineSplineDolly      rail de la pièce, auto-dolly « point le plus proche »
+│  │                  ├ CinemachineRotationComposer cadrage, amortis, zone morte, anticipation
+│  │                  ├ CinemachineGroupFraming     recul min/max en multi
+│  │                  └ ToyHeightOffset             hauteur = dernier sol touché
+│  └─ CM_Emote        CinemachineCamera enfant, priorité 0 → 20 pendant une emote, FOV 30°
+├─ Cible_Groupe       CinemachineTargetGroup (jouets + ancres de grappin)
+├─ Rail_N1_Chambre    SplineContainer + ToyCameraRail (30 nœuds)
+├─ Rail_N2_Couloir    SplineContainer + ToyCameraRail (43 nœuds)
+└─ Volume_Diorama     Volume global : profondeur de champ Bokeh, bloom, vignette
+OUT_Systemes          ToyCameraManager + ToyOcclusionFader + ToyPartyManager
+```
+
+## Réglages de l'Inspector (valeurs posées par le builder)
+
+### CM_Jeu, cadrage
+- **Angle** : yaw 15°, pitch 12°, FOV 40°. Ces constantes sont en tête de `Proto25DCameraRigBuilder.cs`.
+- **SplineDolly**
+  - unités : Distance ;
+  - rotation : Default (c'est le Composer qui oriente) ;
+  - amorti de position : 0,35 / 0,6 / 0,35 ;
+  - auto-dolly : NearestPointToTarget. `ToyCameraManager` règle le décalage arrière à chaque image ; c'est lui qui donne l'angle trois-quarts.
+- **RotationComposer**
+  - position à l'écran : (−0,04 ; −0,06) ;
+  - **zone morte : 0,06 × 0,26**, haute exprès, pour que les sauts ne fassent pas bouger la caméra ;
+  - limites dures : 0,75 × 0,8 ;
+  - **amorti : X 0,35 (réactif), Y 1,8 (très amorti)** ;
+  - anticipation : 0,22 s, lissage 8, Y ignoré.
+- **GroupFraming**
+  - mode : HorizontalAndVertical, taille 0,62 ;
+  - DollyThenZoom avec dolly entre −0,45 et +0,10 m, puis FOV entre 34 et 50° ;
+  - ajustement latéral : ChangeRotation.
+
+### CM_Emote
+- Follow en espace monde, à 0,5 m devant le jouet.
+- Composer visant la poitrine (+0,08 m).
+
+### Blends (`Assets/Proto25D/Camera/OUT_Blends.asset`)
+- **Jeu → Emote** : EaseInOut 1,1 s.
+- **Emote → Jeu** : EaseOut 0,25 s, pour un retour quasi immédiat.
+
+### Volume (`OUT_Diorama_Volume.asset`)
+- Profondeur de champ Bokeh, 50 mm, f/4,5. La mise au point est réglée en continu sur la distance caméra → jouets.
+- Sur WebGL, le flou passe en mode Gaussien, moins coûteux.
+- Bloom : seuil 1, intensité 0,5. Vignette : 0,28.
+
+### Pipeline (`OUT_URP.asset`)
+- HDR, MSAA 2×.
+- Lumières additionnelles par pixel (8 par objet), avec ombres.
+- Distance d'ombre 8 m, 2 cascades.
+- Texture de profondeur activée (nécessaire au DoF).
+
+## Scripts (`Assets/Proto25D/Scripts`)
+
+| Script | Rôle |
+|---|---|
+| `Camera/ToyCameraManager.cs` | Remplit le TargetGroup : jouets, plus l'ancre du grappin (poids 0,35) et la zone d'atterrissage (0,2). Les poids changent en douceur. Il gère aussi le rail de la pièce, la hauteur de plateforme, l'anticipation en glissade, la caméra d'emote et la mise au point du DoF. |
+| `Camera/ToyCameraRail.cs` | Rail d'une pièce : étendue, profil du sol du couloir de jeu, recul moyen. |
+| `Camera/ToyHeightOffset.cs` | Extension Cinemachine qui décale la caméra en hauteur dans le repère du monde. |
+| `Camera/ToyOcclusionFader.cs` + `Shaders/Proto25D_LitDither.shader` | Le décor placé entre la caméra et un jouet devient tramé (Bayer 4×4), d'autant plus qu'il est proche de l'objectif. Les murs ne sont jamais effacés. |
+| `Camera/ToyCameraColliders.cs` | Collisions réservées à la caméra (calque 30). Dit aussi ce qui compte comme un « mur ». |
+| `ToyPartyManager.cs` | Modes Solo / Coop / OUT!, points de vie, rappel par le fil de remontage, élimination. |
+| `ToyProcedural.cs` | Squash & stretch, inclinaison du buste, ressorts de l'antenne et du sac, clé de remontage, IK des pieds. |
+| `Proto25DPlayer.cs` | Joueur : rythme v6, J1 et J2, emote, points de vie, paramètres de l'Animator. |
+
+**Shader Graph** : le dither est écrit en HLSL, plus fiable à générer, mais il fait la même chose. Pour le refaire dans Shader Graph, on enchaîne : `Screen Position` → `Dither` → comparé à la propriété `_Fade` → `Alpha Clip Threshold`. La surface est Transparent, sans écriture de profondeur.
+
+## Rythme (Proto25DPlayer, réglages v6)
+
+- **Vitesses ×0,7** :
+  - course 0,85 → 0,60 m/s ;
+  - sprint 1,45 → 1,00 m/s ;
+  - glissade 1,25 → 0,90 m/s.
+- **Gravité 8,5 → 5,6** : la portée des sauts reste à environ 90 %, donc les trous du niveau restent franchissables (vérifié par le pilote automatique). La chute est plus lourde (multiplicateur 1,6).
+- **Inertie**
+  - courbe d'accélération : démarrage lent, puis franc, puis on plafonne ;
+  - freinage séparé : 4,5 m/s² ;
+  - courte perte d'élan après une grosse réception.
+- **Sommet de saut flottant** : quand le saut est maintenu et que |vy| < 0,22, la gravité est réduite de moitié.
+- **Saut plus tolérant** : coyote time 0,12 s, tampon de saut 0,14 s.
+- **Glissade** : décélération exponentielle, et le collider se rétracte ou se déplie à 0,7 m/s.
+- **Grappin**
+  - l'élan monte progressivement (0,6 s) ;
+  - amorti 0,30 ;
+  - vitesse max 1,7 ;
+  - corde un peu plus souple.
+- **Résultat** : le niveau se parcourt en 44,5 s au lieu de 31 s.
+
+## Animations : les clips intégrés de Cosmo dans un Animator
+
+Le contrôleur est `Assets/Proto25D/Personnage/Cosmo.controller`. Toutes les transitions sont en fondu, de 0,08 à 0,35 s.
+- **Sol** : Blend Tree 1D sur `Speed` (m/s).
+  - Idle à 0, NormalRun à 0,6, MaxSpeedSprint à 1,0.
+  - Vitesse de lecture 0,72 × `RunRate` : la cadence suit la vitesse réelle, sans patinage.
+- **Saut** : Jump, puis Falling en fondu de 0,35 s dès qu'on redescend.
+- **Double saut** : DoubleJump, puis Falling.
+- **Réception**
+  - Landing seulement après une vraie chute (`Impact` > 0,9 m/s) ;
+  - sinon, fondu direct vers le Sol.
+- **Glissade** : Slide, avec une entrée en 0,14 s et une sortie en 0,28 s.
+- **Grappin** : Grapple, vitesse de lecture × `SwingRate`. Quand on lâche, Falling.
+- **Élan** : SuddenBoost.
+- **Emote** : Gangnam. Entrée en 0,35 s, sortie en 0,12 s.
+- **Réactions** : LosingBalance quand le fil rappelle le jouet, Cry quand il est K.O.
+
+## Commandes
+
+| Action | J1 | J2 | Seul (J1) |
+|---|---|---|---|
+| Courir | Q / D | ← / → | les deux |
+| Sauter | Z / F | ↑ / pavé 1 | + Espace |
+| Grappin | G | pavé 2 | + Maj |
+| Boost | H | pavé 3 | + Ctrl |
+| Glisser | S | ↓ | les deux |
+| Emote | E | pavé 0 | ou rester accroupi 0,4 s sans bouger |
+
+Touches de debug :
+- **F2** : ajoute ou retire J2 (en vert) ;
+- **F3** : change de mode (Solo, Coop, OUT!) ;
+- **R** : retour au point de reprise.
+
+## Modes et retardataires
+
+- **Solo / Coop**
+  - Sortir du cadre pendant plus de 0,8 s coûte 1 PV. Le fil de remontage ramène alors le jouet derrière celui de tête.
+  - À 0 PV en solo : retour au point de reprise.
+  - À 0 PV en coop : K.O. pendant 3 s, puis retour par le fil.
+  - Si tous les jouets sont K.O., tout le monde repart du point de reprise.
+- **OUT!** : la caméra suit le jouet de tête. Celui qui sort de l'écran est éliminé, et le dernier en jeu gagne la manche.
+
+## Tuning et cas limites
+
+1. **Le rail fixe le recul MAXIMAL.** Le GroupFraming peut rapprocher la caméra jusqu'à −0,45 m, mais il ne recule que de +0,10 m. Au-delà, il élargit la focale jusqu'à 50°. Ainsi, le recul en multi ne fait jamais traverser un mur.
+2. **La hauteur suit le dernier sol touché, pas la position en l'air.**
+   - Les sauts et doubles sauts ne font pas monter la caméra : seule une vraie nouvelle plateforme (bureau, commode) la fait monter.
+   - Au grappin, la plateforme visée compte à moitié, pour préparer l'arrivée.
+3. **L'angle trois-quarts vient d'un recul le long du rail**, borné par le début du rail. Sans cette borne, la caméra passait derrière le mur gauche au départ.
+4. **Murs ≠ meubles.**
+   - Les murs (`Mur`, `Lambris`, `Plinthe`, `Plafond`…) limitent le rail et ne s'effacent jamais.
+   - Les meubles, les portes ouvertes et les jouets du premier plan s'effacent en trame.
+   - Les collisions de gameplay (le bac, le battant de porte) comptent aussi : leur oubli avait placé la caméra dans la porte du couloir.
+5. **Trame et profondeur de champ**
+   - Le décor tramé est rendu après la copie de profondeur, sans écrire de profondeur.
+   - Sinon, la trame « attire » la mise au point et floute le jouet visible derrière.
+   - L'ouverture f/4,5 donne environ 12 cm nets à 1 m : l'effet miniature reste, sans flouter le jouet.
+6. **Emote en multi** : pas de zoom, sinon les autres jouets sortiraient du cadre et seraient comptés comme retardataires. Le zoom ne se fait qu'avec un seul jouet cadré.
+7. **Changement de pièce (porte)** : tous les jouets sont téléportés. La caméra fait une coupe franche (`PreviousStateIsValid = false`) plutôt qu'un travelling à travers les murs.
+8. **Ordre d'exécution** : `ToyCameraManager` (−50) passe avant le Brain, et `ToyProcedural` (+100) passe après l'Animator. Ne pas changer ces valeurs.
+9. **Animations**
+   - Les clips sont en Generic : refaire le menu 7 après un réimport des FBX.
+   - Les seuils du Blend Tree sont en m/s : si `runSpeed` change, adapter les seuils (0,6 / 1,0).
+
+## Reste à faire
+
+- Sur le plan x ≈ 12,8 m du couloir, un carton cache encore Cosmo : il n'a pas de collision et n'est donc pas détecté par le fondu.
+- Le test de captures (menu 3) était prévu pour l'ancienne caméra. Utiliser le pilote automatique (menu 5).
+- Il faut un 2e modèle de perso (Duck, Agent Banane) pour un vrai J2 : en attendant, c'est un Cosmo teinté.
+- Cosmo n'a pas de clé de remontage : le script la fera tourner si un objet `Cle*` ou `Key*` est ajouté au modèle (Clic).
+- À tester sur la borne en WebGL : performances du DoF, des ombres et des 8 lumières par objet.
+
+## Équilibrage du game feel (à partir du 26/11/2026)
+
+- **Source unique des paramètres** : `ToyTuning` (`Assets/Proto25D/Scripts/Tuning/ToyTuning.cs`).
+  - Les 22 constantes qui étaient écrites en dur dans `Proto25DPlayer` y sont maintenant, avec les mêmes valeurs.
+  - Le préréglage automatique (`OnValidate` / `ApplyPacingV6`) a été retiré.
+  - `Proto25DPlayer` et `ToyCameraManager` lisent la configuration. La caméra la recopie dans Cinemachine à chaque image, ce qui permet de régler en Play.
+- **Trois configurations**, dans `Assets/Proto25D/Tuning/` :
+  - `Tuning_BASELINE.asset` : le comportement d'origine. Il est verrouillé (inspecteur grisé) et le fichier est en lecture seule.
+  - `Tuning_CURRENT.asset` : la configuration de travail, la seule utilisée par la scène.
+  - `Tuning_VALIDATED.asset` : la dernière configuration approuvée par l'équipe. Au départ, c'est une copie de BASELINE.
+  - `Historique/NNN_*.asset` : un instantané après chaque essai.
+  - `HISTORIQUE.csv` : paramètre, avant / après, mesures, résultat, décision.
+- **Menu Anatidae > Tuning** : restaurer BASELINE ou VALIDATED dans CURRENT, valider CURRENT (avec confirmation), mesurer.
+- **Banc de mesure** (`ToyTuningBench`) :
+  - Il construit une arène isolée, pilote Cosmo et écrit 43 mesures dans `Proto25D_Tuning/Mesures/<étiquette>.json` : sol, sauts, contrôle aérien, chute de 0,76 m, glissade, grappin.
+  - Il est reproductible au pas physique près (0,02 s), à ±0,01 m pour la projection du grappin.
+  - Un réglage n'est jugé que s'il dépasse ce bruit.
+- **Le pilote automatique** sert seulement de test réussi/échoué (le niveau est-il fini ?). Sa durée varie trop d'un passage à l'autre (41,9 à 116,9 s avec la même configuration), car il coince parfois sur la tour de briques.
+
+## Map : maison complète (rework du 26/11/2026)
+- **Export** : `blender/niveaux/export_unity_proto25d.py`, toujours lancé sur une **copie** de la session partagée :
+  `blender -b <copie>.blend -P export_unity_proto25d.py -- <dossier>`.
+  - Il produit, pour chaque pièce, `<Pièce>.fbx` (décor + calque gameplay + repères REF_O/X/Y/Z) et `<Pièce>_info.json`.
+  - Les 5 pièces sont N1_Chambre, N2_Couloir, CI_CouloirInf, N3_Cuisine et SAL_Salon.
+  - Les anciens fichiers du 20/11 sont gardés dans `anatidae-toolkit/Proto25D_Map_ancienne_2026-11-20/`.
+- **Unity**
+  - Le builder charge les 5 pièces.
+  - Le calque gameplay est tout ce qui commence par `GP_` ou contient `_GP_`. Les grappins sont `MECA_G1..9` et `*_GP_G1..9`.
+  - Il n'y a qu'un mur de fin, au bout du salon. La porte chambre → couloir est conservée.
+- **Caméra** : un rail pour la chambre, puis **un rail continu de l'étage au bout du salon** (210 nœuds), donc aucune coupe aux portes du rez-de-chaussée. Le sol est suivi en continuité sous le plancher de l'étage.
+- **Collisions des 3 pièces du rez-de-chaussée** :
+  - Elles sont construites depuis les données de level design vérifiées, et non depuis le décor : `blender/niveaux/export_rework_json.py` produit `Assets/Proto25D/Map/Rework_Gameplay.json`, que lit `Proto25DReworkBuilder`.
+  - Plateformes en dalles fines, blocs pleins, plafonds et obstacles.
+  - Les dalles colorées du level design sont masquées en jeu.
+- **Mécanismes** (`Assets/Proto25D/Scripts/Mechanisms/`) :
+
+| Script | Rôle |
+|---|---|
+| `ToyLever` + `ToyOpenable` | Leviers : poignée de la porte de la cuisine, loquet de la barrière, poignée de la porte-fenêtre, cuillère du tiroir. On saute sur la poignée : la porte s'ouvre (son battant pivote sur sa charnière) ou le tiroir sort et devient une marche. |
+| `ToyLauncher` | Grille-pain : il projette le jouet sur le plan de travail. Le vol passe sous l'étagère et la vitesse est ramenée au sprint à la réception. Le calcul suit la gravité réglée. |
+| `ToyUnstable` | Coussins du canapé : ils s'enfoncent et tanguent, et les coussins du décor suivent. |
+| `ToyHazard` (piège) | Évier savonneux : on y avance à moitié vitesse. |
+| `ToyHazard` (danger) | Plaques chaudes, chat, braises, aspirateur-robot en patrouille (forme provisoire) : −1 PV, puis le fil ramène au dernier sol sûr. En versus : OUT!. |
+| `ToyKey` | Clés K1 à K3 de chaque pièce, avec un compteur à l'écran. |
+| `ToyCheckpoint` | Point de reprise à l'entrée de chaque pièce. |
+
+- **Plus aucune coupure entre les pièces** :
+  - `ToyLaneDoor` remplace le fondu au noir de la porte chambre → couloir. Le jouet marche jusqu'au seuil, puis traverse la porte dans la profondeur (de Y 0,38 à Y 2,15). C'est un sens unique, car « haut » sert déjà au saut.
+  - Il y a une caméra Cinemachine par rail (`CM_Jeu_Chambre`, `CM_Jeu_Maison`). Le Brain les fond en 1,3 s (EaseInOut) : c'est la parallaxe qui change, sans coupure. Pendant ce fondu, les murs traversés par la caméra s'effacent en trame.
+  - Le reste de la maison est sur un seul rail.
+- **Vérifié en jeu** :
+  - le passage de la porte de la chambre (sans téléportation) ;
+  - le levier de la porte de la cuisine (porte ouverte, collision retirée) et la cuillère du tiroir (la marche apparaît) ;
+  - le grille-pain (atterrissage sur le plan de travail) ;
+  - les plaques chaudes (−1 PV puis retour), la clé (compteur) et les coussins (enfoncement).
+- **Limite du pilote automatique** : il ne sait pas escalader la tour de cartons du couloir inférieur (route principale) et s'arrête vers x = 23,6 m. Les routes des 3 pièces ont été vérifiées dans les données du level design (règles de saut v6). Il faut les jouer à la main.

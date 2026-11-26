@@ -1,0 +1,109 @@
+# Exporte le fond « désert au coucher du soleil » (même dessin que la maquette Figma) pour le jeu :
+# Resources/OutDesert.json = ciel (dégradé), soleil + halo + trame, et 5 couches en triangles (px d'un écran 1920×1080,
+# y vers le bas). Les couches font 3840 px de large et se répètent sans couture (défilement en parallaxe).
+import json, sys, math, random
+sys.argv = [sys.argv[0], sys.argv[1]]
+OUT = sys.argv[1]
+W, H, TW = 1920, 1080, 3840
+SKY = ["#F26B3A", "#F7894A", "#FBA960", "#FDC888"]
+SUN, GLOW = "#FFF0D6", "#FFD9A8"
+SUN_X, SUN_Y, SUN_R, HALO_R = W * .52, 520, 230, 420
+LAYERS = [("#F2A06E", 640, 70, .1), ("#E9805A", 700, 120, .2), ("#D45A3E", 790, 150, .35), ("#B03A2C", 880, 90, .5), ("#7E2220", 960, 50, .7)]
+
+def area(p): return sum(p[i][0] * p[(i + 1) % len(p)][1] - p[(i + 1) % len(p)][0] * p[i][1] for i in range(len(p))) / 2
+def triangulate(poly):
+    # découpage en oreilles (polygone simple)
+    p = list(poly)
+    if area(p) < 0: p.reverse()
+    def inside(a, b, c, q):
+        def cr(o, u, v): return (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0])
+        return cr(a, b, q) >= 0 and cr(b, c, q) >= 0 and cr(c, a, q) >= 0
+    tris = []; guard = 0
+    while len(p) > 3 and guard < 10000:
+        guard += 1
+        n = len(p)
+        for i in range(n):
+            a, b, c = p[i - 1], p[i], p[(i + 1) % n]
+            if (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 0: continue   # angle rentrant
+            if any(inside(a, b, c, q) for q in p if q not in (a, b, c)): continue
+            tris += [a, b, c]; del p[i]; break
+        else:
+            p.pop(0)   # polygone dégénéré : on avance
+    if len(p) == 3: tris += p
+    return tris
+
+def mesa(rng, x, base, w, h):
+    t = h * rng.uniform(.9, 1.1)
+    left, right = x, x + w
+    s1, s2 = w * rng.uniform(.12, .2), w * rng.uniform(.12, .2)
+    pts = [(left, base), (left + s1 * .5, base - t * .55), (left + s1 * .8, base - t * .62), (left + s1, base - t)]
+    for i in range(1, 4): pts.append((left + s1 + (w - s1 - s2) * i / 4, base - t - rng.uniform(-6, 8)))
+    pts += [(right - s2, base - t), (right - s2 * .7, base - t * .7), (right - s2 * .4, base - t * .58), (right, base)]
+    return pts
+
+def ridge(rng, base, amp):
+    # collines périodiques sur la largeur de la tuile (raccord sans couture)
+    k1, k2 = rng.randint(5, 9), rng.randint(11, 17)
+    ph1, ph2 = rng.uniform(0, 6), rng.uniform(0, 6)
+    pts = [(0, H + 10)]
+    for x in range(0, TW + 1, 40):
+        v = .6 * math.sin(2 * math.pi * k1 * x / TW + ph1) + .4 * math.sin(2 * math.pi * k2 * x / TW + ph2)
+        pts.append((x, base - amp * .35 * (1 + v)))
+    pts.append((TW, H + 10))
+    return pts
+
+def rrect(x, y, w, h):   # rectangle aux bouts arrondis (cactus) : rectangle + 2 demi-disques
+    r = min(w, h) / 2; pts = []
+    if h >= w:
+        for i in range(9): a = math.pi + math.pi * i / 8; pts.append((x + w / 2 + r * math.cos(a), y + r + r * math.sin(a)))
+        for i in range(9): a = math.pi * i / 8; pts.append((x + w / 2 + r * math.cos(a), y + h - r + r * math.sin(a)))
+    else:
+        for i in range(9): a = -math.pi / 2 + math.pi * i / 8; pts.append((x + w - r + r * math.cos(a), y + h / 2 + r * math.sin(a)))
+        for i in range(9): a = math.pi / 2 + math.pi * i / 8; pts.append((x + r + r * math.cos(a), y + h / 2 + r * math.sin(a)))
+    return pts
+
+def cactus(x, ground, h):
+    w = h * .16; out = [rrect(x - w / 2, ground - h, w, h)]
+    for side, yb, hb in ((-1, .55, .3), (1, .42, .28)):
+        ax = x + side * w * 1.6
+        out.append(rrect(min(x, ax) - w / 2 + (w / 2 if side < 0 else 0), ground - h * yb, w * 1.6, w * .9))
+        out.append(rrect(ax - w / 2, ground - h * yb - h * hb, w, h * hb + w * .6))
+    return out
+
+rng = random.Random(7)
+layers = []
+for li, (col, base, amp, par) in enumerate(LAYERS):
+    polys = []
+    if li in (1, 2):
+        x = rng.uniform(0, 200)
+        while x < TW - 200:
+            w = rng.uniform(260, 520) * (1 + li * .15)
+            if rng.random() < .7 and x + w < TW: polys.append(mesa(rng, x, base + 40, w, amp * rng.uniform(.8, 1.6)))
+            x += w + rng.uniform(60, 380)
+        polys.append([(0, base + 30), (TW, base + 30), (TW, H + 10), (0, H + 10)])
+    else:
+        polys.append(ridge(rng, base, amp))
+    if li == 3:
+        for cx in (180, 1500, 1720, 2600, 3300): polys += cactus(cx, base + 10, rng.uniform(110, 170))
+    if li == 4:
+        for cx in (420, 1180, 2300, 3100): polys += cactus(cx, base + 20, rng.uniform(170, 230))
+    tris = []
+    for p in polys: tris += triangulate(p)
+    layers.append({"color": col, "par": par, "tris": [round(v, 1) for t in tris for v in t]})
+# herbes sèches du premier plan (dents de scie), périodiques
+gr = [(0, H + 10)] + [(x, H - (38 if (x // 16) % 2 else 14) - rng.uniform(0, 14)) for x in range(0, TW + 1, 16)] + [(TW, H + 10)]
+layers.append({"color": "#5E1716", "par": .7, "tris": [round(v, 1) for t in triangulate(gr) for v in t]})
+# trame de points sur le bas du soleil
+dots = []
+for yy in range(560, 760, 18):
+    for xx in range(int(SUN_X) - 240, int(SUN_X) + 240, 18):
+        dx, dy = xx - SUN_X, yy - SUN_Y
+        if dx * dx + dy * dy < 225 ** 2:
+            r = 2 + (yy - 560) / 60; cx = xx + (9 if (yy // 18) % 2 else 0)
+            for i in range(8):
+                a0, a1 = 2 * math.pi * i / 8, 2 * math.pi * (i + 1) / 8
+                dots += [cx, yy, cx + r * math.cos(a0), yy + r * math.sin(a0), cx + r * math.cos(a1), yy + r * math.sin(a1)]
+data = {"w": W, "h": H, "tile": TW, "sky": SKY, "sun": SUN, "glow": GLOW, "sunX": SUN_X, "sunY": SUN_Y, "sunR": SUN_R, "haloR": HALO_R,
+        "dots": [round(v, 1) for v in dots], "layers": layers}
+json.dump(data, open(OUT, 'w'), separators=(',', ':'))
+print('ok', sum(len(l["tris"]) // 6 for l in layers), 'triangles')

@@ -1,0 +1,372 @@
+# Convertit la capture "Map" du Figma (circuit SpeedRunners) en données de niveau pour OUT!
+#  - OutMap.json   : échelle, départ, contours (collisions + rendu), marqueurs (objets, caisses, boost)
+#  - OutMapField.bytes : distance (en dixièmes de case) jusqu'à l'arrivée, pour mesurer l'avancée
+# Noir = décor solide, tout le reste = air. Python pur + PIL.
+import sys, json, heapq, math, os
+from collections import deque
+from PIL import Image
+
+SRC = sys.argv[1]
+OUT = sys.argv[2]
+# 3e argument (optionnel) : marqueurs JSON d'une carte dessinée par script (map_v3_markers.json).
+# Sans lui, on lit la capture « Map » du Figma (carte V1) avec ses retouches.
+MK = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else None
+S = 0.25            # unités Unity par pixel (carte agrandie : ×1,3 le 21/10 puis ×1,28)
+CELL = 2            # taille d'une case du champ de distance, en pixels
+START_PX = (101, 74)
+# Lignes d'arrivée (horizontales) : les deux couloirs qui reviennent au départ par le bas
+# (puits de gauche = parcours rouge, couloir du milieu = parcours bleu). Côté arrivée = en dessous.
+CUTS = [(29, 59, 100), (139, 177, 160)]   # (x0, x1, y)
+GATES = None
+if MK and "cell" in MK: CELL = MK["cell"]   # grandes cartes : cases plus grandes (les distances tiennent sur 16 bits)
+if MK:
+    START_PX = (MK["start"][0], MK["start"][1] - 5)
+    if "startGate" in MK:
+        # carte V4 : ligne de départ (fin du tour) + ligne d'arrivée (damier), segments quelconques
+        GATES = (MK["startGate"], MK["finishGate"])
+        CUTS = []
+    else:
+        CUTS = [tuple(c) for c in MK["cuts"]]
+
+im = Image.open(SRC).convert('RGB')
+W, H = im.size
+px = im.load()
+
+# ---------- 1. Masque solide ----------
+def is_black(c): return max(c) < 55 and max(c) - min(c) < 28   # noir sans couleur (pas les traits verts/rouges)
+solid = [[is_black(px[x, y]) for x in range(W)] for y in range(H)]
+# traits d'annotation (parcours vert / rouge, flèches) : on décide d'après les pixels voisins
+def is_note(c):
+    r, g, b = c
+    return (g > r + 40 and g > b + 15) or (r > 150 and g < 100 and b < 110)
+note = [[is_note(px[x, y]) for x in range(W)] for y in range(H)] if not MK else [[False] * W for _ in range(H)]
+for y in (range(H) if not MK else []):
+    for x in range(W):
+        if not note[y][x]: continue
+        blk = oth = 0
+        for dy in range(-4, 5):
+            for dx in range(-4, 5):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < W and 0 <= ny < H and not note[ny][nx]:
+                    if is_black(px[nx, ny]): blk += 1
+                    else: oth += 1
+        solid[y][x] = blk > oth
+# légende et bas de l'image : solides
+for y in (range(H) if not MK else []):
+    for x in range(W):
+        if y >= 395 or (x < 330 and y >= 352) or y < 3 or x < 2 or x >= W - 2:
+            solid[y][x] = True
+
+def components(val):
+    seen = [[False] * W for _ in range(H)]
+    comps = []
+    for y0 in range(H):
+        for x0 in range(W):
+            if seen[y0][x0] or solid[y0][x0] != val: continue
+            q = deque([(x0, y0)]); seen[y0][x0] = True; comp = []
+            while q:
+                x, y = q.popleft(); comp.append((x, y))
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < W and 0 <= ny < H and not seen[ny][nx] and solid[ny][nx] == val:
+                        seen[ny][nx] = True; q.append((nx, ny))
+            comps.append(comp)
+    return comps
+
+# petits bouts de noir dans l'air (texte, icônes) → air ; petits trous dans le noir → solide
+for comp in components(True):
+    if len(comp) < 60:
+        for x, y in comp: solid[y][x] = False
+for comp in components(False):
+    if len(comp) < 60:
+        for x, y in comp: solid[y][x] = True
+
+# lissage léger (majorité 3x3) pour enlever le bruit de compression
+def smooth():
+    global solid
+    new = [row[:] for row in solid]
+    for y in range(1, H - 1):
+        for x in range(1, W - 1):
+            n = sum(solid[y + dy][x + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+            new[y][x] = n >= 5
+    solid = new
+if not MK: smooth(); smooth()   # carte dessinée par script : masque déjà net
+
+# Retouches de level design demandées par l'équipe : (x0, y0, x1, y1) en pixels de la capture, rendus solides
+EDITS_SOLID = [
+    (305, 236, 338, 362),   # puits à gauche du bloc central du bas : 41 px → 23 px pour pouvoir sauter de mur en mur
+    # corniches en escalier dans ce puits, depuis le sol (y ≈ 386) jusqu'au haut du bloc (y = 270) :
+    # droite / gauche en alternance, 17 px ≈ 2,5 u de dénivelé (saut = 3,3 u)
+    (352, 369, 362, 372),
+    (338, 352, 346, 355),
+    (353, 335, 362, 338),
+    (338, 318, 346, 321),
+    (353, 301, 362, 304),
+    (338, 284, 346, 287),
+]
+for (x0, y0, x1, y1) in (EDITS_SOLID if not MK else []):
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            solid[y][x] = True
+
+# poches d'air inaccessibles depuis le départ → solides
+for comp in components(False):
+    if START_PX not in set(comp):
+        for x, y in comp: solid[y][x] = True
+
+# ---------- 2. Contours (frontières solide/air) ----------
+# arêtes orientées entre pixels, solide à gauche ; coordonnées sur la grille des coins
+edges = {}
+def add(a, b): edges.setdefault(a, []).append(b)
+for y in range(H):
+    for x in range(W):
+        if not solid[y][x]: continue
+        if y == 0 or not solid[y - 1][x]: add((x + 1, y), (x, y))          # haut
+        if y == H - 1 or not solid[y + 1][x]: add((x, y + 1), (x + 1, y + 1))  # bas
+        if x == 0 or not solid[y][x - 1]: add((x, y), (x, y + 1))          # gauche
+        if x == W - 1 or not solid[y][x + 1]: add((x + 1, y + 1), (x + 1, y))  # droite
+loops = []
+while edges:
+    start = next(iter(edges))
+    loop = [start]; cur = start; prev_dir = None
+    while True:
+        outs = edges[cur]
+        nxt = outs.pop(0) if len(outs) == 1 or prev_dir is None else None
+        if nxt is None:
+            # coin ambigu : on tourne à gauche en priorité
+            def turn(b):
+                d = (b[0] - cur[0], b[1] - cur[1])
+                return prev_dir[0] * d[1] - prev_dir[1] * d[0]
+            outs.sort(key=turn)
+            nxt = outs.pop(0)
+        if not outs: del edges[cur]
+        prev_dir = (nxt[0] - cur[0], nxt[1] - cur[1])
+        if nxt == start: break
+        loop.append(nxt); cur = nxt
+    loops.append(loop)
+
+def dp(points, eps):
+    # Douglas-Peucker sur une boucle fermée
+    if len(points) < 4: return points
+    def rec(pts):
+        a, b = pts[0], pts[-1]
+        dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy) or 1e-9
+        best, idx = -1, 0
+        for i in range(1, len(pts) - 1):
+            d = abs(dy * pts[i][0] - dx * pts[i][1] + b[0] * a[1] - b[1] * a[0]) / L
+            if d > best: best, idx = d, i
+        if best > eps: return rec(pts[:idx + 1])[:-1] + rec(pts[idx:])
+        return [a, b]
+    # couper la boucle au point le plus éloigné du premier
+    far = max(range(len(points)), key=lambda i: (points[i][0] - points[0][0]) ** 2 + (points[i][1] - points[0][1]) ** 2)
+    a = rec(points[:far + 1]); b = rec(points[far:] + [points[0]])
+    return a[:-1] + b[:-1]
+
+simple = []
+for loop in loops:
+    if len(loop) < 8: continue
+    s = dp(loop, 1.1)
+    if len(s) >= 3: simple.append(s)
+
+def world(x, y): return (round(x * S, 3), round((H - y) * S, 3))
+
+# ---------- 3. Champ de distance jusqu'à l'arrivée ----------
+GW, GH = W // CELL, H // CELL
+air = [[sum(not solid[gy * CELL + j][gx * CELL + i] for i in range(CELL) for j in range(CELL)) >= (3 if CELL == 2 else 5) for gx in range(GW)] for gy in range(GH)]
+BOTS = len(sys.argv) > 4 and sys.argv[4] == "bots"
+if BOTS:
+    # guide des bots : les zones « botBlock » ne sont plus de l'air pour le calcul du chemin
+    for (x0, y0, x1, y1) in MK.get("botBlock", []):
+        for gy in range(y0 // CELL, (y1 + CELL - 1) // CELL):
+            for gx in range(x0 // CELL, (x1 + CELL - 1) // CELL):
+                if 0 <= gx < GW and 0 <= gy < GH: air[gy][gx] = False
+start_g = (START_PX[0] // CELL, START_PX[1] // CELL)
+blocked = set(); finish = []
+for (x0, x1, y) in CUTS:
+    gy = y // CELL
+    for gx in range(x0 // CELL - 1, x1 // CELL + 2):
+        if 0 <= gx < GW and air[gy][gx]:
+            blocked.add((gx, gy))
+            if air[gy + 1][gx]: finish.append((gx, gy + 1))
+INF = 65535
+dist = [[INF] * GW for _ in range(GH)]
+pq = []
+for (x, y) in finish: dist[y][x] = 0; heapq.heappush(pq, (0, x, y))
+while pq:
+    d, x, y = heapq.heappop(pq)
+    if d > dist[y][x]: continue
+    for dx, dy, w in ((1,0,10),(-1,0,10),(0,1,10),(0,-1,10),(1,1,14),(1,-1,14),(-1,1,14),(-1,-1,14)):
+        nx, ny = x + dx, y + dy
+        if not (0 <= nx < GW and 0 <= ny < GH) or not air[ny][nx] or (nx, ny) in blocked: continue
+        if dx and dy and (not air[y][nx] or not air[ny][x]): continue
+        nd = d + w
+        if nd < dist[ny][nx]: dist[ny][nx] = nd; heapq.heappush(pq, (nd, nx, ny))
+L = dist[start_g[1]][start_g[0]]
+
+# Distance depuis le départ (sans franchir les lignes d'arrivée), puis avancée = part du trajet faite :
+# dS / (dS + dF). Deux chemins parallèles (ex. puits à escalier / passage de droite) donnent la même avancée,
+# alors qu'avec la seule distance restante, le chemin le plus long paraissait « en retard ».
+distS = [[INF] * GW for _ in range(GH)]
+pq = [(0, start_g[0], start_g[1])]; distS[start_g[1]][start_g[0]] = 0
+while pq:
+    d, x, y = heapq.heappop(pq)
+    if d > distS[y][x]: continue
+    for dx, dy, w in ((1,0,10),(-1,0,10),(0,1,10),(0,-1,10),(1,1,14),(1,-1,14),(-1,1,14),(-1,-1,14)):
+        nx, ny = x + dx, y + dy
+        if not (0 <= nx < GW and 0 <= ny < GH) or not air[ny][nx] or (nx, ny) in blocked: continue
+        if dx and dy and (not air[y][nx] or not air[ny][x]): continue
+        nd = d + w
+        if nd < distS[ny][nx]: distS[ny][nx] = nd; heapq.heappush(pq, (nd, nx, ny))
+dist_raw = dist
+dist = [[INF if dist_raw[y][x] >= INF or distS[y][x] >= INF else
+         int(round(L * dist_raw[y][x] / max(1, dist_raw[y][x] + distS[y][x]))) for x in range(GW)] for y in range(GH)]
+dist[start_g[1]][start_g[0]] = L
+FINISH_L = 0
+if GATES:
+    # Deux tronçons séparés par les lignes : A = départ → arrivée, B = arrivée → départ (remontée du tube).
+    # Dans chaque tronçon, avancée = part du trajet faite (dS / (dS + dF)), comme pour la carte V1.
+    # Valeur stockée = distance restante jusqu'à la ligne de départ (fin du tour).
+    def gate_cells(g):
+        x0, y0, x1, y1 = g[:4]; n = int(max(abs(x1 - x0), abs(y1 - y0)) / CELL * 2) + 2
+        cells = set()
+        for i in range(n + 1):
+            x = x0 + (x1 - x0) * i / n; y = y0 + (y1 - y0) * i / n
+            gx, gy = int(x // CELL), int(y // CELL)
+            if 0 <= gx < GW and 0 <= gy < GH and air[gy][gx]: cells.add((gx, gy))
+        return cells
+    def side(g, gx, gy):
+        x0, y0, x1, y1, ax, ay = g
+        cx, cy = (gx + .5) * CELL, (gy + .5) * CELL
+        c = (x1 - x0) * (cy - y0) - (y1 - y0) * (cx - x0)
+        ca = (x1 - x0) * (ay - y0) - (y1 - y0) * (ax - x0)
+        return c * ca > 0      # True = côté « après »
+    sg, fg = GATES
+    sc, fc = gate_cells(sg), gate_cells(fg)
+    blocked = sc | fc
+    def neigh_side(cells, g, after):
+        out = set()
+        for (x, y) in cells:
+            for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < GW and 0 <= ny < GH and air[ny][nx] and (nx, ny) not in blocked and side(g, nx, ny) == after:
+                    out.add((nx, ny))
+        return out
+    def dijkstra(srcs):
+        D = [[INF] * GW for _ in range(GH)]; pq = []
+        for (x, y) in srcs: D[y][x] = 0; pq.append((0, x, y))
+        heapq.heapify(pq)
+        while pq:
+            d, x, y = heapq.heappop(pq)
+            if d > D[y][x]: continue
+            for dx, dy, w in ((1,0,10),(-1,0,10),(0,1,10),(0,-1,10),(1,1,14),(1,-1,14),(-1,1,14),(-1,-1,14)):
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < GW and 0 <= ny < GH) or not air[ny][nx] or (nx, ny) in blocked: continue
+                if dx and dy and (not air[y][nx] or not air[ny][x]): continue
+                nd = d + w
+                if nd < D[ny][nx]: D[ny][nx] = nd; heapq.heappush(pq, (nd, nx, ny))
+        return D
+    # avancée du tronçon A mesurée depuis la ligne de départ (et pas depuis le point d'apparition) :
+    # sinon, juste derrière le point de départ (côté tube), l'avancée augmentait en reculant → bots à l'envers
+    dSA = dijkstra(neigh_side(sc, sg, True)); dFA = dijkstra(neigh_side(fc, fg, False))
+    dSB = dijkstra(neigh_side(fc, fg, True)); dFB = dijkstra(neigh_side(sc, sg, False))
+    LA = min(dFA[y][x] for (x, y) in neigh_side(sc, sg, True))
+    LB = min(dFB[y][x] for (x, y) in neigh_side(fc, fg, True))
+    assert LA < INF and LB < INF, ("circuit coupé", LA, LB)
+    dist = [[INF] * GW for _ in range(GH)]
+    for y in range(GH):
+        for x in range(GW):
+            if dSA[y][x] < INF and dFA[y][x] < INF:
+                dist[y][x] = LB + int(round(LA * dFA[y][x] / max(1, dSA[y][x] + dFA[y][x])))
+            elif dSB[y][x] < INF and dFB[y][x] < INF:
+                dist[y][x] = int(round(LB * dFB[y][x] / max(1, dSB[y][x] + dFB[y][x])))
+    # les cases des lignes elles-mêmes : valeur de la case voisine
+    for (x, y) in blocked:
+        vals = [dist[y + dy][x + dx] for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)) if 0 <= x + dx < GW and 0 <= y + dy < GH and dist[y + dy][x + dx] < INF]
+        if vals: dist[y][x] = max(vals) if (x, y) in sc else min(vals)
+    L = LA + LB; FINISH_L = LA
+    print('troncon depart-arrivee', LA, ' arrivee-depart', LB)
+reach = sum(1 for row in dist for v in row if v < INF)
+
+# ---------- 4. Marqueurs relevés sur la capture ----------
+rewards = [(229, 52), (446, 22), (596, 22), (463, 136), (67, 286), (508, 284)]   # losanges verts → boîtes à objet
+obstacles = [(318, 157), (607, 156), (384, 213), (471, 216)]                     # losanges blancs → caisses
+risks = [(412, 156), (549, 340)]                                                 # losanges rouges → boost risqués
+
+def nearest_air(p, up_first=False):
+    x, y = p
+    if not solid[y][x]: return p
+    if up_first:
+        for k in range(1, 45):
+            if not solid[y - k][x]: return (x, y - k - 2)
+    for r in range(1, 60):
+        for dx in range(-r, r + 1):
+            for dy in (-r, r):
+                for (ax, ay) in ((x + dx, y + dy), (x + dy, y + dx)):
+                    if 0 <= ax < W and 0 <= ay < H and not solid[ay][ax]:
+                        # un peu plus loin dans l'air
+                        return (ax + (ax - x > 0) * 4 - (ax - x < 0) * 4, ay + (ay - y > 0) * 4 - (ay - y < 0) * 4)
+    return p
+if MK: rewards, obstacles, risks = [tuple(p) for p in MK["items"]], [tuple(p) for p in MK["crates"]], [tuple(p) for p in MK["gems"]]
+rewards = [nearest_air(p) for p in rewards]
+obstacles = [nearest_air(p, True) for p in obstacles]
+risks = [nearest_air(p, True) for p in risks]
+
+data = {
+    "scale": S, "widthPx": W, "heightPx": H, "cell": CELL,
+    "width": round(W * S, 3), "height": round(H * S, 3),
+    "start": world(*START_PX),
+    "cuts": [[*world(x0, y), *world(x1, y)] for (x0, x1, y) in CUTS],
+    "loopLength": L, "finishLength": FINISH_L,
+    "gridW": GW, "gridH": GH,
+    # format compatible JsonUtility (pas de tableaux imbriqués)
+    "loops": [{"p": [c for p in loop for c in world(*p)]} for loop in simple],
+    "items": [dict(zip("xy", world(*p))) for p in rewards],
+    "crates": [dict(zip("xy", world(*p))) for p in obstacles],
+    "gems": [dict(zip("xy", world(*p))) for p in risks],
+}
+data["start"] = dict(zip("xy", world(START_PX[0], 77)))   # pieds sur le sol du départ
+if MK:
+    data["start"] = dict(zip("xy", world(*MK["start"])))
+    # mécanismes (en unités du jeu) : lanceurs, anneaux du tube, boosts au sol, portes, leviers
+    def pad(x0, x1, y): a, b = world(x0, y), world(x1, y); return {"x0": a[0], "x1": b[0], "y": a[1]}
+    data["launchers"] = [dict(pad(x0, x1, y), h=round(h * S, 3), vx=(l[0] if l else 0)) for x0, x1, y, h, *l in MK["launchers"]]
+    data["rings"] = [dict(pad(x0, x1, y), h=round(h * S, 3)) for x0, x1, y, h in MK["rings"]]
+    data["boosts"] = [dict(pad(x0, x1, y), dir=d, y1=world(0, (l[0] if l else y))[1]) for x0, x1, y, d, *l in MK["boosts"]]
+    data["doors"] = [{"x0": world(x0, y1)[0], "y0": world(x0, y1)[1], "x1": world(x1, y0)[0], "y1": world(x1, y0)[1], "pivot": pv}
+                     for x0, y0, x1, y1, pv in MK["doors"]]
+    data["levers"] = [dict(zip("xy", world(x, y)), door=dr, time=t, hang=round((l[0] if l else 0) * S, 3)) for x, y, dr, t, *l in MK["levers"]]
+data["cuts"] = [{"p": c} for c in data["cuts"]]
+if GATES:
+    g = GATES[1]
+    data["cuts"] = [{"p": [*world(g[0], g[1]), *world(g[2], g[3])]}]   # damier = ligne d'arrivée
+os.makedirs(OUT, exist_ok=True)
+if not BOTS:
+    with open(os.path.join(OUT, 'OutMap.json'), 'w', encoding='utf-8') as f: json.dump(data, f)
+with open(os.path.join(OUT, 'OutMapBotField.bytes' if BOTS else 'OutMapField.bytes'), 'wb') as f:
+    import struct
+    for gy in range(GH):          # ligne 0 = haut de l'image
+        f.write(struct.pack('<%dH' % GW, *dist[gy]))
+
+# aperçu
+prev = Image.new('RGB', (W, H), (255, 230, 0))
+pp = prev.load()
+mx = max(v for row in dist for v in row if v < INF) or 1
+for y in range(H):
+    for x in range(W):
+        if solid[y][x]: pp[x, y] = (17, 17, 17)
+        else:
+            v = dist[min(y // CELL, GH - 1)][min(x // CELL, GW - 1)]
+            if v < INF:
+                t = v / mx; pp[x, y] = (int(255 * t), int(80 + 100 * (1 - t)), int(255 * (1 - t)))
+from PIL import ImageDraw
+d = ImageDraw.Draw(prev)
+for loop in simple: d.line(loop + [loop[0]], fill=(255, 255, 255), width=1)
+for (x0, x1, y) in CUTS: d.line([(x0, y), (x1, y)], fill=(255, 0, 0), width=3)
+if GATES:
+    for g in GATES: d.line([(g[0], g[1]), (g[2], g[3])], fill=(255, 0, 0), width=3)
+for p in rewards: d.rectangle([p[0]-3, p[1]-3, p[0]+3, p[1]+3], fill=(0, 200, 0))
+for p in obstacles: d.rectangle([p[0]-3, p[1]-3, p[0]+3, p[1]+3], fill=(255, 255, 255))
+for p in risks: d.rectangle([p[0]-3, p[1]-3, p[0]+3, p[1]+3], fill=(255, 0, 0))
+d.ellipse([START_PX[0] - 4, START_PX[1] - 4, START_PX[0] + 4, START_PX[1] + 4], fill=(0, 255, 0))
+prev.save(os.path.join(os.path.dirname(SRC), 'preview.png'))
+print('loops', len(simple), 'points', sum(len(l) for l in simple), 'L', L, 'reach', reach, 'grid', GW, GH, 'blocked', len(blocked))

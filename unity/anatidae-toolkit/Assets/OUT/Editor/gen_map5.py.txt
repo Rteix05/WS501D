@@ -1,0 +1,125 @@
+# Carte V5 de OUT! = la V4 « Le Circuit Fluide » agrandie ×1,6 (couloirs plus hauts et plus longs, pour voir le fond).
+# Le tracé (couloirs, pentes, salles) est mis à l'échelle ; ce qui dépend de la physique du coureur garde sa taille :
+# haies, largeur des trous et du vide final, passages bas à glisser, hauteur du levier, épaisseur de la porte.
+# Le tremplin et le bloc double saut sont recalculés par simulation (même physique que le jeu).
+# Coordonnées d'origine = celles de la V4 (gen_map4.py.txt).
+import json, sys, os, math
+from PIL import Image, ImageDraw
+
+OUT = sys.argv[1]
+K = 1.6
+W, H = int(2400 * K), int(1500 * K)
+def X(x): return round(x * K)
+def Y(y): return round(y * K)
+def R(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def RS(x0, y0, x1, y1): return R(X(x0), Y(y0), X(x1), Y(y1))           # rectangle du tracé, mis à l'échelle
+def HOLE(x0, w, y0, y1): return R(X(x0), Y(y0), X(x0) + w, Y(y1))      # trou : position à l'échelle, largeur gardée
+def ON_FLOOR(x0, w, h, floor): return R(X(x0), Y(floor) - h, X(x0) + w, Y(floor))   # haie posée au sol
+def LOW(x0, w, ceil, floor, gap=4): return R(X(x0), Y(ceil), X(x0) + w, Y(floor) - gap)   # passage bas : il reste `gap` px
+def BUMP(x0, floor, pts): return [(X(x0) + dx, Y(floor) + dy) for dx, dy in pts]       # bosse : forme gardée
+
+air = {
+    "Départ": RS(1900, 80, 2240, 160),
+    "Pente du départ": [(X(1900), Y(80)), (X(1900), Y(160)), (X(1740), Y(295)), (X(1740), Y(215))],
+    "T1 rue du toit": RS(300, 215, 1740, 295),
+    "Trou 1": HOLE(1450, 36, 295, 365), "Trou 2": HOLE(1100, 40, 295, 365),
+    "Trou 3": HOLE(800, 38, 295, 365), "Trou 4": HOLE(520, 38, 295, 365),
+    "T2 voie du dessous": RS(300, 365, 1500, 435),
+    "Toboggan": [(X(60), Y(215)), (X(300), Y(215)), (X(300), Y(585)), (X(560), Y(845)), (X(560), Y(935)), (X(60), Y(435))],
+    "Zone de grappin": RS(560, 560, 900, 935),
+    "A raccourci": RS(900, 560, 1800, 640),
+    "A trou de secours": HOLE(1180, 40, 640, 855),
+    "A descente": RS(1800, 560, 1860, 1120),
+    "B chemin long": RS(900, 855, 1760, 935),
+    "B descente": RS(1700, 935, 1760, 1120),
+    "Ligne droite finale": RS(1700, 1120, 2240, 1200),
+    "Vide final": HOLE(1980, 42, 1200, 1460),
+    "Tube": RS(2240, 80, 2320, 1200),
+}
+solids = {
+    "Haie T1 a": ON_FLOOR(1600, 12, 14, 295), "Haie T1 b": ON_FLOOR(1280, 12, 14, 295),
+    "Haie T1 c": ON_FLOOR(950, 14, 16, 295), "Haie T1 d": ON_FLOOR(660, 12, 14, 295),
+    # T2 : haies hautes, passages bas, bosse, marche (la voie où l'on tombe reste un peu plus lente)
+    "T2 haie haute 1": ON_FLOOR(1410, 14, 18, 435),
+    "Bosse T2": BUMP(1300, 435, [(0, 0), (30, -20), (60, -20), (90, 0)]),
+    "T2 passage bas 1": LOW(1180, 60, 365, 435),
+    "T2 haie double a": ON_FLOOR(1040, 12, 16, 435), "T2 haie double b": ON_FLOOR(990, 12, 16, 435),
+    "T2 marche": ON_FLOOR(880, 50, 12, 435),
+    "T2 haie haute 2": ON_FLOOR(740, 14, 18, 435),
+    "T2 passage bas 2": LOW(600, 60, 365, 435),
+    "T2 haie haute 3": ON_FLOOR(450, 14, 18, 435),
+    "T2 passage bas 3": LOW(330, 50, 365, 435),
+    "Haie B": ON_FLOOR(1250, 14, 16, 935),
+    "Bosse B": BUMP(1450, 935, [(0, 0), (40, -30), (80, -30), (120, 0)]),
+}
+def slide_y(x): return 435 + (x - 60)
+def start_y(x): return 160 + (1900 - x) * 135 / 160
+
+# ---------- Tremplin + bloc double saut (simulation, physique du jeu) ----------
+G = 39.24 / .25          # gravité en px/s² (gravityScale 4, 0,25 u/px)
+JUMP = 21 / .25          # saut (px/s)
+A_FLOOR, A_X = Y(640), X(900)          # sol et entrée du raccourci
+ROOM_CEIL, ROOM_FLOOR = Y(560), Y(935)
+GRAPPLE_U = 32           # longueur du grappin (u) dans le jeu V5
+T_X0, T_X1 = X(580), X(580) + 60       # tremplin (largeur gardée)
+apex = ROOM_CEIL + 90    # sommet du saut : ~90 px sous le plafond (le grappin de 128 px l'atteint)
+T_H = ROOM_FLOOR - apex
+VY = math.sqrt(2 * G * T_H)
+def traj(vx_px):
+    x, y, vy = (T_X0 + T_X1) / 2, ROOM_FLOOR, VY
+    pts = []
+    dt = 1 / 400
+    while y <= ROOM_FLOOR + 1 and x < A_X + 200:
+        vy -= G * dt; x += vx_px * dt; y -= vy * dt
+        pts.append((x, y, vy))
+    return pts
+best = None
+for vx_u in range(18, 41):
+    vx = vx_u / .25
+    # bloc : 40 px de large, haut à 5 px sous le sol du raccourci, bord droit à 60 px de l'entrée
+    top, bx1 = A_FLOOR + 5, A_X - 60
+    bx0 = bx1 - 40
+    land = next(((x, y) for x, y, vy in traj(vx) if vy < 0 and bx0 + 4 <= x <= bx1 - 4 and y >= top), None)
+    if land is None: continue
+    # saut depuis le bord du bloc (on garde la même vitesse) : hauteur en passant l'entrée du raccourci
+    t = (A_X - bx1) / vx
+    h = JUMP * t - .5 * G * t * t
+    if top - h < A_FLOOR - 6:
+        best = (vx_u, bx0, bx1, top, land, round(top - h, 1)); break
+assert best, "pas de réglage tremplin/bloc qui marche"
+TV, BX0, BX1, BTOP, LAND, PASS = best
+solids["Bloc double saut"] = R(BX0, BTOP, BX1, Y(799))
+print(f"tremplin : hauteur {T_H} px, poussée {TV} u/s ; bloc x {BX0}-{BX1}, haut {BTOP} (atterrissage x {LAND[0]:.0f}) ; saut : passe à y {PASS} (sol {A_FLOOR})")
+
+M = {
+    "start": [X(2150), Y(160)],
+    "startGate": [X(2240), Y(240), X(2320), Y(240), X(2280), Y(200)],
+    "finishGate": [X(2160), Y(1120), X(2160), Y(1200), X(2200), Y(1160)],
+    "launchers": [[X(2240) + 6, X(2320) - 6, Y(1200), Y(180), 0],
+                  [T_X0, T_X1, ROOM_FLOOR, T_H, TV],
+                  [X(1980) + 4, X(1980) + 38, Y(1460), (Y(1460) - Y(1200)) + 40, -9]],
+    "rings": [[X(2240), X(2320), Y(y), Y(180)] for y in (1060, 920, 780, 640, 500)] + [[X(2240), X(2320), Y(360), Y(240)]],
+    "boosts": [[X(1780), X(1860), Y(start_y(1780)), -1, Y(start_y(1860))], [X(1500), X(1580), Y(295), -1, Y(295)], [X(380), X(460), Y(295), -1, Y(295)],
+               [X(150), X(220), Y(slide_y(150)), 1, Y(slide_y(220))], [X(330), X(400), Y(slide_y(330)), 1, Y(slide_y(400))],
+               [X(470), X(530), Y(slide_y(470)), 1, Y(slide_y(530))],
+               [X(1350), X(1430), Y(640), 1, Y(640)], [X(1600), X(1680), Y(640), 1, Y(640)], [X(1760), X(1840), Y(1200), 1, Y(1200)]],
+    "doors": [[X(1240), Y(560), X(1240) + 8, Y(640), 2]],
+    # zones absentes du « guide » des bots : ils ne savent pas prendre le raccourci (grappin au sommet du tremplin,
+    # double saut, levier à attraper en sautant) → ils prennent toujours le chemin long
+    "botBlock": [[X(900), Y(560), X(1800), Y(640)], [X(1180), Y(640), X(1180) + 40, Y(855)]],
+    "levers": [[X(1130), Y(640), 0, 3, 13]],
+    "items": [[X(x), Y(f) - 12] for x, f in ((1000, 295), (1270, 435), (540, 435), (700, 935), (1000, 935), (1350, 935), (1650, 935), (1880, 1200))],
+    "crates": [[X(x), Y(f)] for x, f in ((880, 295), (1945, 1200), (1150, 935), (1620, 935), (1090, 435), (700, 435))],
+    "gems": [[X(x), Y(f) - 30] for x, f in ((1350, 295), (720, 295), (1080, 935), (1500, 935), (1660, 935), (1450, 640))]
+            + [[X(250), Y(slide_y(250)) - 30]],
+}
+
+os.makedirs(OUT, exist_ok=True)
+im = Image.new('RGB', (W, H), (0, 0, 0))
+d = ImageDraw.Draw(im)
+for p in air.values(): d.polygon(p, fill=(255, 230, 0))
+for p in solids.values(): d.polygon(p, fill=(0, 0, 0))
+im.save(os.path.join(OUT, 'map_v5_mask.png'))
+json.dump(M, open(os.path.join(OUT, 'map_v5_markers.json'), 'w'), indent=1)
+json.dump({"air": air, "solids": solids, "W": W, "H": H}, open(os.path.join(OUT, 'map_v5_shapes.json'), 'w'))
+print('ok', W, H)

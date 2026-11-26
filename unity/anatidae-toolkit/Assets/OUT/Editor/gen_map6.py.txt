@@ -1,0 +1,122 @@
+# Carte V6 de OUT! : nouveau tracé, plus grand, plus « SpeedRunners » (pentes, hauteurs variées, plusieurs chemins).
+#  1. LES TOITS (haut, vers la droite) : terrain qui ondule, haies, petit trou et grand gouffre à grappin ;
+#     on tombe dans LES GALERIES (dessous, plus lentes) qui remontent sur les toits par un lanceur.
+#  2. LA CASCADE (droite) : grande salle ouverte, 4 rampes en zigzag à dévaler.
+#  3. LE BAS (vers la gauche) : chemin HAUT risqué (trou à sauter en bout de rampe, porte + levier à attraper en sautant)
+#     ou chemin BAS plus long (creux, obstacles, boîtes « ? »).
+#  4. LE CANYON : grand gouffre avec une poutre suspendue (grappin, ou on court dessus en arrivant par le chemin haut) ;
+#     tomber = lanceur qui renvoie de l'autre côté (perte de temps).
+#  5. LIGNE DROITE FINALE : haies + saut obligatoire avant le damier, puis le TUBE à anneaux remonte au départ.
+# Échelle du jeu : 0,25 u/px. Repères (px) : coureur ≈ 5,6 px, saut ≈ 22 px de haut / ≈ 47 px de long en courant,
+# grappin 32 u = 128 px tiré à 45–75°, glissade sous 4 px.
+import json, sys, os, math
+from PIL import Image, ImageDraw
+
+OUT = sys.argv[1]
+W, H = 5400, 2600
+HH = 128      # hauteur des couloirs (px)
+
+def R(x0, y0, x1, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def corridor(floor, h=HH):
+    # couloir : le sol (ligne brisée) et le plafond à h px au-dessus
+    return list(floor) + [(x, y - h) for x, y in reversed(floor)]
+def floor_y(pts, x):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if min(x0, x1) <= x <= max(x0, x1) and x0 != x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    raise ValueError(x)
+def on_floor(pts, x, w, h): y = floor_y(pts, x + w / 2); return R(x, y - h, x + w, y + 1)
+def slab(a, b, t=50): return [a, b, (b[0], b[1] + t), (a[0], a[1] + t)]   # rampe (dalle penchée)
+
+# ---------- 1. Les toits (sol) et les galeries ----------
+T = [(220, 400), (800, 400), (1100, 540), (1400, 540), (1650, 430), (1900, 430), (1940, 430), (2400, 430),
+     (2700, 330), (2950, 330), (3150, 330), (3300, 330), (3700, 520), (4500, 520)]
+G = [(1880, 700), (2300, 700), (2500, 760), (2800, 760), (3000, 700), (3520, 700)]
+# ---------- 3. Le bas ----------
+D = [(4500, 2320), (3600, 2320), (3300, 2470), (2900, 2470), (2600, 2320), (2200, 2320)]
+U_FLOOR = 2050
+air = {
+    "Toits": corridor(T),
+    "Toits petit trou": R(1900, 430, 1940, 580),
+    "Toits gouffre": R(2950, 330, 3150, 600),
+    "Galeries": corridor(G),
+    "Galeries remontée": R(3430, 370, 3510, 580),
+    "Cascade": R(4500, 380, 5320, 2320),
+    "Chemin haut": R(2200, U_FLOOR - HH, 4500, U_FLOOR),
+    "Chemin haut trou de secours": R(4340, U_FLOOR, 4380, 2200),
+    "Chemin bas": corridor(D),
+    "Canyon": R(1300, 1880, 2200, 2320),
+    "Canyon gouffre": R(1500, 2320, 1900, 2500),
+    "Ligne droite finale": R(220, 2320 - HH, 1300, 2320),
+    "Vide final": R(900, 2320, 942, 2500),
+    "Tube": R(120, 260, 220, 2320),
+}
+solids = {
+    # toits : haies (sautables) et un passage bas à glisser
+    "Toits haie 1": on_floor(T, 600, 12, 16), "Toits haie 2": on_floor(T, 1250, 14, 18),
+    "Toits passage bas": R(1720, 430 - HH, 1740, 430 - 4),   # 20 px (5 u) : on glisse dessous sans s'arrêter
+    "Toits haie 3": on_floor(T, 2200, 12, 16), "Toits haie 4": on_floor(T, 2820, 14, 18),
+    # galeries : plus lentes
+    "Galeries haie 1": on_floor(G, 2050, 14, 18), "Galeries haie 2": on_floor(G, 2720, 14, 18),
+    "Galeries passage bas": R(2560, 760 - HH, 2580, 760 - 4),   # sur le plat (un passage bas en pente serait trop fin)
+    "Galeries haie 3": on_floor(G, 3200, 14, 18),
+    # cascade : 4 rampes en zigzag (on tombe au bout de chacune sur la suivante)
+    "Rampe 1": slab((4500, 520), (5150, 860)),
+    "Rampe 2": slab((5320, 1000), (4670, 1340)),
+    "Rampe 3": slab((4500, 1480), (5150, 1820)),
+    "Rampe 4": slab((5320, 1960), (4700, U_FLOOR)),
+    "Rebord du chemin haut": R(4500, U_FLOOR, 4640, U_FLOOR + 50),
+    # chemin bas : obstacles dans le creux
+    "Chemin bas haie 1": on_floor(D, 3450, 14, 18), "Chemin bas haie 2": on_floor(D, 3050, 14, 18),
+    "Chemin bas bosse": [(2950, 2470), (2990, 2440), (3030, 2440), (3070, 2470)],
+    # canyon : poutre suspendue au-dessus du gouffre
+    "Poutre du canyon": R(1560, 2150, 1840, 2180),
+    # ligne droite finale
+    "Finale haie 1": R(1150, 2304, 1164, 2320), "Finale haie 2": R(1040, 2302, 1054, 2320),
+}
+
+def P(pts, x, off=0): return [x, round(floor_y(pts, x)) - off]
+M = {
+    "cell": 3,                                             # cases de 3 px : le tour (~13 500 px) tient sur 16 bits
+    "start": [320, 400],
+    "startGate": [120, 480, 220, 480, 170, 440],          # en travers du tube (côté « après » = au-dessus)
+    "finishGate": [760, 2320 - HH, 760, 2320, 720, 2260],  # damier (côté « après » = à gauche)
+    # lanceurs : [x0, x1, y du sol, hauteur atteinte (px), poussée horizontale (u/s)]
+    "launchers": [[126, 214, 2320, 300, 0],                # bas du tube
+                  [3440, 3500, 700, 360, 0],                # galeries → toits
+                  [1660, 1740, 2500, 260, -30],             # fond du canyon : renvoie de l'autre côté (à gauche)
+                  [904, 938, 2500, 220, 9]],                # fond du vide final : renvoie avant le trou
+    "rings": [],
+    # boosts : [x0, x1, y en x0, direction, y en x1]
+    "boosts": [[460, 540, 400, 1, 400], [1150, 1230, 540, 1, 540], [2450, 2530, floor_y(T, 2450), 1, floor_y(T, 2530)],
+               [3400, 3480, floor_y(T, 3400), 1, floor_y(T, 3480)], [3900, 3980, 520, 1, 520],
+               [4600, 4680, 520 + 100 * 340 / 650, 1, 520 + 180 * 340 / 650],
+               [5000, 5080, 1000 + 320 * 340 / 650, -1, 1000 + 240 * 340 / 650],
+               [4700, 4780, 1480 + 200 * 340 / 650, 1, 1480 + 280 * 340 / 650],
+               [4060, 4140, U_FLOOR, -1, U_FLOOR], [3000, 3080, U_FLOOR, -1, U_FLOOR],
+               [3900, 3980, 2320, -1, 2320], [2300, 2380, 2320, -1, 2320], [1220, 1300, 2320, -1, 2320]],
+    "doors": [[4300, U_FLOOR - HH, 4308, U_FLOOR, 2]],
+    "levers": [[4420, U_FLOOR, 0, 3, 13]],
+    "items": [P(T, 1000, 12), P(T, 2100, 12), P(G, 2200, 12), P(G, 2650, 12), P(G, 3350, 12),
+              [3500, U_FLOOR - 12], P(D, 3800, 12), P(D, 3150, 12), P(D, 2750, 12), [1400, 2308], [600, 2308]],
+    "crates": [P(T, 1500), P(T, 2550), P(G, 2400), P(D, 3700), P(D, 2850), [1250, 2320]],
+    "gems": [P(T, 300, 30), P(T, 1300, 30), P(T, 3050, 60), P(G, 3100, 30), [4800, 760], [4900, 1700],
+             [3300, U_FLOOR - 30], P(D, 3100, 30), [1700, 2120], [400, 2290]],
+    # zones absentes du guide des bots (chemin haut : trou à sauter + levier en hauteur)
+    "botBlock": [[2200, U_FLOOR - HH, 4500, U_FLOOR], [4340, U_FLOOR, 4380, 2200], [4500, U_FLOOR - 40, 4640, U_FLOOR]],
+}
+# anneaux du tube : chacun relance assez haut pour passer le suivant ; le dernier pose au niveau du départ
+y = 2100
+while y > 640:
+    M["rings"].append([120, 220, y, 330]); y -= 230
+M["rings"].append([120, 220, 600, 270])
+
+os.makedirs(OUT, exist_ok=True)
+im = Image.new('RGB', (W, H), (0, 0, 0))
+d = ImageDraw.Draw(im)
+for p in air.values(): d.polygon(p, fill=(255, 230, 0))
+for p in solids.values(): d.polygon(p, fill=(0, 0, 0))
+im.save(os.path.join(OUT, 'map_v6_mask.png'))
+json.dump(M, open(os.path.join(OUT, 'map_v6_markers.json'), 'w'), indent=1)
+json.dump({"air": air, "solids": solids, "W": W, "H": H}, open(os.path.join(OUT, 'map_v6_shapes.json'), 'w'))
+print('ok', W, H, len(M["rings"]), 'anneaux')
