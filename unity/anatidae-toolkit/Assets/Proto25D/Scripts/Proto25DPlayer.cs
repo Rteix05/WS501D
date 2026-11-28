@@ -185,12 +185,15 @@ public class Proto25DPlayer : MonoBehaviour
             rope.enabled = grappling;
             if (grappling) DrawRope();
         }
-        if (transform.position.y < spawn.y - T.fallRespawnDepth) Respawn();
+        if (!rb.isKinematic && transform.position.y < spawn.y - T.fallRespawnDepth) Respawn();
         UpdateAnimation();
     }
 
     void FixedUpdate()
     {
+        // déplacé par un script (passage de porte, rappel par le fil) : la physique du perso est en pause.
+        // (avant : « Setting linear velocity of a kinematic body » à chaque pas physique → console saturée, saccades)
+        if (rb.isKinematic) return;
         float dt = Time.fixedDeltaTime;
         wasGrounded = grounded;
         grounded = CheckGround();
@@ -439,13 +442,14 @@ public class Proto25DPlayer : MonoBehaviour
     {
         if (checkpoint) spawn = pos;
         grappling = false; if (sliding) StopSlide();
-        rb.position = pos; transform.position = pos; rb.linearVelocity = Vector3.zero;
+        rb.position = pos; transform.position = pos; if (!rb.isKinematic) rb.linearVelocity = Vector3.zero;
         // la profondeur bloquée change : on réapplique la contrainte sur la nouvelle position
         rb.constraints = rb.constraints;
     }
 
     public void Respawn()
     {
+        if (rb.isKinematic) return;                  // en plein rappel / passage de porte : le script qui déplace le perso décide
         grappling = false; if (sliding) StopSlide();
         rb.position = spawn; transform.position = spawn; rb.linearVelocity = Vector3.zero;
     }

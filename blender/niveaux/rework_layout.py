@@ -166,7 +166,7 @@ SALON = dict(
         B("dessous du rebord", 47.80, 49.30, 1.06, 1.10, "plafond"),
         B("", 49.77, 50.19, 0.53, 0.56), B("meuble TV suspendu", 50.27, 51.56, 0.10, 0.50),
         B("dessous de l'étagère", 50.30, 52.20, 1.49, 1.52, "plafond"),
-        B("jambage", 52.40, 52.70, 0.08, 1.05), B("jambage", 54.05, 54.35, 0.08, 1.05),
+        # jambages : décor en arrière-plan (27/11/2026), on traverse l'âtre DEVANT la cheminée (ils bloquaient la route)
         B("manteau", 52.30, 54.45, 1.05, 1.15), B("âtre", 52.30, 54.45, 0, 0.08),
         B("", 54.51, 54.69, 0, 0.20),
         B("bibliothèque", 54.70, 54.96, 0, 0.38), B("", 54.96, 55.22, 0, 0.76), B("", 55.22, 55.48, 0, 1.14),
@@ -181,7 +181,7 @@ SALON = dict(
     grappins=[("G1 suspension (pendue à l'entrait)", 49.65, 1.62), ("G2 suspension en rotin", 47.70, 2.45)],
     leviers=[("poignée de la porte-fenêtre", 59.40, 1.05)],
     cles=[("K1 sous le canapé", 48.6, 0.04), ("K2 au-dessus de G1", 49.65, 1.95), ("K3 sous le meuble TV", 50.9, 0.04)],
-    dangers=[("braises dans le foyer", 52.8, 54.0, 0.10)],
+    dangers=[("braises dans le foyer", 53.2, 53.6, 0.10)],   # réduites au fond du foyer : 0,40 m, à sauter,
     chemins={
         "1. Principal (boucle forcée)": ((255, 205, 40), [
             (43.7, 0.0, "m"), (44.05, 0.0, "m"), (44.16, 0.08, "s"), (44.36, 0.16, "s"), (44.88, 0.13, "s"),

@@ -16,7 +16,8 @@ Les menus sont dans **Anatidae > Proto 2,5D** :
 | 2. Construire la scène | Reconstruit tout, y compris les menus 6 et 7. |
 | 6. Caméra Cinemachine (diorama) | Remonte la caméra, les rails, le Volume et les gestionnaires. |
 | 7. Animator de Cosmo (Blend Trees) | Passe les clips en Generic, crée `Cosmo.controller` et équipe les Cosmo. |
-| 5. Test pilote automatique | Parcourt les 2 niveaux et écrit les captures et le log dans `Proto25D_Autopilot/`. |
+| 5. Test pilote automatique | Parcourt les niveaux et écrit les captures et le log dans `Proto25D_Autopilot/`. Depuis le 27/11/2026, au rez-de-chaussée (x ≥ 15,3), le bot suit **étape par étape les routes principales** de `blender/niveaux/rework_layout.py` (couloir inférieur, cuisine, salon : sauts, grappins, lanceur, leviers). Chaque étape ratée est notée « ÉCHEC » avec une capture `NN_echecKK`, puis le bot est replacé au point visé pour tester la suite. Le résumé des échecs est en fin de log. |
+| 8. Lumières confortables | (27/11/2026, v2) Adoucit l'éclairage qui faisait mal aux yeux : intensités fixes par type de lumière (lampes 0,6, fenêtres 0,5, ambiance 0,3, remplissage 0,2, LED 0,25), ambiant (0,20 ; 0,19 ; 0,27), couleurs désaturées de 30 %, ombres seulement sur les spots principaux, émissifs plafonnés à 1, tonemapping Neutral, bloom 0,12 (seuil 1,5), **profondeur de champ gaussienne légère** (arrière-plan lointain seulement, plus de Bokeh). Appelé aussi par le menu 2. Réglages en tête de `Editor/Proto25DLighting.cs`. Le renderer URP est en **Forward+**. En jeu, `ToyOcclusionFader` efface aussi le premier plan proche de l'objectif (`nearCameraDistance`), et `ToyCameraManager` a les champs `flouLeger`, `flouDebut` et `flouFin`. |
 
 Les shaders de Cosmo (`Proto25D/CouleurVertex`, `Contour`, `Lumineux`) ont été réécrits en HLSL URP. Ils ont maintenant des passes d'ombre et de profondeur.
 

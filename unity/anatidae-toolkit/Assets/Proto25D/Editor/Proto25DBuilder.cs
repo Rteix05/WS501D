@@ -138,6 +138,7 @@ public static class Proto25DBuilder
         // 26/11/2026 : Animator (Blend Trees) + caméra diorama Cinemachine à la place de Camera_25D
         Proto25DAnimatorBuilder.Build();
         Proto25DCameraRigBuilder.Build();
+        Proto25DLighting.Apply();                          // 27/11/2026 : lumières moins agressives (menu 8)
         Debug.Log("[Proto25D] Scène construite : " + ScenePath);
     }
 

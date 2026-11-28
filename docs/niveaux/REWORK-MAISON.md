@@ -142,6 +142,11 @@ Les trois boucles suivent le même principe : on monte vers la droite, on revien
 - Des petits objets (couvercle, anse) auraient été déformés par l'étirement du plan de travail : seuls les grands meubles sont étirés.
 - Les chevrons en tronçons « en escalier » sont remplacés par de vrais chevrons inclinés. La hotte de la cheminée et les ciels extérieurs dépassaient du toit ou du sol : corrigé.
 
+**Corrections trouvées par le pilote automatique Unity (27/11/2026)**
+- Salon : les deux **jambages de la cheminée** étaient des blocs pleins dans le couloir de jeu, alors que les routes principale et basse traversent l'âtre en marchant. On était bloqué. Ils deviennent du **décor en arrière-plan** : on passe devant la cheminée. Les **braises** sont réduites au fond du foyer (X 53,2–53,6, 0,40 m), à franchir d'un double saut.
+- Couloir inférieur : le **point de reprise** était sous l'escalier (X 12,5, zone secrète) ; on y réapparaissait coincé. Il est au pied de l'escalier (X 15,5).
+- Salon : la route principale passe par un « verre » (0,54) sur la table basse qui n'existe pas dans les données de gameplay. Sans conséquence (table 0,44 → pouf 0,42), à ajouter ou à retirer de la route.
+
 **Reste à faire**
 - Agrandir la chambre, avec Ramo.
 - Coder les nouvelles mécaniques dans le prototype Unity : poignées et loquets-leviers qui ouvrent une porte, coussins instables.

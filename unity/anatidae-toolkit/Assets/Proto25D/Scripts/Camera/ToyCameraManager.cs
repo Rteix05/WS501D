@@ -71,6 +71,9 @@ public class ToyCameraManager : MonoBehaviour
 
     [Header("Profondeur de champ")]
     [Tooltip("Bokeh en éditeur / PC. Sur WebGL (borne), un flou gaussien moins coûteux est utilisé.")] public bool bokehOnWebGL = false;
+    [Tooltip("27/11/2026 : flou gaussien léger (arrière-plan lointain seulement) partout. Décoché = ancien Bokeh f/4,5 (flou fort, premier plan compris)")] public bool flouLeger = true;
+    [Tooltip("Le flou commence à cette distance (m) derrière le jouet")] public float flouDebut = 1.5f;
+    [Tooltip("Flou maximal à cette distance (m) derrière le jouet")] public float flouFin = 6f;
     public float focusSmoothing = 0.25f;
     public float aperture = 4.5f, focalLength = 50f;   // f/4,5 : ~12 cm nets à 1 m (effet miniature sans flouter le jouet)
 
@@ -90,7 +93,8 @@ public class ToyCameraManager : MonoBehaviour
         if (volume && volume.profile) volume.profile.TryGet(out dof);
         if (dof)
         {
-            bool gaussian = Application.platform == RuntimePlatform.WebGLPlayer && !bokehOnWebGL;
+            bool gaussian = flouLeger || (Application.platform == RuntimePlatform.WebGLPlayer && !bokehOnWebGL);
+            if (gaussian) { dof.gaussianMaxRadius.Override(0.5f); dof.highQualitySampling.Override(true); }
             dof.mode.Override(gaussian ? DepthOfFieldMode.Gaussian : DepthOfFieldMode.Bokeh);
             dof.aperture.Override(aperture); dof.focalLength.Override(focalLength);
         }
@@ -317,7 +321,7 @@ public class ToyCameraManager : MonoBehaviour
         float d = Vector3.Distance(outputCamera.transform.position, c + Vector3.up * 0.07f);
         focus = Mathf.SmoothDamp(focus, d, ref focusVel, focusSmoothing, Mathf.Infinity, dt);
         if (dof.mode.value == DepthOfFieldMode.Bokeh) dof.focusDistance.Override(focus);
-        else { dof.gaussianStart.Override(focus + 0.35f); dof.gaussianEnd.Override(focus + 2.5f); }
+        else { dof.gaussianStart.Override(focus + flouDebut); dof.gaussianEnd.Override(focus + flouFin); }
     }
 
     /// Vrai si le point est dans le cadre de la caméra de sortie (marge en fraction d'écran).

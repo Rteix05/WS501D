@@ -262,8 +262,7 @@ public static class Proto25DCameraRigBuilder
         dof.mode.Override(DepthOfFieldMode.Bokeh); dof.focusDistance.Override(1.2f); dof.focalLength.Override(50f); dof.aperture.Override(4.5f);
         dof.bladeCount.Override(6); dof.bladeCurvature.Override(0.9f);
         dof.gaussianStart.Override(1.5f); dof.gaussianEnd.Override(3.5f); dof.gaussianMaxRadius.Override(1f);
-        var bloom = Get<Bloom>(); bloom.threshold.Override(1.0f); bloom.intensity.Override(0.5f); bloom.scatter.Override(0.6f);
-        var vig = Get<Vignette>(); vig.intensity.Override(0.28f); vig.smoothness.Override(0.45f);
+        Proto25DLighting.TuneVolume(prof);                 // tonemapping Neutral + bloom et vignette adoucis (27/11/2026)
         EditorUtility.SetDirty(prof);
         AssetDatabase.SaveAssets();
         return prof;

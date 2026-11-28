@@ -20,7 +20,7 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.11, g: 0.1, b: 0.24, a: 1}
+  m_AmbientSkyColor: {r: 0.2, g: 0.19, b: 0.27, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
@@ -373,14 +373,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.62, b: 0.3, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.98462725, g: 0.7186273, b: 0.4946273, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -408,7 +408,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -576,8 +576,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.54, b: 0.27, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9596868, g: 0.63768685, b: 0.44868684, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 5
   m_SpotAngle: 20
   m_InnerSpotAngle: 20
@@ -611,7 +611,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -779,8 +779,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.6, g: 0.5, b: 1, a: 1}
-  m_Intensity: 0.9
+  m_Color: {r: 0.6540912, g: 0.5840912, b: 0.9340912, a: 1.12}
+  m_Intensity: 0.2
   m_Range: 4.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -814,7 +814,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -929,8 +929,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.55, g: 0.15, b: 1, a: 1}
-  m_Intensity: 0.8
+  m_Color: {r: 0.5094922, g: 0.2294922, b: 0.82449216, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -964,7 +964,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -1170,7 +1170,7 @@ Transform:
   m_GameObject: {fileID: 79870100}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: -12.5, y: -1.3499999, z: -2.15}
+  m_LocalPosition: {x: -15.5, y: -1.3499999, z: -2.15}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1189,7 +1189,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   roomName: LE COULOIR D'EN BAS
-  respawn: {x: -12.5, y: -2.5949998, z: -2.15}
+  respawn: {x: -15.5, y: -2.5949998, z: -2.15}
 --- !u!65 &79870103
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1986,8 +1986,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.62, b: 0.32, a: 1}
-  m_Intensity: 1.2
+  m_Color: {r: 0.9852338, g: 0.71923375, b: 0.5092338, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.7022704
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -2021,7 +2021,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -2610,8 +2610,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.642, g: 0.457, b: 0.843, a: 1}
-  m_Intensity: 0.9
+  m_Color: {r: 0.6695641, g: 0.5400641, b: 0.81026405, a: 1.12}
+  m_Intensity: 0.2
   m_Range: 4.5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -2645,7 +2645,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -2944,8 +2944,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.1, g: 0.85, b: 1, a: 1}
-  m_Intensity: 2.4
+  m_Color: {r: 0.36457962, g: 0.8895796, b: 0.9945796, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 2.1588457
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -2979,7 +2979,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3041,8 +3041,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.6, b: 0.32, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.97922605, g: 0.6992261, b: 0.5032261, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 4.3649697
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -3076,7 +3076,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3191,8 +3191,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.642, g: 0.457, b: 0.843, a: 1}
-  m_Intensity: 0.9
+  m_Color: {r: 0.6695641, g: 0.5400641, b: 0.81026405, a: 1.12}
+  m_Intensity: 0.2
   m_Range: 4.5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -3226,7 +3226,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3498,8 +3498,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.54, b: 0.27, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9596868, g: 0.63768685, b: 0.44868684, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 5
   m_SpotAngle: 20
   m_InnerSpotAngle: 20
@@ -3533,7 +3533,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3648,8 +3648,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.5, b: 0.32, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.94918764, g: 0.5991877, b: 0.47318766, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -3683,7 +3683,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -3798,8 +3798,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.5, b: 0.3, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9485812, g: 0.5985812, b: 0.4585812, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 4.3649697
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -3833,7 +3833,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -4267,7 +4267,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &406547133
 Transform:
   m_ObjectHideFlags: 0
@@ -4751,8 +4751,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 461107018}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0.01973996, y: 0.67415047, z: -0.018029427, w: 0.7381101}
+  m_LocalPosition: {x: -6.4953117, y: 0.29410148, z: -1.3860927}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4835,7 +4835,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_SplineSettings:
     Spline: {fileID: 1459754180}
-    Position: 0
+    Position: -0.3325697
     Units: 0
   SplineOffset: {x: 0, y: 0, z: 0}
   CameraRotation: 0
@@ -4876,7 +4876,7 @@ MonoBehaviour:
     m_Value: 5
   OutputChannel: 1
   StandbyUpdate: 1
-  m_StreamingVersion: 0
+  m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
     TrackingTarget: {fileID: 2125273792}
@@ -4891,14 +4891,14 @@ MonoBehaviour:
     ModeOverride: 0
     PhysicalProperties:
       GateFit: 0
-      SensorSize: {x: 0, y: 0}
+      SensorSize: {x: 0.1, y: 0.1}
       LensShift: {x: 0, y: 0}
-      FocusDistance: 0
+      FocusDistance: 0.01
       Iso: 0
       ShutterSpeed: 0
-      Aperture: 0
-      BladeCount: 0
-      Curvature: {x: 0, y: 0}
+      Aperture: 0.7
+      BladeCount: 3
+      Curvature: {x: 0.7, y: 0.7}
       BarrelClipping: 0
       Anamorphism: 0
   BlendHint: 0
@@ -5083,8 +5083,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.12, b: 0.75, a: 1}
-  m_Intensity: 1
+  m_Color: {r: 0.84808105, g: 0.23208109, b: 0.6730811, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.6062306
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -5118,7 +5118,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -5180,8 +5180,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.1, g: 0.85, b: 1, a: 1}
-  m_Intensity: 0.6
+  m_Color: {r: 0.36457962, g: 0.8895796, b: 0.9945796, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.3794229
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -5215,7 +5215,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -5277,8 +5277,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.65, b: 0.3, a: 1}
-  m_Intensity: 1.2
+  m_Color: {r: 0.99363875, g: 0.74863875, b: 0.5036388, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.7022704
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -5312,7 +5312,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -5374,8 +5374,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.65, b: 0.35, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.995155, g: 0.750155, b: 0.540155, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 2.85
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -5409,7 +5409,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -5979,8 +5979,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.6, b: 0.4, a: 1}
-  m_Intensity: 0.9
+  m_Color: {r: 0.98165196, g: 0.701652, b: 0.561652, a: 1.12}
+  m_Intensity: 0.2
   m_Range: 4.5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -6014,7 +6014,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -6621,8 +6621,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.5, b: 0.4, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9516136, g: 0.60161364, b: 0.53161365, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 3.7819805
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -6656,7 +6656,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -6824,14 +6824,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.58, b: 0.28, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9720054, g: 0.67800546, b: 0.46800545, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 4.0856853
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -6859,7 +6859,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -6921,8 +6921,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.65, b: 0.35, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.995155, g: 0.750155, b: 0.540155, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 3.0647516
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -6956,7 +6956,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -7349,14 +7349,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.6, b: 0.3, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 2.8945587
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -7384,7 +7384,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -7499,8 +7499,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.62, g: 0.25, b: 1, a: 1}
-  m_Intensity: 0.9
+  m_Color: {r: 0.59478104, g: 0.33578104, b: 0.860781, a: 1.12}
+  m_Intensity: 0.2
   m_Range: 4.5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -7534,7 +7534,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -7649,8 +7649,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.35, g: 0.55, b: 1, a: 1}
-  m_Intensity: 0.5
+  m_Color: {r: 0.4717874, g: 0.6117874, b: 0.9267874, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 0.9
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -7684,7 +7684,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -7784,8 +7784,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 662306253}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.008067622, y: 0.98145086, z: -0.042388584, w: -0.18679497}
+  m_LocalPosition: {x: -0.1134184, y: 0.35395586, z: 0.092409015}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7856,7 +7856,7 @@ MonoBehaviour:
     m_Value: 0
   OutputChannel: 1
   StandbyUpdate: 2
-  m_StreamingVersion: 0
+  m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
     TrackingTarget: {fileID: 730944653}
@@ -7871,14 +7871,14 @@ MonoBehaviour:
     ModeOverride: 0
     PhysicalProperties:
       GateFit: 0
-      SensorSize: {x: 0, y: 0}
+      SensorSize: {x: 0.1, y: 0.1}
       LensShift: {x: 0, y: 0}
-      FocusDistance: 0
+      FocusDistance: 0.01
       Iso: 0
       ShutterSpeed: 0
-      Aperture: 0
-      BladeCount: 0
-      Curvature: {x: 0, y: 0}
+      Aperture: 0.7
+      BladeCount: 3
+      Curvature: {x: 0.7, y: 0.7}
       BarrelClipping: 0
       Anamorphism: 0
   BlendHint: 0
@@ -8132,9 +8132,9 @@ Camera:
     height: 1
   near clip plane: 0.02
   far clip plane: 60
-  field of view: 40
+  field of view: 49.712017
   orthographic: 0
-  orthographic size: 5
+  orthographic size: 0
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
@@ -8242,8 +8242,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 681350443}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.013643704, y: 0.98601365, z: -0.103634216, w: -0.12981117}
-  m_LocalPosition: {x: -0.0020038486, y: 0.594731, z: 0.73213696}
+  m_LocalRotation: {x: -0.012724397, y: 0.98130316, z: -0.17974555, w: -0.067630686}
+  m_LocalPosition: {x: -0.14403856, y: 0.66718215, z: 0.78429776}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -8779,8 +8779,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.2, b: 0.05, a: 1}
-  m_Intensity: 1.2
+  m_Color: {r: 0.850885, g: 0.290885, b: 0.18588501, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.7022704
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -8814,7 +8814,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -8876,8 +8876,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.45, g: 0.38, b: 1, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.4996513, g: 0.45065132, b: 0.8846513, a: 1.12}
+  m_Intensity: 0.3
   m_Range: 4.0856853
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -8911,7 +8911,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -8973,8 +8973,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.2, g: 0.85, b: 1, a: 1}
-  m_Intensity: 0.5
+  m_Color: {r: 0.4435088, g: 0.8985088, b: 1.0035088, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.0024922
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -9008,7 +9008,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -9070,8 +9070,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.642, g: 0.457, b: 0.843, a: 1}
-  m_Intensity: 0.9
+  m_Color: {r: 0.6695641, g: 0.5400641, b: 0.81026405, a: 1.12}
+  m_Intensity: 0.2
   m_Range: 4.5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -9105,7 +9105,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -9379,8 +9379,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.6, b: 0.3, a: 1}
-  m_Intensity: 1
+  m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.6062306
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -9414,7 +9414,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -9434,6 +9434,37 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &780962847
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 780962848}
+  m_Layer: 0
+  m_Name: Lumieres_Confort_OK
+  m_TagString: EditorOnly
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &780962848
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 780962847}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &792046445
 GameObject:
   m_ObjectHideFlags: 0
@@ -9721,14 +9752,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.6, b: 0.3, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 2.5091882
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -9756,7 +9787,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -10116,14 +10147,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.6, b: 0.3, a: 1}
-  m_Intensity: 2.8
+  m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 2.2837458
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -10151,7 +10182,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -10240,7 +10271,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &881151382
 Transform:
   m_ObjectHideFlags: 0
@@ -10319,7 +10350,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 1
-  m_Color: {r: 0.55, g: 0.45, b: 1, a: 1}
+  m_Color: {r: 0.5996074, g: 0.52960736, b: 0.9146074, a: 1.12}
   m_Intensity: 0.25
   m_Range: 10
   m_SpotAngle: 30
@@ -10416,8 +10447,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.4, b: 0.1, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.91247797, g: 0.492478, b: 0.282478, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 3.0647516
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -10451,7 +10482,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -10636,8 +10667,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.5, g: 0.42, b: 1, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.55113125, g: 0.49513125, b: 0.9011313, a: 1.12}
+  m_Intensity: 0.3
   m_Range: 5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -10671,7 +10702,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -12110,8 +12141,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.45, b: 0.4, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.93659437, g: 0.5515944, b: 0.5165944, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -12145,7 +12176,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -12289,7 +12320,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.2000008, y: 0.08, z: 0.3}
+  m_Size: {x: 0.4, y: 0.08, z: 0.3}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &1004519576
 GameObject:
@@ -12736,8 +12767,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.62, b: 0.32, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9852338, g: 0.71923375, b: 0.5092338, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 2.4
   m_SpotAngle: 85
   m_InnerSpotAngle: 21.80208
@@ -12771,7 +12802,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -12833,8 +12864,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.62, b: 0.25, a: 1}
-  m_Intensity: 0.6
+  m_Color: {r: 0.9831111, g: 0.7171111, b: 0.45811108, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.3794229
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -12868,7 +12899,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -13142,8 +13173,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.5, b: 0.3, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9485812, g: 0.5985812, b: 0.4585812, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 4.0856853
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -13177,7 +13208,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -14318,8 +14349,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.55, g: 0.45, b: 1, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.5996074, g: 0.52960736, b: 0.9146074, a: 1.12}
+  m_Intensity: 0.3
   m_Range: 5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -14353,7 +14384,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -14645,8 +14676,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.6, b: 0.28, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9780131, g: 0.6980131, b: 0.47401312, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 3.6186917
   m_SpotAngle: 80
   m_InnerSpotAngle: 21.80208
@@ -14680,7 +14711,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -14795,8 +14826,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.2, g: 0.9, b: 1, a: 1}
-  m_Intensity: 0.5
+  m_Color: {r: 0.45852798, g: 0.948528, b: 1.018528, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.0929503
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -14830,7 +14861,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -14945,14 +14976,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.62, b: 0.32, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9852338, g: 0.71923375, b: 0.5092338, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 2.612461
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -14980,7 +15011,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -15042,8 +15073,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.6, b: 0.28, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9780131, g: 0.6980131, b: 0.47401312, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 3.6186917
   m_SpotAngle: 80
   m_InnerSpotAngle: 21.80208
@@ -15077,7 +15108,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -15139,8 +15170,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.05, b: 0.02, a: 1}
-  m_Intensity: 0.5
+  m_Color: {r: 0.8049177, g: 0.13991767, b: 0.118917674, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 0.9
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -15174,7 +15205,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -15445,8 +15476,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.1, g: 0.85, b: 1, a: 1}
-  m_Intensity: 0.5
+  m_Color: {r: 0.36457962, g: 0.8895796, b: 0.9945796, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.3115125
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -15480,7 +15511,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -15529,8 +15560,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1377286941}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0.020170461, y: 0.9750357, z: -0.19741914, w: -0.09962014}
+  m_LocalPosition: {x: -0.20003189, y: 0.51022494, z: 0.36629122}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15613,7 +15644,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_SplineSettings:
     Spline: {fileID: 979940104}
-    Position: 0
+    Position: -0.025228292
     Units: 0
   SplineOffset: {x: 0, y: 0, z: 0}
   CameraRotation: 0
@@ -15654,7 +15685,7 @@ MonoBehaviour:
     m_Value: 10
   OutputChannel: 1
   StandbyUpdate: 1
-  m_StreamingVersion: 0
+  m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
     TrackingTarget: {fileID: 2125273792}
@@ -15669,14 +15700,14 @@ MonoBehaviour:
     ModeOverride: 0
     PhysicalProperties:
       GateFit: 0
-      SensorSize: {x: 0, y: 0}
+      SensorSize: {x: 0.1, y: 0.1}
       LensShift: {x: 0, y: 0}
-      FocusDistance: 0
+      FocusDistance: 0.01
       Iso: 0
       ShutterSpeed: 0
-      Aperture: 0
-      BladeCount: 0
-      Curvature: {x: 0, y: 0}
+      Aperture: 0.7
+      BladeCount: 3
+      Curvature: {x: 0.7, y: 0.7}
       BarrelClipping: 0
       Anamorphism: 0
   BlendHint: 0
@@ -16006,14 +16037,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.62, b: 0.3, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.98462725, g: 0.7186273, b: 0.4946273, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -16041,7 +16072,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -16241,8 +16272,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.6, b: 0.3, a: 1}
-  m_Intensity: 1
+  m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.6062306
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -16276,7 +16307,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -16626,8 +16657,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.2, g: 0.85, b: 1, a: 1}
-  m_Intensity: 0.5
+  m_Color: {r: 0.4435088, g: 0.8985088, b: 1.0035088, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 0.9
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -16661,7 +16692,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -21687,8 +21718,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.62, b: 0.32, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9852338, g: 0.71923375, b: 0.5092338, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 4.869075
   m_SpotAngle: 110
   m_InnerSpotAngle: 21.80208
@@ -21722,7 +21753,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -22353,6 +22384,7 @@ MonoBehaviour:
   minFade: 0.12
   nearPlayerFade: 0.45
   fadeSpeed: 4
+  nearCameraDistance: 0.45
   ditherShader: {fileID: 4800000, guid: 74af4de4d99cb484a8d44f8802137eaf, type: 3}
 --- !u!114 &1568417859
 MonoBehaviour:
@@ -22395,6 +22427,9 @@ MonoBehaviour:
   tuning: {fileID: 11400000, guid: fcb5239cc0678024ebcd05d0497dd555, type: 2}
   emotePriority: 20
   bokehOnWebGL: 0
+  flouLeger: 1
+  flouDebut: 1.5
+  flouFin: 6
   focusSmoothing: 0.25
   aperture: 4.5
   focalLength: 50
@@ -22647,8 +22682,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.55, g: 0.65, b: 1, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.65968424, g: 0.7296842, b: 0.9746842, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 3.6186917
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -22682,7 +22717,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -23690,8 +23725,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 0.62, g: 0.25, b: 1, a: 1}
-  m_Intensity: 0.9
+  m_Color: {r: 0.59478104, g: 0.33578104, b: 0.860781, a: 1.12}
+  m_Intensity: 0.2
   m_Range: 4.5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -23725,7 +23760,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -23840,14 +23875,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.6, b: 0.3, a: 1}
-  m_Intensity: 1
+  m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.6062306
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -23875,7 +23910,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -24471,14 +24506,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.85, b: 0.6, a: 1}
-  m_Intensity: 0.5
+  m_Color: {r: 1.0628128, g: 0.95781285, b: 0.78281283, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.3115125
   m_SpotAngle: 70
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -24506,7 +24541,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -24724,8 +24759,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.5, b: 0.32, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.94918764, g: 0.5991877, b: 0.47318766, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 3.44605
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -24759,7 +24794,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -26128,8 +26163,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.62, b: 0.4, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9876597, g: 0.72165966, b: 0.5676597, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 3.0647516
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -26163,7 +26198,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -26278,8 +26313,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.62, b: 0.32, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9852338, g: 0.71923375, b: 0.5092338, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 2.85
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -26313,7 +26348,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -26428,8 +26463,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 1
-  m_Color: {r: 1, g: 0.62, b: 0.35, a: 1}
-  m_Intensity: 0.6
+  m_Color: {r: 0.98614347, g: 0.7201435, b: 0.5311435, a: 1.12}
+  m_Intensity: 0.35
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -26463,7 +26498,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -26578,8 +26613,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.62, b: 0.32, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9852338, g: 0.71923375, b: 0.5092338, a: 1.12}
+  m_Intensity: 0.6
   m_Range: 3.2622359
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -26613,7 +26648,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -26760,14 +26795,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.62, b: 0.35, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.98614347, g: 0.7201435, b: 0.5311435, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 4.6249223
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -26795,7 +26830,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -26910,14 +26945,14 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 0.45, g: 0.38, b: 1, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.4996513, g: 0.45065132, b: 0.8846513, a: 1.12}
+  m_Intensity: 0.3
   m_Range: 5
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -26945,7 +26980,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -27113,8 +27148,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 2
-  m_Color: {r: 1, g: 0.55, b: 0.3, a: 1}
-  m_Intensity: 0.5
+  m_Color: {r: 0.9636004, g: 0.6486004, b: 0.4736004, a: 1.12}
+  m_Intensity: 0.25
   m_Range: 1.3115125
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -27148,7 +27183,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -27370,7 +27405,7 @@ Transform:
   m_GameObject: {fileID: 2125273791}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.3, y: 0.23, z: -0.38}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -27438,8 +27473,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 11
   m_Type: 0
-  m_Color: {r: 1, g: 0.5, b: 0.4, a: 1}
-  m_Intensity: 3
+  m_Color: {r: 0.9516136, g: 0.60161364, b: 0.53161365, a: 1.12}
+  m_Intensity: 0.5
   m_Range: 4.0856853
   m_SpotAngle: 130
   m_InnerSpotAngle: 21.80208
@@ -27473,7 +27508,7 @@ Light:
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
   m_Flare: {fileID: 0}
-  m_RenderMode: 1
+  m_RenderMode: 0
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -260950,3 +260985,4 @@ SceneRoots:
   - {fileID: 492666180}
   - {fileID: 961461670}
   - {fileID: 1568417860}
+  - {fileID: 780962848}

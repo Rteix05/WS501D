@@ -176,8 +176,11 @@ public static class Proto25DReworkBuilder
                 var tk = key.AddComponent<ToyKey>(); tk.room = RoomName.TryGetValue(room.key, out var rn) ? rn : room.key; tk.label = k.name;
             }
             // ---- point de reprise à l'entrée
-            var cp = Box($"Reprise_{room.key}", room.x0 + 0.05f, room.x0 + 0.35f, 0f, 2.5f, true).gameObject.AddComponent<ToyCheckpoint>();
-            cp.roomName = RoomName.TryGetValue(room.key, out var nm) ? nm : room.title; cp.respawn = P(room.x0 + 0.2f, 0.005f);
+            // couloir inférieur : son entrée (x0 = 12,3) est SOUS l'escalier (zone secrète, plafond qui descend à 0,2 m) ;
+            // on réapparaissait coincé là après une chute. La reprise est au pied de l'escalier (spawn du niveau, x 15,5).
+            float cpX = room.key == "CI" ? 15.5f : room.x0 + 0.2f;
+            var cp = Box($"Reprise_{room.key}", cpX - 0.15f, cpX + 0.15f, 0f, 2.5f, true).gameObject.AddComponent<ToyCheckpoint>();
+            cp.roomName = RoomName.TryGetValue(room.key, out var nm) ? nm : room.title; cp.respawn = P(cpX, 0.005f);
             Debug.Log($"[Proto25D] Gameplay {room.key} : {room.platforms.Length} plateformes, {room.blocks.Length} blocs, {doors.Count} portes, {room.levers.Length} leviers, {room.keys.Length} clés");
         }
     }

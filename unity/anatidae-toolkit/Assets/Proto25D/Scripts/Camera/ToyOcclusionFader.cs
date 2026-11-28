@@ -17,6 +17,7 @@ public class ToyOcclusionFader : MonoBehaviour
     [Tooltip("Opacité mini d'un objet tout près de l'objectif")] public float minFade = 0.12f;
     [Tooltip("Opacité d'un objet juste devant le jouet")] public float nearPlayerFade = 0.45f;
     [Tooltip("Vitesse de fondu (par seconde)")] public float fadeSpeed = 4f;
+    [Tooltip("27/11/2026 : les objets du décor à moins de cette distance (m) de l'objectif s'effacent aussi, même s'ils ne cachent pas le jouet (rambardes, pieds de meuble au premier plan)")] public float nearCameraDistance = 0.45f;
 
     class Entry { public Renderer r; public Material[] original, dithered; public float fade = 1f, target = 1f; }
     readonly Dictionary<Renderer, Entry> entries = new Dictionary<Renderer, Entry>();
@@ -58,6 +59,21 @@ public class ToyOcclusionFader : MonoBehaviour
             int m = Physics.OverlapSphereNonAlloc(o, radius * 0.5f, inside, ToyCameraColliders.SceneMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < m; i++) if (inside[i] && (!ToyCameraColliders.IsWall(inside[i]) || WallsToo)) Fade(inside[i], 0f);
         }
+        // premier plan : tout objet (hors murs et sols) très proche de l'objectif et devant lui s'efface
+        if (nearCameraDistance > 0f)
+        {
+            Vector3 fwd = cam.transform.forward;
+            int q = Physics.OverlapSphereNonAlloc(o + fwd * nearCameraDistance * 0.5f, nearCameraDistance, near, ToyCameraColliders.SceneMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < q; i++)
+            {
+                var col = near[i]; if (!col || col.isTrigger || ToyCameraColliders.IsWall(col)) continue;
+                var b = col.bounds;
+                if (b.size.y < 0.04f || b.extents.magnitude > 1.2f) continue;      // sols, tapis, grands meubles porteurs
+                Vector3 cp = b.ClosestPoint(o); float dist = Vector3.Dot(cp - o, fwd);
+                if (dist < -0.05f) continue;                                         // derrière l'objectif
+                Fade(col, Mathf.Clamp01(dist / nearCameraDistance) * 0.6f);
+            }
+        }
         var done = new List<Renderer>();
         foreach (var e in entries.Values)
         {
@@ -71,6 +87,7 @@ public class ToyOcclusionFader : MonoBehaviour
     }
 
     readonly Collider[] inside = new Collider[8];
+    readonly Collider[] near = new Collider[32];
     void Fade(Collider col, float k)
     {
         var r = col.GetComponent<Renderer>(); if (!r || r is SkinnedMeshRenderer) return;
