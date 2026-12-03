@@ -681,3 +681,11 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - Copie les prompts tels qu'envoyés. Tu peux les abréger avec `[...]`, mais garde la description du perso et le style.
 - Note le modèle utilisé s'il change, et l'emplacement des images (dossier et frames Figma).
 - Note aussi les erreurs de l'IA (vraies marques, noms existants, dérives du perso) et la façon dont elles ont été corrigées.
+
+### 03/12/2026 : décor du flanc du frigo (Claude Code + Blender MCP)
+- **Demande** : des dessins d'enfant tenus par des aimants, des cartes postales du monde et un easter egg sur le flanc du frigo. Ce flanc doit aussi permettre de grimper quand on tombe dans le coin du chat.
+- **Outils** : Python/Pillow pour les 10 textures, dessinées par script sans image externe (`blender/niveaux/textures_frigo.py`), et bpy via Blender MCP pour le modèle 3D.
+- **Corrections** :
+  - les hachures « feutre » ne remplissaient pas le bas des dessins hauts ;
+  - la flèche « → » manquait dans la police ;
+  - les crans d'escalade ont été ré-étagés (26 / 16 / 6 cm) pour que les sauts ne butent pas sous le cran du dessus.

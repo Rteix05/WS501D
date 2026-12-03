@@ -147,8 +147,32 @@ Les trois boucles suivent le même principe : on monte vers la droite, on revien
 - Couloir inférieur : le **point de reprise** était sous l'escalier (X 12,5, zone secrète) ; on y réapparaissait coincé. Il est au pied de l'escalier (X 15,5).
 - Salon : la route principale passe par un « verre » (0,54) sur la table basse qui n'existe pas dans les données de gameplay. Sans conséquence (table 0,44 → pouf 0,42), à ajouter ou à retirer de la route.
 
+**Retouches du 03/12/2026** (fichier `derniereversionpourraf.blend`)
+- Cuisine : le **chat est supprimé** (décor et danger). La gamelle et la clé K3 restent.
+- Les objets des étagères (murale, ouverte basse, ouverte haute) sont **ramenés au bord avant, sur le couloir de jeu**. Ce sont maintenant des obstacles à sauter (bocaux, pots, plantes, assiettes, livres), ajoutés dans `rework_layout.py` et `Rework_Gameplay.json`. Les livres de l'étagère basse demandent un double saut. L'étagère murale aux épices devient une plateforme.
+- La fenêtre au-dessus de l'évier est supprimée et le mur rebouché. Le pot de plante est posé sur le plan de travail.
+- Couloir de l'étage : le range-chaussures est avancé de 13 cm (en Y) pour être centré sur le couloir de jeu. Les 7 affiches sont rangées dans `N2_COULOIR` (avant, elles étaient hors des collections des pièces, donc absentes de Unity), avec leurs images ré-embarquées.
+- Couloir inférieur : miroir et cartons refaits (même encombrement, donc même tour de cartons en jeu). Le mot « DONS » est maintenant un maillage (les textes ne partent pas à l'export).
+- La collection libre « Collection » contient encore les baskets Sketchfab (sans maillage), deux repères GP du couloir (`N2_GP_Rampe_Glissade`, `N2_GP_Barriere_0.76`) et un import vide : ils ne partent pas dans Unity.
+
 **Reste à faire**
 - Agrandir la chambre, avec Ramo.
 - Coder les nouvelles mécaniques dans le prototype Unity : poignées et loquets-leviers qui ouvrent une porte, coussins instables.
 - Remettre de l'aspirateur-robot (patrouille du couloir inférieur) et décorer la façade du couloir.
 - L'espace sous la chambre (ancien salon) est libre.
+
+#### Flanc du frigo et cartons (03/12/2026, suite)
+- **Cartons du couloir inférieur** : le marquage FRAGILE et l'icône du verre passent du carton du bas (4a) au carton du haut de la pile (4b). On ne pose rien sur un carton fragile.
+- **Flanc du frigo côté cuisine** (x = 42,60), collection `N3_31_FRIGO_AIMANTS`. On ne reste plus coincé si on tombe dans le coin du chat.
+  - **Crans d'escalade** étagés : plus on monte, moins ils dépassent, car les plateformes Unity sont pleines.
+    - étagère aimantée : h 0,22, x 42,34–42,60 ;
+    - boîte à mouchoirs : h 0,46, x 42,44–42,60 ;
+    - minuteur « 08:00 » : h 0,70, x 42,54–42,60.
+  - **Deux crochets aimantés** comme grappins : G3 (h 1,20, avec un torchon) et G4 (h 1,70). Ils mènent au dessus du frigo, sur le chemin principal.
+  - **Décor** : 3 dessins d'enfant tenus par des aimants (la voiture rouge de « Léo 5 ans », « Ma famille » avec Clic à la main), 6 cartes postales (Paris, Tokyo, New York, Lisbonne, Le Caire, Troyes) et un post-it.
+  - **Easter eggs** :
+    - le dessin « OUT! » : Clic poursuivi par l'aspirateur-robot, « cours Clic !! » ;
+    - la carte de Troyes « MMI • Aube », avec un timbre canard « ANATIDAE » ;
+    - le post-it « DONS : samedi 8h → le carton du couloir ».
+  - Les textures sont générées par `blender/niveaux/textures_frigo.py` dans `docs/niveaux/rework/textures/`.
+- Le chemin « coin du chat » de `rework_layout.py` sort désormais par le frigo. Le vérificateur passe. Le JSON a été réexporté (94 plateformes, 89 blocs) ; il en est de même pour les FBX de N3 et CI.
