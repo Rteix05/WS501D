@@ -638,24 +638,45 @@
      "kind": "plat"
     },
     {
-     "name": "étagère aimantée (frigo)",
+     "name": "tablette frigo T1",
      "x0": 42.34,
      "x1": 42.6,
      "h": 0.22,
      "kind": "plat"
     },
     {
-     "name": "boîte à mouchoirs aimantée",
-     "x0": 42.44,
-     "x1": 42.6,
+     "name": "tablette bois T2 (meuble bas)",
+     "x0": 41.6,
+     "x1": 41.95,
      "h": 0.46,
      "kind": "plat"
     },
     {
-     "name": "minuteur aimanté",
-     "x0": 42.54,
+     "name": "tablette frigo T3",
+     "x0": 42.12,
      "x1": 42.6,
-     "h": 0.7,
+     "h": 0.68,
+     "kind": "plat"
+    },
+    {
+     "name": "tablette frigo T4",
+     "x0": 42.1,
+     "x1": 42.6,
+     "h": 1.14,
+     "kind": "plat"
+    },
+    {
+     "name": "tablette frigo T5",
+     "x0": 42.3,
+     "x1": 42.6,
+     "h": 1.36,
+     "kind": "plat"
+    },
+    {
+     "name": "tablette frigo T6",
+     "x0": 42.46,
+     "x1": 42.6,
+     "h": 1.58,
      "kind": "plat"
     }
    ],
@@ -960,25 +981,49 @@
      "name": "",
      "x0": 42.34,
      "x1": 42.6,
-     "h0": 0.2,
+     "h0": 0.195,
      "h1": 0.22,
      "kind": "plafond"
     },
     {
      "name": "",
-     "x0": 42.44,
-     "x1": 42.6,
-     "h0": 0.4,
+     "x0": 41.6,
+     "x1": 41.95,
+     "h0": 0.432,
      "h1": 0.46,
-     "kind": "bloc"
+     "kind": "plafond"
     },
     {
      "name": "",
-     "x0": 42.54,
+     "x0": 42.12,
      "x1": 42.6,
-     "h0": 0.625,
-     "h1": 0.7,
-     "kind": "bloc"
+     "h0": 0.655,
+     "h1": 0.68,
+     "kind": "plafond"
+    },
+    {
+     "name": "",
+     "x0": 42.1,
+     "x1": 42.6,
+     "h0": 1.115,
+     "h1": 1.14,
+     "kind": "plafond"
+    },
+    {
+     "name": "",
+     "x0": 42.3,
+     "x1": 42.6,
+     "h0": 1.335,
+     "h1": 1.36,
+     "kind": "plafond"
+    },
+    {
+     "name": "",
+     "x0": 42.46,
+     "x1": 42.6,
+     "h0": 1.555,
+     "h1": 1.58,
+     "kind": "plafond"
     }
    ],
    "grapples": [
@@ -991,16 +1036,6 @@
      "name": "G2 poêle (barre à ustensiles)",
      "x": 36.45,
      "h": 1.95
-    },
-    {
-     "name": "G3 crochet aimanté du frigo (bas)",
-     "x": 42.575,
-     "h": 1.2
-    },
-    {
-     "name": "G4 crochet aimanté du frigo (haut)",
-     "x": 42.575,
-     "h": 1.7
     }
    ],
    "levers": [

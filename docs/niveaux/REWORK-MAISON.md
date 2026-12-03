@@ -168,7 +168,7 @@ Les trois boucles suivent le même principe : on monte vers la droite, on revien
     - étagère aimantée : h 0,22, x 42,34–42,60 ;
     - boîte à mouchoirs : h 0,46, x 42,44–42,60 ;
     - minuteur « 08:00 » : h 0,70, x 42,54–42,60.
-  - **Deux crochets aimantés** comme grappins : G3 (h 1,20, avec un torchon) et G4 (h 1,70). Ils mènent au dessus du frigo, sur le chemin principal.
+  - ~~Deux crochets aimantés comme grappins (G3, G4)~~ : inutilisables en jeu, car le grappin vise mal un crochet collé au mur. Ils sont **remplacés par un mur d'escalade en zigzag** (voir plus bas).
   - **Décor** : 3 dessins d'enfant tenus par des aimants (la voiture rouge de « Léo 5 ans », « Ma famille » avec Clic à la main), 6 cartes postales (Paris, Tokyo, New York, Lisbonne, Le Caire, Troyes) et un post-it.
   - **Easter eggs** :
     - le dessin « OUT! » : Clic poursuivi par l'aspirateur-robot, « cours Clic !! » ;
@@ -176,3 +176,23 @@ Les trois boucles suivent le même principe : on monte vers la droite, on revien
     - le post-it « DONS : samedi 8h → le carton du couloir ».
   - Les textures sont générées par `blender/niveaux/textures_frigo.py` dans `docs/niveaux/rework/textures/`.
 - Le chemin « coin du chat » de `rework_layout.py` sort désormais par le frigo. Le vérificateur passe. Le JSON a été réexporté (94 plateformes, 89 blocs) ; il en est de même pour les FBX de N3 et CI.
+
+#### Lumières dans Unity et mouton du couloir (03/12/2026, suite)
+- **Lumières** : `Proto25DLighting.Tune` fixait l'intensité d'après le nom seul (0,6 pour toutes les lampes, 0,25 pour toutes les LED). Baisser une lumière dans Blender ne changeait donc rien dans Unity.
+  - L'intensité suit maintenant l'énergie exportée dans `Map/*_info.json` : plafond de la catégorie × √(énergie / référence), entre 15 et 100 % du plafond.
+  - Les lampes sont classées par leur nom avant le critère de portée.
+- **N2** : le mouton de poussière `N2_Mouton_Plinthe` était à moitié dans la pile de livres. Il est avancé de 19 cm vers la caméra, devant la pile.
+
+#### Mur d'escalade du coin du chat (03/12/2026, suite)
+- Les grappins du frigo, le minuteur et la boîte à mouchoirs sont supprimés. À leur place, des **tablettes en zigzag** entre le flanc du frigo et la joue du meuble bas, avec des sauts simples de 22 à 24 cm :
+  - sol → T1, tablette menthe du frigo (h 0,22, x 42,34–42,60) ;
+  - T1 → T2, tablette en bois sur la joue du meuble bas, avec un torchon vichy (h 0,46, x 41,60–41,95) ;
+  - T2 → T3, tablette corail (h 0,68, x 42,12–42,60) ;
+  - T3 → plan de travail (h 0,90) ;
+  - plan de travail → T4, tablette jaune (h 1,14, x 42,10–42,60) ;
+  - T4 → T5, tablette bleue (h 1,36, x 42,30–42,60) ;
+  - T5 → T6, tablette rose (h 1,58, x 42,46–42,60) ;
+  - T6 → dessus du frigo (h 1,80).
+- Au-dessus de T4, chaque tablette dépasse moins que celle du dessous : on saute toujours depuis la partie libre.
+- **Hauteur libre** : sous T4, il reste 0,435 m au-dessus de T3. Le saut fait 0,41 m, tête comprise : on ne se cogne pas.
+- **Décor** : des lettres aimantées « OUT! » entre les tablettes. Les dessins et les cartes postales sont conservés.

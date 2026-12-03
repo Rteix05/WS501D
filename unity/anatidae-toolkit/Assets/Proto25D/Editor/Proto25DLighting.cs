@@ -9,6 +9,8 @@
  Les mêmes règles sont appliquées par « 2. Construire la scène » (BuildLights) et « 6. Caméra » (Volume),
  donc une reconstruction garde ces réglages. Relancer ce menu ne cumule pas : intensités recalculées depuis les noms, couleurs désaturées une seule fois.
 */
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -33,6 +35,31 @@ public static class Proto25DLighting
 
     static bool Has(string n, params string[] keys) => keys.Any(n.Contains);
 
+    // ---- énergie Blender (03/12/2026) : avant, l'intensité ne dépendait que du nom, donc baisser une lumière
+    // dans Blender ne changeait rien dans Unity. On lit maintenant l'énergie exportée (Map/*_info.json) :
+    // intensité = plafond de la catégorie × √(énergie / énergie de référence), entre 15 % et 100 % du plafond.
+    [System.Serializable] class LInfo { public string name; public float energy; }
+    [System.Serializable] class MInfo { public LInfo[] lights; }
+    static Dictionary<string, float> energies;
+    static float Energy(string n)
+    {
+        if (energies == null)
+        {
+            energies = new Dictionary<string, float>();
+            foreach (var f in Directory.GetFiles("Assets/Proto25D/Map", "*_info.json"))
+            {
+                var mi = JsonUtility.FromJson<MInfo>(File.ReadAllText(f));
+                if (mi?.lights != null) foreach (var l in mi.lights) energies[l.name] = l.energy;
+            }
+        }
+        return energies.TryGetValue(n, out var e) ? e : -1f;
+    }
+    static float Scale(string n, float reference)
+    {
+        float e = Energy(n);
+        return e < 0 ? 1f : Mathf.Clamp(Mathf.Sqrt(e / reference), 0.15f, 1f);
+    }
+
     /// Intensité « confort » d'une lumière, d'après son nom et sa portée (idempotent : relancer ne cumule pas).
     public static void Tune(Light lt, bool recolor)
     {
@@ -40,15 +67,17 @@ public static class Proto25DLighting
         if (lt.type == LightType.Directional)
             lt.intensity = Mathf.Min(lt.intensity, 0.35f);
         else if (Has(n, "Remplissage", "Plafond"))
-            lt.intensity = FillIntensity;
+            lt.intensity = FillIntensity * Scale(n, 40f);
+        else if (Has(n, "Lampe", "Lanterne", "Suspension", "Lampadaire") && !Has(n, "LED", "Torche"))
+            lt.intensity = LampMax * Scale(n, 45f);       // une lampe reste une lampe, même petite (sa portée suit l'énergie)
         else if (lt.range < 2f || Has(n, "LED", "Veilleuse", "Veille", "Station", "Telephone", "MicroOndes", "Plaques", "Torche", "Guirlande", "Applique"))
-            lt.intensity = AccentMax;
+            lt.intensity = AccentMax * Scale(n, 5f);
         else if (Has(n, "Ambiance"))
-            lt.intensity = AmbianceMax;
+            lt.intensity = AmbianceMax * Scale(n, 220f);
         else if (Has(n, "Aube", "Lune", "Fenetre", "Porte", "Chaud", "Cuisine_Derriere"))
-            lt.intensity = WindowMax;
+            lt.intensity = WindowMax * Scale(n, 100f);
         else
-            lt.intensity = LampMax;
+            lt.intensity = LampMax * Scale(n, 45f);
 
         if (recolor)
         {
@@ -84,6 +113,7 @@ public static class Proto25DLighting
     [MenuItem("Anatidae/Proto 2,5D/8. Lumières confortables")]
     public static void Apply()
     {
+        energies = null;                                   // relit les _info.json (map réexportée)
         RenderSettings.ambientMode = AmbientMode.Flat;
         RenderSettings.ambientLight = Ambient;
 

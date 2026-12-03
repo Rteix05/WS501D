@@ -109,9 +109,10 @@ CUISINE = dict(
         P("pot (haute) 5", 38.343, 38.457, 2.38), P("livres (haute)", 40.204, 40.681, 2.435),
         P("plante (haute)", 40.89, 41.11, 2.40),
         P("pot (haute) 6", 41.543, 41.657, 2.38), P("pot (haute) 7", 42.043, 42.157, 2.38),
-        # flanc du frigo (03/12/2026) : crans aimantés étagés pour remonter du coin du chat
-        P("étagère aimantée (frigo)", 42.34, 42.60, 0.22), P("boîte à mouchoirs aimantée", 42.44, 42.60, 0.46),
-        P("minuteur aimanté", 42.54, 42.60, 0.70),
+        # mur d'escalade du coin du chat (03/12/2026) : tablettes en zigzag entre le frigo et la joue du meuble bas
+        P("tablette frigo T1", 42.34, 42.60, 0.22), P("tablette bois T2 (meuble bas)", 41.60, 41.95, 0.46),
+        P("tablette frigo T3", 42.12, 42.60, 0.68), P("tablette frigo T4", 42.10, 42.60, 1.14),
+        P("tablette frigo T5", 42.30, 42.60, 1.36), P("tablette frigo T6", 42.46, 42.60, 1.58),
     ],
     blocs=[
         B("dessous de la table", 30.94, 31.89, 0.64, 0.66, "plafond"),
@@ -131,10 +132,11 @@ CUISINE = dict(
         B("", 37.543, 37.657, 2.20, 2.38), B("", 37.79, 38.19, 2.20, 2.42), B("", 38.343, 38.457, 2.20, 2.38),
         B("", 40.204, 40.681, 2.20, 2.435), B("", 40.89, 41.11, 2.20, 2.40),
         B("", 41.543, 41.657, 2.20, 2.38), B("", 42.043, 42.157, 2.20, 2.38),
-        B("", 42.34, 42.60, 0.20, 0.22, "plafond"), B("", 42.44, 42.60, 0.40, 0.46), B("", 42.54, 42.60, 0.625, 0.70),
+        B("", 42.34, 42.60, 0.195, 0.22, "plafond"), B("", 41.60, 41.95, 0.432, 0.46, "plafond"),
+        B("", 42.12, 42.60, 0.655, 0.68, "plafond"), B("", 42.10, 42.60, 1.115, 1.14, "plafond"),
+        B("", 42.30, 42.60, 1.335, 1.36, "plafond"), B("", 42.46, 42.60, 1.555, 1.58, "plafond"),
     ],
-    grappins=[("G1 poignée du placard", 34.39, 1.50), ("G2 poêle (barre à ustensiles)", 36.45, 1.95),
-              ("G3 crochet aimanté du frigo (bas)", 42.575, 1.20), ("G4 crochet aimanté du frigo (haut)", 42.575, 1.70)],
+    grappins=[("G1 poignée du placard", 34.39, 1.50), ("G2 poêle (barre à ustensiles)", 36.45, 1.95)],
     leviers=[("cuillère (tiroir du milieu)", 32.215, 0.25), ("loquet de la barrière", 43.40, 1.00)],
     cles=[("K1 fond de l'évier", 34.70, 0.73), ("K2 bout de l'étagère haute", 42.45, 2.25), ("K3 gamelle du chat", 41.86, 0.11)],
     dangers=[("plaques encore chaudes", 36.24, 37.04, 0.92)],
@@ -159,8 +161,8 @@ CUISINE = dict(
             (32.17, 0.68, "s"), (32.35, 0.90, "s")]),
         "Exploration : coin du chat (K3), sortie par le flanc du frigo": ((90, 255, 120), [
             (41.55, 0.90, "m"), (41.65, 0.0, "c"), (41.86, 0.08, "s"), (42.0, 0.08, "m"), (42.15, 0.0, "c"),
-            (42.38, 0.22, "s"), (42.49, 0.46, "s"), (42.57, 0.70, "s"), (42.575, 1.20, "g"), (42.575, 1.70, "g"),
-            (42.75, 1.80, "s"), (43.25, 1.80, "m")]),
+            (42.40, 0.22, "s"), (41.90, 0.46, "s"), (42.14, 0.68, "s"), (41.60, 0.90, "s"), (42.14, 1.14, "s"),
+            (42.36, 1.36, "s"), (42.50, 1.58, "s"), (42.75, 1.80, "s"), (43.25, 1.80, "m")]),
     },
 )
 
