@@ -126,8 +126,24 @@ Le contrôleur est `Assets/Proto25D/Personnage/Cosmo.controller`. Toutes les tra
   - Landing seulement après une vraie chute (`Impact` > 0,9 m/s) ;
   - sinon, fondu direct vers le Sol.
 - **Glissade** : Slide, avec une entrée en 0,14 s et une sortie en 0,28 s.
-- **Grappin** : Grapple, vitesse de lecture × `SwingRate`. Quand on lâche, Falling.
+- **Grappin** : Grapple, vitesse de lecture × `SwingRate`. Quand on lâche, Falling (DoubleJump si on lâche en sautant).
+  - **Grappin v2 (04/12/2026)** : par-dessus le clip, `ToyGrappleFx` tend le bras visible vers le crochet (IK) et fait traîner les jambes. Le corps suit la corde par un ressort, avec une vrille d'un tour au lâcher rapide.
+  - Le visuel est aussi dans `ToyGrappleFx` : réticule, crochet à griffes, corde « bonbon » animée, éclair d'accroche.
+  - Pour le gameplay : crochet lancé (pas d'accroche instantanée), pas d'accroche à travers le décor, corde qui peut avoir du mou, saut = lâcher + saut, et G maintenu enchaîne les points. Les réglages sont dans la section « 4b » de `ToyTuning`.
 - **Élan** : SuddenBoost.
+- **Jus et game feel (04/12/2026)**, au même rythme posé (aucune vitesse changée) :
+  - `ToyJuice` (ajouté automatiquement au joueur) : poussière au saut, à la réception (selon le choc), aux pas, en glissade et au dérapage ; étincelles à l'accroche et quand on est touché ; traînée quand on vole vite (lâcher du grappin, boost).
+  - Caméra (`ToyCameraManager`) : petites secousses Cinemachine Impulse (grosse réception, accroche, choc) et « coup de FOV » (s'ouvre au lâcher et au boost, se resserre à la grosse réception). Réglages `shakeGain` et `kickGain` dans l'Inspector.
+  - Arrêt sur image très court (`ToyHitstop`) à l'accroche du grappin (45 ms) et quand on est touché (80 ms).
+  - `ToyProcedural` : coups de ressort (`Punch`) à l'accroche et au dérapage, corps étiré selon la vitesse verticale en l'air, buste penché vers l'avant en vol.
+  - Contrôles : **chute rapide** (↓ maintenu en l'air, `fastFallMul` 1,6 dans la section « 2b » de `ToyTuning`). Après un lâcher de grappin, la montée va jusqu'au sommet même sans tenir le saut (avant, la gravité « saut court » coupait l'élan).
+  - Leviers : zone d'accroche élargie à 0,13 m (`ToyLever.minRadius`) pour attraper la poignée en tombant à côté.
+  - **Mouvements avancés** (section « 2c » de `ToyTuning`) :
+    - **mur** : en l'air contre un mur, en poussant vers lui, Cosmo s'agrippe et glisse lentement (`wallSlideMaxFall` 0,35 m/s ; ↓ pour lâcher). Buste penché en arrière, poussière qui gratte le mur ;
+    - **saut mural** : saut près d'un mur en l'air, on repart à l'opposé (`wallJumpPush` 0,75 m/s, 0,16 s sans contrôle) et le double saut est rendu. Désactivé pour le pilote automatique (option de test `autoWallJump`) ;
+    - **rattrapage de rebord** : un rebord à moins de 6 cm au-dessus des pieds est rattrapé par un petit coup de reins (`mantleHeight`) ;
+    - **saut long** : sauter pendant une glissade (ou dans les 0,12 s après) part à la vitesse de glissade × 1,1 et garde l'élan jusqu'à l'atterrissage. Mesuré : 0,61 m au lieu de 0,34 m pour un saut normal.
+  - Outil de test `ToyMomentCapture` : captures aux moments forts (accroche, lâcher, réception, double saut, glissade, boost) dans `Proto25D_Autopilot/moments/`.
 - **Emote** : Gangnam. Entrée en 0,35 s, sortie en 0,12 s.
 - **Réactions** : LosingBalance quand le fil rappelle le jouet, Cry quand il est K.O.
 

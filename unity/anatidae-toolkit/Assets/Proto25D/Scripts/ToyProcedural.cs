@@ -27,6 +27,9 @@ public class ToyProcedural : MonoBehaviour
     public float leanPerSpeed = 7f;        // degrés à la vitesse de course
     public float slideLean = -14f;
     public float maxLean = 16f, leanSmooth = 9f;
+    [Tooltip("Inclinaison en vol (degrés à la vitesse de course)")] public float airLean = 9f;
+    [Tooltip("Étirement en l'air par m/s de vitesse verticale")] public float airStretch = 0.03f;
+    [Tooltip("Agrippé au mur : buste penché en arrière (degrés)")] public float wallLean = 12f;
 
     [Header("Ressorts secondaires")]
     public float antennaGain = 9f, antennaK = 120f, antennaDamp = 7f;
@@ -63,6 +66,8 @@ public class ToyProcedural : MonoBehaviour
 
     // anticipation courte (écrasement) puis étirement : le ressort fait le reste
     void OnJumped(bool dbl) { s = -0.06f; sv = (dbl ? doubleStretch : jumpStretch) * 14f; }
+    /// Coup de ressort ponctuel (+ = étirement, - = écrasement) : accroche du grappin, dérapage… (ToyJuice)
+    public void Punch(float amount) { sv += amount * 14f; }
     void OnLanded(float impact) { float k = Mathf.Min(maxSquash, impact * landSquashPerMs); if (k > 0.015f) { sv -= k * 14f; } antV -= impact * antennaGain; }
 
     void LateUpdate()
@@ -75,7 +80,9 @@ public class ToyProcedural : MonoBehaviour
         float ax = Vector3.Dot(acc, player.right) * player.Facing;
 
         // ---- squash & stretch (ressort amorti autour de 0)
-        sv += (-springK * s - springDamp * sv) * dt; s += sv * dt;
+        // en l'air, le jouet s'étire selon sa vitesse verticale (montée comme chute), puis le ressort le ramène
+        float sTarget = !player.IsGrounded && !player.IsGrappling ? Mathf.Clamp(Mathf.Abs(vel.y) * airStretch, 0f, 0.08f) : 0f;
+        sv += (-springK * (s - sTarget) - springDamp * sv) * dt; s += sv * dt;
         s = Mathf.Clamp(s, -maxSquash, 0.25f);
         if (scaler && baseScale != Vector3.zero)
             scaler.localScale = new Vector3(baseScale.x * (1f - s * 0.5f), baseScale.y * (1f + s), baseScale.z * (1f - s * 0.5f));
@@ -85,6 +92,9 @@ public class ToyProcedural : MonoBehaviour
         if (player.IsSliding) target = slideLean;
         else if (player.IsGrounded && !player.IsGrappling && !player.IsEmoting)
             target = Mathf.Clamp(ax * leanPerAccel, -maxLean, maxLean) + leanPerSpeed * Mathf.Clamp01(vx / Mathf.Max(0.01f, player.runSpeed)) * 0.5f;
+        else if (player.IsWallSliding) target = -wallLean;
+        else if (!player.IsGrounded && !player.IsGrappling)
+            target = airLean * Mathf.Clamp(vx / Mathf.Max(0.01f, player.runSpeed), -1f, 1.5f) - Mathf.Clamp(vel.y * 4f, -6f, 6f);   // penché vers l'avant en vol, redressé en montée
         lean = Mathf.Lerp(lean, Mathf.Clamp(target, -maxLean, maxLean), 1f - Mathf.Exp(-leanSmooth * dt));
         Vector3 leanAxis = Vector3.Cross(Vector3.up, dir);
         if (torso && Mathf.Abs(lean) > 0.01f) torso.rotation = Quaternion.AngleAxis(lean, leanAxis) * torso.rotation;

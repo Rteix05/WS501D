@@ -90,6 +90,14 @@ MonoBehaviour:
   ropeWobbleAmp: 0.018
   ropeWobbleDecay: 2.5
   ropeWobbleFreq: 24
+  hookSpeed: 7
+  grappleMinRise: 0.05
+  grappleBehind: 0.06
+  grappleLineOfSight: 0
+  regrabCooldown: 0.5
+  jumpReleaseMul: 0.75
+  releaseFlipSpeed: 1.05
+  slackAirControl: 0.5
   groundCheckDistance: 0.04
   groundCheckRadiusMul: 0.9
   groundMaxVy: 0.05

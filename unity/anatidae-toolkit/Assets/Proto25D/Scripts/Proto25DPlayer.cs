@@ -56,7 +56,9 @@ public class Proto25DPlayer : MonoBehaviour
         HDouble = Animator.StringToHash("DoubleJump"), HLand = Animator.StringToHash("Land"), HImpact = Animator.StringToHash("Impact"),
         HBoost = Animator.StringToHash("Boost"), HHurt = Animator.StringToHash("Hurt"), HKo = Animator.StringToHash("KO");
     /// Réactions jouées par le gestionnaire de partie (rappel par le fil, K.O.).
-    public void AnimHurt() { if (animator) animator.SetTrigger(HHurt); }
+    public void AnimHurt() { if (animator) animator.SetTrigger(HHurt); Hurt?.Invoke(); }
+    /// Effets (ToyJuice) : coup reçu, boost déclenché.
+    public event System.Action Hurt, Boosted;
     public void AnimKO(bool on) { if (animator) animator.SetBool(HKo, on); }
     public float yawRight = 90f;     // rotation du modèle pour regarder vers la droite
     public LineRenderer rope;
@@ -90,6 +92,8 @@ public class Proto25DPlayer : MonoBehaviour
         gameObject.layer = 2; // Ignore Raycast : les tests de sol ne touchent pas le perso
         if (spawn == Vector3.zero) spawn = transform.position;
         hp = maxHp; GroundY = transform.position.y;
+        if (!GetComponent<ToyGrappleFx>()) gameObject.AddComponent<ToyGrappleFx>().player = this;   // visuel du grappin v2
+        if (!GetComponent<ToyJuice>()) gameObject.AddComponent<ToyJuice>().player = this;           // poussière, étincelles, secousses
     }
 
     void SetCollider(float h)
@@ -151,6 +155,8 @@ public class Proto25DPlayer : MonoBehaviour
         (UseSet(0) && (K(KeyCode.Z) || K(KeyCode.W) || K(KeyCode.F))) || (UseSet(1) && (K(KeyCode.UpArrow) || K(KeyCode.Keypad1) || (Solo && K(KeyCode.Space)))) || Btn(P + "_B1"));
     bool GrappleHeld() => controllable && (Auto ? Proto25DAutopilot.Grapple :
         (UseSet(0) && K(KeyCode.G)) || (UseSet(1) && (K(KeyCode.Keypad2) || (Solo && (K(KeyCode.LeftShift) || K(KeyCode.RightShift))))) || Btn(P + "_B2"));
+    /// Saut « franc » (pas les touches Haut, qui servent à grimper le long de la corde) : lâcher + saut au grappin.
+    bool JumpReleaseDown() => controllable && !Auto && ((UseSet(0) && KD(KeyCode.F)) || (UseSet(1) && (KD(KeyCode.Keypad1) || (Solo && KD(KeyCode.Space)))) || BtnDown(P + "_B1"));
     bool BoostDown() => controllable && ((UseSet(0) && KD(KeyCode.H)) || (UseSet(1) && (KD(KeyCode.Keypad3) || (Solo && KD(KeyCode.LeftControl)))) || BtnDown(P + "_B3"));
     bool EmoteDown() => controllable && ((UseSet(0) && KD(KeyCode.E)) || (UseSet(1) && KD(KeyCode.Keypad0)));
 
@@ -172,19 +178,18 @@ public class Proto25DPlayer : MonoBehaviour
         HasMoveInput = Mathf.Abs(x0) > 0.1f || JumpDown() || GrappleHeld();
         if (JumpDown()) buffer = jumpBuffer;
         jumpHeld = JumpHeld();
-        if (BoostDown()) { boostTimer = boostTime; if (animator) animator.SetTrigger(HBoost); }
+        if (BoostDown()) { boostTimer = boostTime; if (animator) animator.SetTrigger(HBoost); Boosted?.Invoke(); }
         UpdateEmote(x0);
         if (Input.GetKeyDown(KeyCode.R) && playerIndex == 0) Respawn();
 
-        // grappin : on accroche le point le plus proche au-dessus, on lâche en relâchant
-        if (GrappleHeld() && !grappling) TryGrapple();
-        if (!GrappleHeld() && grappling) ReleaseGrapple();
-
-        if (rope)
-        {
-            rope.enabled = grappling;
-            if (grappling) DrawRope();
-        }
+        // grappin : on vise en continu (réticule), G lance le crochet, relâcher G lâche, saut = lâcher + saut
+        regrabT -= Time.deltaTime;
+        if (grounded) lastAnchor = null;
+        AimTarget = grappling || firing ? null : FindTarget();
+        bool gHeld = GrappleHeld();
+        if (gHeld && !grappling && !firing && AimTarget) FireHook(AimTarget);
+        if (!gHeld) { if (grappling) ReleaseGrapple(false); else if (firing) CancelHook(); }
+        else if (grappling && JumpReleaseDown()) { buffer = 0f; ReleaseGrapple(true); }
         if (!rb.isKinematic && transform.position.y < spawn.y - T.fallRespawnDepth) Respawn();
         UpdateAnimation();
     }
@@ -222,8 +227,9 @@ public class Proto25DPlayer : MonoBehaviour
         Vector3 v = rb.linearVelocity;
         float vx = Vector3.Dot(v, right), vy = v.y;
         float x = InX();
-        if (Mathf.Abs(x) > 0.1f) facing = Mathf.Sign(x);
+        if (Mathf.Abs(x) > 0.1f && wallLock <= 0f) facing = Mathf.Sign(x);
 
+        if (firing) UpdateHook(dt);
         if (grappling) { Swing(x, dt); return; }
 
         // glissade
@@ -248,20 +254,59 @@ public class Proto25DPlayer : MonoBehaviour
                     : braking ? groundDecel
                     : groundAccel * accelCurve.Evaluate(Mathf.Clamp01(Mathf.Abs(vx) / Mathf.Max(0.01f, speed)));
             if (LandLag > 0f) a *= T.landLagAccelMul;                          // réception lourde : on repart doucement
-            if (!(launched && !grounded && Mathf.Abs(vx) > Mathf.Abs(target) && Mathf.Sign(vx) != -Mathf.Sign(target)))   // lancé : on ne freine pas en l'air
+            if (wallLock > 0f && !grounded) { }                                // juste après un saut mural : pas de contrôle (on décolle du mur)
+            else if (!((launched || carry) && !grounded && Mathf.Abs(vx) > Mathf.Abs(target) && Mathf.Sign(vx) != -Mathf.Sign(target)))   // lancé / saut glissé : on ne freine pas en l'air
                 vx = Mathf.MoveTowards(vx, target, a * dt);
         }
+
+        // mouvements avancés : mur et rebord
+        wallLock -= dt; mantleCd -= dt;
+        if (grounded) carry = false;
+        wallSide = !grounded && !sliding ? WallDir() : 0f;
+        bool pushWall = wallSide != 0f && Mathf.Abs(x) > 0.1f && Mathf.Sign(x) == wallSide;
+        if (!grounded && !sliding && mantleCd <= 0f && T.mantleHeight > 0f && vy < 0.4f)
+        {
+            float dir = Mathf.Abs(x) > 0.1f ? Mathf.Sign(x) : (Mathf.Abs(vx) > 0.1f ? Mathf.Sign(vx) : 0f);
+            if (dir != 0f && TryMantle(dir, out float rise))
+            {
+                vy = Mathf.Max(vy, Mathf.Sqrt(2f * gravity * (rise + 0.015f)));
+                vx = dir * Mathf.Max(Mathf.Abs(vx), runSpeed * 0.6f);
+                mantleCd = 0.3f; Mantled?.Invoke();
+            }
+        }
+        onWall = T.wallSlide && pushWall && vy < 0f && !InDown();
 
         // saut (+ saut annulable, coyote time, tampon)
         if (buffer > 0 && !ceiling)
         {
-            if (coyote > 0) { vy = Mathf.Sqrt(2f * gravity * jumpHeight); buffer = 0; coyote = 0; if (sliding) StopSlide(); oneShotLock = 0; Play("Jump", true); Jumped?.Invoke(false); if (animator) animator.SetTrigger(HJump); }
+            if (coyote > 0)
+            {
+                vy = Mathf.Sqrt(2f * gravity * jumpHeight); buffer = 0; coyote = 0;
+                bool fromSlide = sliding || Time.time - slideEndT < 0.12f;    // tolérance : on lâche souvent ↓ en appuyant sur saut
+                if (fromSlide)
+                {   // saut glissé : saut long qui garde l'élan
+                    if (sliding) StopSlide();
+                    if (Mathf.Abs(vx) > 0.2f) { vx = Mathf.Sign(vx) * Mathf.Max(Mathf.Abs(vx), slideSpeed) * T.slideJumpBoost; carry = true; SlideJumped?.Invoke(); }
+                }
+                oneShotLock = 0; Play("Jump", true); Jumped?.Invoke(false); if (animator) animator.SetTrigger(HJump);
+            }
+            else if (T.wallJump && (!Auto || autoWallJump) && wallSide != 0f && wallLock <= 0f)
+            {   // saut mural : on repart à l'opposé du mur, double saut rendu
+                vy = Mathf.Sqrt(2f * gravity * jumpHeight * T.wallJumpHeightMul);
+                vx = -wallSide * T.wallJumpPush; facing = -wallSide;
+                wallLock = T.wallJumpLock; usedDouble = false; buffer = 0; onWall = false; carry = false;
+                Jumped?.Invoke(false); WallJumped?.Invoke(-wallSide); if (animator) animator.SetTrigger(HJump);
+            }
             else if (doubleJump && !usedDouble && !grappling) { vy = Mathf.Sqrt(2f * gravity * jumpHeight * T.doubleJumpRatio); usedDouble = true; buffer = 0; PlayOneShot("DoubleJump", 0.9f); Jumped?.Invoke(true); if (animator) animator.SetTrigger(HDouble); }
         }
-        float g = gravity * (vy < 0 ? fallMultiplier : (jumpHeld || launched ? 1f : T.jumpCutMultiplier));
+        if (flung && (vy <= 0f || grounded)) flung = false;                     // projeté par le grappin : vol complet jusqu'au sommet
+        float g = gravity * (vy < 0 ? fallMultiplier : (jumpHeld || launched || flung ? 1f : T.jumpCutMultiplier));
         // sommet du saut légèrement flottant (saut maintenu) : transition douce entre montée et chute
         if (!grounded && jumpHeld && Mathf.Abs(vy) < apexThreshold) g *= apexGravityMul;
+        // chute rapide : ↓ maintenu en l'air (on choisit où retomber)
+        if (!grounded && !sliding && InDown() && vy < 0.3f) g *= T.fastFallMul;
         if (!grounded || vy > 0) vy -= g * dt; else vy = Mathf.Max(vy, -T.groundStick);
+        if (onWall && vy < -T.wallSlideMaxFall) vy = Mathf.MoveTowards(vy, -T.wallSlideMaxFall, 10f * dt);   // agrippé : on glisse doucement
         rb.linearVelocity = right * vx + Vector3.up * vy;
     }
 
@@ -277,37 +322,118 @@ public class Proto25DPlayer : MonoBehaviour
         Vector3 o = transform.position + Vector3.up * (slideHeight * 0.5f);
         return Physics.SphereCast(o, radius * 0.9f, Vector3.up, out _, height - slideHeight * 0.5f, SolidMask, QueryTriggerInteraction.Ignore);
     }
-    void StartSlide(float vx) { sliding = true; slideTimer = slideTime; rb.linearVelocity = right * Mathf.Sign(vx) * Mathf.Max(Mathf.Abs(vx), slideSpeed) + Vector3.up * rb.linearVelocity.y; }
-    void StopSlide() { sliding = false; }
+    // ---------- mouvements avancés (04/12/2026) : mur, saut mural, rattrapage de rebord, saut glissé ----------
+    // • Contre un mur en l'air, en poussant vers lui : Cosmo glisse lentement (agrippé).
+    // • Saut près d'un mur en l'air : saut mural (repart à l'opposé, double saut rendu).
+    // • Un rebord qui arrive juste sous la hanche est « rattrapé » : petit coup de reins pour monter dessus.
+    // • Sauter pendant une glissade : saut long qui garde l'élan de la glissade jusqu'à l'atterrissage.
+    bool onWall, carry; float wallSide, wallLock, mantleCd;
+    /// Test : autorise le saut mural au pilote automatique (désactivé : ses doubles sauts au ras des rebords deviendraient des sauts muraux).
+    [System.NonSerialized] public bool autoWallJump;
+    public bool IsWallSliding => onWall;
+    public float WallSide => wallSide;                  // +1 : mur côté « right », -1 : de l'autre côté
+    public event System.Action<float> WallJumped;       // côté vers lequel on repart
+    public event System.Action Mantled, SlideJumped;
+    float WallDir()
+    {
+        Vector3 c = transform.position + Vector3.up * (colH * 0.55f);
+        for (int s = -1; s <= 1; s += 2)
+            if (Physics.SphereCast(c, radius * 0.8f, right * s, out var h, radius * 0.2f + 0.012f, SolidMask, QueryTriggerInteraction.Ignore)
+                && Mathf.Abs(h.normal.y) < 0.3f) return s;
+        return 0f;
+    }
+    bool TryMantle(float dir, out float rise)
+    {
+        rise = 0f;
+        Vector3 p = transform.position;
+        // 1. un obstacle devant, au niveau des pieds
+        if (!Physics.Raycast(p + Vector3.up * (radius * 0.6f), right * dir, radius + 0.03f, SolidMask, QueryTriggerInteraction.Ignore)) return false;
+        // 2. le dessus du rebord, juste devant, pas plus haut que mantleHeight
+        Vector3 top = p + right * dir * (radius + 0.025f) + Vector3.up * (T.mantleHeight + 0.01f);
+        if (!Physics.Raycast(top, Vector3.down, out var h, T.mantleHeight + 0.01f, SolidMask, QueryTriggerInteraction.Ignore) || h.normal.y < 0.7f) return false;
+        rise = h.point.y - p.y;
+        if (rise <= 0.005f || rise > T.mantleHeight) return false;
+        // 3. de la place pour le jouet au-dessus du rebord
+        return !Physics.CheckCapsule(h.point + Vector3.up * (radius + 0.012f), h.point + Vector3.up * (height - radius), radius * 0.9f, SolidMask, QueryTriggerInteraction.Ignore);
+    }
 
-    // ---------- grappin façon Spider-Man ----------
-    // Vise uniquement VERS L'AVANT et au-dessus. Corde rigide : on tombe dans l'arc, la gravité donne
-    // de la vitesse au creux, une petite assistance pousse vers l'avant, l'élan est conservé.
-    // Lâcher en remontant = projection vers le haut et l'avant (on peut enchaîner sur le point suivant).
+    void StartSlide(float vx) { sliding = true; slideTimer = slideTime; rb.linearVelocity = right * Mathf.Sign(vx) * Mathf.Max(Mathf.Abs(vx), slideSpeed) + Vector3.up * rb.linearVelocity.y; }
+    void StopSlide() { if (sliding) slideEndT = Time.time; sliding = false; }
+    float slideEndT = -9f;
+
+    // ---------- grappin v2 (04/12/2026), façon Spider-Man ----------
+    // 1. Visée : le meilleur point devant (dans le sens de l'input, sinon du regard), à portée, au-dessus de la main
+    //    et VISIBLE (pas à travers un meuble). Il est montré par un réticule (ToyGrappleFx).
+    // 2. Lancer : le crochet voyage jusqu'au point (hookSpeed) ; relâcher pendant le vol annule.
+    // 3. Balancement : pendule à corde « inextensible mais pas rigide » : la corde retient (vitesse radiale
+    //    sortante supprimée) mais peut prendre du mou (passage au-dessus de l'ancre, chute libre jusqu'à la tension).
+    // 4. Lâcher (relâcher G) = projection ; SAUT pendant le balancement = lâcher + saut. Garder G enfoncé
+    //    raccroche automatiquement le point suivant dès qu'il est à portée (enchaînement), jamais le même tout de suite.
     float ropeTarget;
-    Vector3 ropeDir = Vector3.up; float swingT, ropeWobble, swingSpeed, swingTilt, swingDir = 1f, zipTimer, stuckSwing;
+    Vector3 ropeDir = Vector3.up; float swingT, swingSpeed, swingTilt, tiltVel, swingDir = 1f, zipTimer, stuckSwing;
+    bool firing; Transform hookTarget, lastAnchor; Vector3 hookPos; float regrabT, flipT, flipDur = 0.5f, flipDir;
 
     public static readonly int SolidMask = ~((1 << 2) | (1 << Proto25DCamera.CameraLayer));
     public bool IsGrappling => grappling;
     public Transform Anchor => anchor;
+    /// Crochet en vol (lancé, pas encore accroché).
+    public bool IsFiring => firing;
+    public Vector3 HookPosition => firing ? hookPos : (anchor ? anchor.position : HandPoint);
+    /// Point visé (réticule) : le point que G accrocherait maintenant.
+    public Transform AimTarget { get; private set; }
+    public Vector3 HandPoint => transform.position + Vector3.up * height * 0.7f;
+    public float RopeLength => ropeLen;
+    public float SwingSpeed => swingSpeed;
+    public event System.Action<Transform> GrappleFired, GrappleAttached;
+    public event System.Action<Vector3> GrappleReleased;                // vitesse au lâcher
 
-    void TryGrapple()
+    Transform FindTarget()
     {
-        if (grapplePoints == null) return;
+        if (grapplePoints == null || !controllable) return null;
         Transform best = null; float bestScore = float.MaxValue;
-        Vector3 hand = transform.position + Vector3.up * height * 0.7f;
+        Vector3 hand = HandPoint;
+        float x = InX(); float dir = Mathf.Abs(x) > 0.1f ? Mathf.Sign(x) : facing;
         foreach (var p in grapplePoints)
         {
-            if (!p) continue;
+            if (!p || (p == lastAnchor && regrabT > 0f)) continue;
             Vector3 d = p.position - hand;
             float dist = d.magnitude;
-            float ahead = Vector3.Dot(d, right) * facing;      // > 0 : devant Cosmo
-            if (dist > grappleRange || ahead < 0.03f || d.y < 0.05f) continue;
-            float score = dist - ahead * 0.5f;                  // préfère les points bien devant
+            float ahead = Vector3.Dot(d, right) * dir;                  // > 0 : devant
+            if (dist > grappleRange || dist < minRope * 0.8f || ahead < -T.grappleBehind || d.y < T.grappleMinRise) continue;
+            if (T.grappleLineOfSight && Blocked(hand, p.position)) continue;
+            float score = dist - ahead * 0.6f + (ahead < 0.03f ? 0.4f : 0f);   // préfère nettement les points devant
             if (score < bestScore) { bestScore = score; best = p; }
         }
-        if (!best) return;
-        anchor = best; ropeWobble = 1f; swingDir = facing; swingT = 0f;
+        return best;
+    }
+    static bool Blocked(Vector3 from, Vector3 to)
+    {
+        Vector3 d = to - from; float L = d.magnitude;
+        if (L < 0.12f) return false;
+        // le point est souvent posé SUR un objet (suspension, étagère) : on ne teste pas les 10 derniers cm
+        return Physics.Raycast(from, d / L, L - 0.10f, SolidMask, QueryTriggerInteraction.Ignore);
+    }
+
+    void FireHook(Transform t)
+    {
+        firing = true; hookTarget = t; hookPos = HandPoint; swingDir = facing;
+        GrappleFired?.Invoke(t);
+    }
+    void UpdateHook(float dt)
+    {
+        if (!hookTarget) { firing = false; return; }
+        hookPos = Vector3.MoveTowards(hookPos, hookTarget.position, T.hookSpeed * dt);
+        if (Vector3.Distance(HandPoint, hookTarget.position) > grappleRange * 1.3f) { firing = false; hookTarget = null; return; }   // trop loin : raté
+        if ((hookPos - hookTarget.position).sqrMagnitude < 1e-6f) { firing = false; Attach(hookTarget); hookTarget = null; }
+    }
+    void CancelHook() { firing = false; hookTarget = null; }
+
+    void Attach(Transform best)
+    {
+        Vector3 hand = HandPoint;
+        float ahead = Vector3.Dot(best.position - hand, right);
+        swingDir = Mathf.Abs(ahead) > 0.03f ? Mathf.Sign(ahead) : facing;
+        anchor = best; swingT = 0f; stuckSwing = 0f;
         ropeLen = Vector3.Distance(hand, best.position);
         // depuis le sol : phase « tirée » (la toile soulève Cosmo avant le balancement), sinon le pendule
         // voudrait d'abord descendre et Cosmo s'écraserait contre le sol
@@ -317,30 +443,40 @@ public class Proto25DPlayer : MonoBehaviour
         if (grounded) rb.linearVelocity = (best.position - hand).normalized * T.groundLaunchSpeed;
         grappling = true;
         if (sliding) StopSlide();
+        GrappleAttached?.Invoke(best);
         // on garde la vitesse d'arrivée (élan), projetée sur l'arc dès la première frame dans Swing
         Play("Grapple", true);
     }
-    void ReleaseGrapple()
+    void ReleaseGrapple(bool withJump)
     {
         grappling = false;
         var v = rb.linearVelocity;
         // projection : on garde (et amplifie un peu) la vitesse de l'arc ; lâcher en montée envoie haut et loin
         float rising = Mathf.Clamp01(v.y / 1.0f);
-        Vector3 fwd = right * facing;
+        Vector3 fwd = right * (Mathf.Abs(Vector3.Dot(v, right)) > 0.1f ? Mathf.Sign(Vector3.Dot(v, right)) : facing);
         Vector3 nv = v * releaseFling + fwd * T.releaseForward;
         // « pop » vers le haut au lâcher (plus fort si on lâche en remontant), comme Spider-Man
         nv.y = Mathf.Max(nv.y, 0f) + releaseBoost * (0.6f + 0.4f * rising);
+        if (withJump) nv.y += Mathf.Sqrt(2f * gravity * jumpHeight) * T.jumpReleaseMul;
+        nv = Vector3.ClampMagnitude(nv, swingMaxSpeed * 1.6f);
         rb.linearVelocity = nv;
-        usedDouble = false;                 // comme Spidey : on peut encore faire un saut en l'air après le lâcher
+        usedDouble = false; buffer = 0f;    // comme Spidey : on peut encore faire un saut en l'air après le lâcher
+        lastAnchor = anchor; regrabT = T.regrabCooldown; flung = true;
+        // vrille si on part vite (sens = sens du déplacement)
+        float vx = Vector3.Dot(nv, right);
+        if (nv.magnitude > T.releaseFlipSpeed || withJump) { flipT = flipDur; flipDir = Mathf.Abs(vx) > 0.05f ? Mathf.Sign(vx) : facing; }
+        Jumped?.Invoke(withJump || flipT > 0f);
+        if (animator && withJump) animator.SetTrigger(HDouble);
+        GrappleReleased?.Invoke(nv);
         PlayOneShot("Jump", 0.35f);
     }
     void Swing(float x, float dt)
     {
         // la corde se raccourcit un peu juste après l'accroche (on tire sur la toile, plus vite pendant la
-        // phase « tirée »), puis reste rigide
+        // phase « tirée »), puis reste à longueur fixe
         zipTimer -= dt; swingT += dt;
-        // grimper / descendre le long de la corde : ↑ (ou saut maintenu) = on remonte, ↓ = on donne du mou
-        if (JumpHeld() || InUp()) ropeTarget = Mathf.Max(minRope, ropeTarget - climbSpeed * dt);
+        // grimper / descendre le long de la corde : ↑ = on remonte, ↓ = on donne du mou
+        if (InUp() || (Auto && Proto25DAutopilot.JumpHold)) ropeTarget = Mathf.Max(minRope, ropeTarget - climbSpeed * dt);
         else if (InDown()) ropeTarget = Mathf.Min(grappleRange, ropeTarget + climbSpeed * 0.7f * dt);
         ropeLen = Mathf.MoveTowards(ropeLen, ropeTarget, (zipTimer > 0 ? T.zipSpeed : Mathf.Max(reelSpeed, climbSpeed)) * dt);
 
@@ -351,20 +487,22 @@ public class Proto25DPlayer : MonoBehaviour
         Vector3 t = Vector3.Cross(depth, n).normalized;              // tangente de l'arc dans le plan du couloir
         if (Vector3.Dot(t, right) < 0) t = -t;                       // orientée vers la droite de l'écran (fixe)
         Vector3 v = rb.linearVelocity;
+        v += Vector3.down * gravity * swingGravity * dt;             // la gravité agit toujours (la corde ne fait que retenir)
 
         if (len >= ropeLen - 0.005f)
         {
-            // pendule : composante tangentielle de la gravité (vitesse au creux, ralentit en remontant)
+            // corde tendue : pendule. Composante tangentielle = vitesse le long de l'arc
             float vt = Vector3.Dot(v, t);
-            vt += Vector3.Dot(Vector3.down * gravity * swingGravity, t) * dt;
             // assistance vers l'avant : surtout dans la moitié basse de l'arc, comme Spider-Man qui « plonge »
             float low = Mathf.Clamp01(Vector3.Dot(n, Vector3.down));
             vt += swingDir * swingAssist * (0.4f + 0.6f * low) * Mathf.SmoothStep(0f, 1f, swingT / Mathf.Max(0.01f, T.swingRampTime)) * dt;   // élan progressif vers l'avant
             vt += x * swingPump * dt;
             vt *= Mathf.Exp(-swingDamping * dt);
             vt = Mathf.Clamp(vt, -swingMaxSpeed, swingMaxSpeed);
+            // radial : la corde empêche de s'éloigner, mais on peut se rapprocher de l'ancre (mou)
+            float vr = Mathf.Min(Vector3.Dot(v, n), 0f);
             float stretch = len - ropeLen;
-            v = t * vt - n * stretch * ropeStiffness;               // corde tendue sans à-coup
+            v = t * vt + n * vr - n * Mathf.Max(0f, stretch) * ropeStiffness;   // corde tendue sans à-coup
             // au sol, l'arc ne doit pas pousser dans le plancher : on garde au moins une petite montée
             if (grounded && v.y < 0.15f) v.y = 0.15f;
             // bloqué contre un obstacle (tête de lit, meuble) : la toile tire vers l'ancre pour passer par-dessus
@@ -379,48 +517,28 @@ public class Proto25DPlayer : MonoBehaviour
         }
         else
         {
-            // corde encore molle (accroche en l'air) : on tombe jusqu'à ce qu'elle se tende
-            v += Vector3.down * gravity * dt;
+            // corde molle (accroche en l'air, ou passage au-dessus de l'ancre) : chute libre + un peu de contrôle
+            v += right * x * airAccel * T.slackAirControl * dt;
         }
         v -= depth * Vector3.Dot(v, depth);                          // on reste dans le plan du couloir
+        v = Vector3.ClampMagnitude(v, swingMaxSpeed * 1.4f);
         rb.linearVelocity = v;
         ropeDir = -n; swingSpeed = Vector3.Dot(v, t);
     }
-
-    // corde vivante : ondulation qui s'amortit après l'accroche, mou quand elle n'est pas tendue
-    void DrawRope()
-    {
-        const int N = 14;
-        if (rope.positionCount != N) rope.positionCount = N;
-        Vector3 a = transform.position + Vector3.up * height * 0.7f, b = anchor.position;
-        float len = Vector3.Distance(a, b);
-        float slack = Mathf.Max(0, ropeLen - len) * T.ropeSag;
-        ropeWobble = Mathf.MoveTowards(ropeWobble, 0, Time.deltaTime * T.ropeWobbleDecay);
-        Vector3 side = Vector3.Cross(depth, (b - a).normalized).normalized;
-        for (int i = 0; i < N; i++)
-        {
-            float u = i / (N - 1f);
-            Vector3 p = Vector3.Lerp(a, b, u);
-            float bell = Mathf.Sin(Mathf.PI * u);
-            p += Vector3.down * slack * bell;
-            p += side * Mathf.Sin(u * Mathf.PI * 3f - Time.time * T.ropeWobbleFreq) * T.ropeWobbleAmp * ropeWobble * bell;
-            rope.SetPosition(i, p);
-        }
-        rope.startWidth = 0.007f; rope.endWidth = 0.004f;
-    }
+    // (le dessin de la corde, du crochet et du réticule est dans ToyGrappleFx)
 
     // ---------- mécanismes de la maison (rework 26/11/2026) ----------
     /// Multiplicateur de vitesse imposé par le décor (piège de l'évier : 0,5). Remis à 1 en sortant.
     [System.NonSerialized] public float speedMul = 1f;
     /// Vitesse utilisée par l'Animator quand le perso est déplacé par un script (passage de porte).
     [System.NonSerialized] public Vector3? animVelocityOverride;
-    bool launched;
+    bool launched, flung;
     /// Lanceur (grille-pain) : projette le perso ; l'élan est conservé en l'air jusqu'à l'atterrissage.
     public void Launch(Vector3 v)
     {
-        if (grappling) { grappling = false; }
+        grappling = false; firing = false;
         if (sliding) StopSlide();
-        rb.linearVelocity = v; launched = true; usedDouble = false; buffer = 0; coyote = 0;
+        rb.linearVelocity = v; launched = true; carry = false; usedDouble = false; buffer = 0; coyote = 0;
         Jumped?.Invoke(false); if (animator) animator.SetTrigger(HJump);
     }
     // dernier sol sûr (hors danger) : on y revient après une brûlure ou une morsure
@@ -441,7 +559,7 @@ public class Proto25DPlayer : MonoBehaviour
     public void TeleportTo(Vector3 pos, bool checkpoint)
     {
         if (checkpoint) spawn = pos;
-        grappling = false; if (sliding) StopSlide();
+        grappling = false; firing = false; if (sliding) StopSlide();
         rb.position = pos; transform.position = pos; if (!rb.isKinematic) rb.linearVelocity = Vector3.zero;
         // la profondeur bloquée change : on réapplique la contrainte sur la nouvelle position
         rb.constraints = rb.constraints;
@@ -450,7 +568,7 @@ public class Proto25DPlayer : MonoBehaviour
     public void Respawn()
     {
         if (rb.isKinematic) return;                  // en plein rappel / passage de porte : le script qui déplace le perso décide
-        grappling = false; if (sliding) StopSlide();
+        grappling = false; firing = false; if (sliding) StopSlide();
         rb.position = spawn; transform.position = spawn; rb.linearVelocity = Vector3.zero;
     }
 
@@ -484,19 +602,41 @@ public class Proto25DPlayer : MonoBehaviour
         {
             float yaw = facing > 0 ? yawRight : yawRight + 180f;
             // au grappin : le corps s'aligne sur la toile (jambes devant), en pivotant autour de la MAIN
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
             float targetTilt = 0f;
             if (grappling)
             {
+                // le corps suit la corde avec un temps de retard (ressort légèrement sous-amorti : les jambes
+                // « traînent » puis dépassent un peu au bout de l'arc), penché dans le sens du mouvement
                 float ropeAngle = Vector3.SignedAngle(Vector3.up, ropeDir, depth);
-                targetTilt = Mathf.Clamp(ropeAngle, -75f, 75f) - Mathf.Clamp(swingSpeed * 10f, -20f, 20f);
+                targetTilt = Mathf.Clamp(ropeAngle, -80f, 80f) - Mathf.Clamp(swingSpeed * 12f, -24f, 24f);
+                tiltVel += ((targetTilt - swingTilt) * 160f - tiltVel * 15f) * dt;
+                swingTilt += tiltVel * dt;
             }
-            swingTilt = Mathf.Lerp(swingTilt, targetTilt, 1 - Mathf.Exp(-(grappling ? 14f : 8f) * Time.deltaTime));
+            else
+            {
+                tiltVel = 0f;
+                swingTilt = Mathf.Lerp(swingTilt, 0f, 1 - Mathf.Exp(-9f * dt));
+            }
             Vector3 axis = transform.InverseTransformDirection(depth);
             Quaternion lean = Quaternion.AngleAxis(swingTilt, axis);
-            Quaternion rot = Quaternion.Slerp(pivot.localRotation, lean * Quaternion.Euler(0, yaw, 0), 1 - Mathf.Exp(-T.turnSpeed * Time.deltaTime));
-            pivot.localRotation = rot;
-            Vector3 handLocal = Vector3.up * height * 0.7f;
-            pivot.localPosition = handLocal - lean * handLocal;          // rotation centrée sur la main
+            pivotBase = pivotBaseSet ? pivotBase : pivot.localRotation; pivotBaseSet = true;
+            pivotBase = Quaternion.Slerp(pivotBase, lean * Quaternion.Euler(0, yaw, 0), 1 - Mathf.Exp(-T.turnSpeed * dt));
+            // vrille au lâcher : un tour complet dans le sens du déplacement, centré sur le ventre, qui ralentit en fin de tour
+            float flip = 0f;
+            if (flipT > 0f)
+            {
+                flipT -= dt;
+                if (grounded || grappling) flipT = 0f;
+                float u = 1f - Mathf.Clamp01(flipT / flipDur);
+                float e = 1f - Mathf.Pow(1f - u, 3f);
+                float s = Mathf.Sign(Vector3.Dot(Vector3.Cross(depth, Vector3.up), right));   // signe pour « la tête part vers l'avant »
+                flip = s * flipDir * 360f * (flipT > 0f ? e : 1f);
+            }
+            Quaternion flipQ = Quaternion.AngleAxis(flip, axis);
+            pivot.localRotation = flipQ * pivotBase;
+            Vector3 handLocal = Vector3.up * height * 0.7f, bellyLocal = Vector3.up * height * 0.45f;
+            pivot.localPosition = (handLocal - lean * handLocal) + (bellyLocal - flipQ * bellyLocal);   // balancement autour de la main, vrille autour du ventre
         }
         if (animator) { DriveAnimator(); return; }
         if (!anim) return;
@@ -514,6 +654,7 @@ public class Proto25DPlayer : MonoBehaviour
         wasGroundedAnim = grounded;
     }
     bool wasGroundedAnim = true;
+    Quaternion pivotBase; bool pivotBaseSet;
 
     /// Animator : l'état est choisi par les transitions du contrôleur ; ici on ne fait que nourrir les paramètres
     /// (lissés pour que les Blend Trees glissent d'une animation à l'autre sans coupure).
@@ -539,7 +680,7 @@ public class Proto25DPlayer : MonoBehaviour
         var e = Event.current;
         if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F1) { debugHud = !debugHud; e.Use(); }
         GUI.color = new Color(1, 1, 1, 0.85f);
-        GUI.Label(new Rect(16, 12, 1400, 24), "PROTO 2,5D   |   ← → / Q D : courir   ↑ / Espace / F : sauter (2× = double saut)   ↓ / S : glisser   G / Maj : grappin (maintenir ; ↑ grimper, ↓ descendre, lâcher = projection)   H : boost   R : reprise   F1 : debug");
+        GUI.Label(new Rect(16, 12, 1400, 24), "PROTO 2,5D   |   ← → / Q D : courir   ↑ / Espace / F : sauter (2× = double saut)   ↓ / S : glisser (saut pendant la glissade = saut long ; en l'air = chute rapide)   saut contre un mur = saut mural   G / Maj : grappin (maintenir = lancer sur le point visé ; ↑ grimper, ↓ descendre ; saut = lâcher + saut ; lâcher = projection)   H : boost   R : reprise   F1 : debug");
         if (debugHud)
         {
             var v = rb ? rb.linearVelocity : Vector3.zero;

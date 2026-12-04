@@ -67,6 +67,26 @@ public class ToyTuning : ScriptableObject
     [Tooltip("Amplitude de l'ondulation de la corde à l'accroche (m)")] public float ropeWobbleAmp = 0.018f;
     public float ropeWobbleDecay = 2.5f;
     public float ropeWobbleFreq = 24f;
+    [Header("4b. Grappin v2 (04/12/2026)")]
+    [Tooltip("Vitesse du crochet lancé vers le point (m/s) : l'accroche n'est plus instantanée")] public float hookSpeed = 7f;
+    [Tooltip("Hauteur mini du point au-dessus de la main (m)")] public float grappleMinRise = 0.05f;
+    [Tooltip("Tolérance pour un point légèrement derrière (m)")] public float grappleBehind = 0.06f;
+    [Tooltip("Pas d'accroche à travers un meuble ou un mur (désactivé : les niveaux font viser à travers le dessus des meubles)")] public bool grappleLineOfSight = false;
+    [Tooltip("Délai avant de pouvoir raccrocher le même point (s ; remis à zéro au sol)")] public float regrabCooldown = 0.5f;
+    [Tooltip("Saut pendant le balancement : lâcher + saut (× vitesse d'un saut normal)")] public float jumpReleaseMul = 0.75f;
+    [Tooltip("Vitesse au lâcher au-delà de laquelle Cosmo fait une vrille (m/s)")] public float releaseFlipSpeed = 1.05f;
+    [Tooltip("Contrôle en l'air quand la corde a du mou (× airAccel)")] public float slackAirControl = 0.5f;
+    [Header("2b. Air v2 (04/12/2026)")]
+    [Tooltip("Gravité × … quand on maintient ↓ en l'air (chute rapide)")] public float fastFallMul = 1.6f;
+    [Header("2c. Mouvements avancés (04/12/2026)")]
+    [Tooltip("En l'air contre un mur, en poussant vers lui : on glisse lentement")] public bool wallSlide = true;
+    [Tooltip("Vitesse de chute maxi agrippé au mur (m/s)")] public float wallSlideMaxFall = 0.35f;
+    [Tooltip("Saut près d'un mur en l'air = saut mural (rend le double saut)")] public bool wallJump = true;
+    [Tooltip("Vitesse horizontale du saut mural, à l'opposé du mur (m/s)")] public float wallJumpPush = 0.75f;
+    [Tooltip("Hauteur du saut mural / hauteur du saut")] public float wallJumpHeightMul = 0.9f;
+    [Tooltip("Durée sans contrôle après un saut mural (s)")] public float wallJumpLock = 0.16f;
+    [Tooltip("Rebord rattrapé s'il est à moins de … m au-dessus des pieds (0 = désactivé)")] public float mantleHeight = 0.06f;
+    [Tooltip("Saut pendant une glissade = saut long : vitesse de glissade × … (élan gardé jusqu'à l'atterrissage)")] public float slideJumpBoost = 1.1f;
 
     [Header("5. Collisions et interactions")]
     public float groundCheckDistance = 0.04f;
