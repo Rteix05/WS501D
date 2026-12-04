@@ -237,6 +237,47 @@ SALON = dict(
     },
 )
 
+# ============================================================================ 6. JARDIN (a la suite du salon)
+# Pas encore dans PIECES : le proto Unity ne connait que les pieces precedentes. Construit par build_jardin.py.
+JARDIN = dict(
+    titre="6. Jardin au couchant (boucle : poubelles, benne, corniche, gouttiere, fenetre)", x0=59.6, x1=75.5,
+    plafond=[(59.6, 4.6), (75.5, 4.6)], note_plafond="exterieur",
+    portes=[(59.6, "porte-fenetre du salon"), (67.95, "fenetre allumee (arrivee)")],
+    plateformes=[
+        P("sol", 59.6, 75.5, 0.0, "sol"),
+        P("pot retourne", 60.73, 60.97, 0.18), P("grand pot", 61.08, 61.42, 0.36),
+        P("arrosoir", 61.78, 62.02, 0.30), P("velo : roue avant (tremplin)", 64.05, 64.40, 0.24, "lanceur"),
+        P("cagette", 67.65, 68.05, 0.36), P("composteur", 68.15, 68.60, 0.70),
+        P("poubelle verte", 68.72, 69.28, 1.02), P("poubelle noire", 69.32, 69.88, 1.06),
+        P("carton des DONS", 70.00, 70.80, 0.80), P("benne bleue", 71.26, 72.54, 1.22),
+        P("tablette du nichoir", 70.55, 71.15, 1.55), P("tablette haute", 69.55, 70.15, 1.85),
+        P("corniche", 66.78, 69.10, 2.10), P("rebord de la fenetre", 66.90, 68.77, 2.75),
+    ],
+    blocs=[
+        B("", 60.73, 60.97, 0, 0.18), B("", 61.08, 61.42, 0, 0.36), B("", 61.78, 62.02, 0, 0.30),
+        B("", 67.65, 68.05, 0, 0.36), B("", 68.15, 68.60, 0, 0.70), B("", 68.75, 69.25, 0, 1.02),
+        B("", 69.35, 69.85, 0, 1.06), B("", 70.00, 70.80, 0, 0.80), B("", 71.30, 72.50, 0, 1.22),
+        B("tablette du nichoir", 70.55, 71.15, 1.515, 1.55, "plafond"),
+        B("tablette haute", 69.55, 70.15, 1.815, 1.85, "plafond"),
+        B("corniche", 66.78, 69.10, 2.06, 2.10, "plafond"),
+        B("rebord de la fenetre", 66.90, 68.77, 2.70, 2.75, "plafond"),
+    ],
+    grappins=[("G1 crochet de la gouttiere", 66.72, 2.45)],
+    leviers=[],
+    cles=[("K1 sous la gouttiere", 66.4, 0.05), ("K2 au bout de l'allee", 74.9, 0.05)],
+    dangers=[("jet de l'arroseur", 65.10, 65.40, 0.15)],
+    chemins={
+        "1. Principal (boucle)": ((255, 205, 40), [
+            (59.7, 0.0, "m"), (60.65, 0.0, "m"), (60.85, 0.18, "s"), (61.2, 0.36, "s"), (61.55, 0.0, "c"),
+            (61.68, 0.0, "m"), (61.9, 0.30, "s"), (62.3, 0.0, "c"), (63.95, 0.0, "m"), (64.2, 0.24, "s"),
+            (64.75, 0.0, "l"), (65.0, 0.0, "m"), (65.5, 0.0, "s"), (67.55, 0.0, "m"), (67.8, 0.36, "s"),
+            (68.3, 0.70, "s"), (68.55, 0.70, "m"), (68.9, 1.02, "s"), (69.2, 1.02, "m"), (69.5, 1.06, "s"), (70.2, 0.80, "c"), (70.78, 0.80, "m"),
+            (71.3, 1.22, "s"), (71.4, 1.22, "m"), (71.05, 1.55, "s"), (70.58, 1.55, "m"), (70.1, 1.85, "s"),
+            (69.58, 1.85, "m"), (69.08, 2.10, "s"), (66.9, 2.10, "m"),
+            (66.72, 2.45, "g"), (67.0, 2.75, "l"), (67.9, 2.75, "m")]),
+    },
+)
+
 PIECES = [COULOIR, CUISINE, SALON]
 
 # ============================================================================ verification
