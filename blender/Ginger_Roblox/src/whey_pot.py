@@ -7,6 +7,12 @@ from ginger_geo import hexc, C, FPS, smooth01, interp
 
 S = 1.3                                 # echelle du pot : plus grand que Ginger (il doit tenir dedans)
 POT_OFFSET = Vector((0, -4.1, 0))       # position du pot par rapport a la racine de Ginger (derriere lui)
+POT_REL = Matrix.Translation(POT_OFFSET)   # repere du pot dans le repere de Ginger (unites de Ginger) ; tourne si la map l'impose
+# chute du pot (map) : None = le pot reste pose (Roblox). Sinon dict :
+#   t0 = debut de la bascule, edge = bord du meuble (y, repere du pot, unites du rig), ground = sol (z),
+#   land_y = ou il touche le sol, roll = distance roulee (vers +Y du pot), yaw = rotation pendant la chute (deg)
+FALL = None
+FLAKE_GROUND = 0.0                      # hauteur du sol ou retombent les flocons, dans le repere du pot
 POT_LEN = 5.2                           # meme duree que l'animation Spawn de Ginger
 T_POP = 1.6                             # le couvercle saute, Ginger jaillit
 LID_LAND = Vector((2.75, 0.55, 0.0))    # ou retombe le couvercle (unites de dessin, hors de la paroi)
@@ -197,7 +203,10 @@ def pot_pose(t):
         damp = math.exp(-4.0 * u)
         ax = -7.0 * damp * math.cos(2 * math.pi * 3.0 * u); ay = 3.0 * damp * math.sin(2 * math.pi * 3.0 * u)
         bz = -0.07 * damp * max(0.0, math.cos(2 * math.pi * 2.5 * u))
+    bz += R_OUT * math.sin(math.radians(math.hypot(ax, ay)))      # penche sur un bord sans s'enfoncer dans le sol
     Mb = Matrix.Translation((0, 0, bz * S)) @ Euler((math.radians(ax), math.radians(ay), 0), 'XYZ').to_matrix().to_4x4()
+    if FALL and t >= FALL['t0']:
+        Mb = fall_matrix(t)
     # couvercle : cliquette, puis saute tout droit, bascule seulement une fois au-dessus du bord,
     # part sur le cote (+X, loin du chemin de Ginger) et retombe a l'envers hors de la paroi
     if t < T:
@@ -206,7 +215,7 @@ def pot_pose(t):
         return Mb, lp * S, lr, True
     D = 0.85
     s = min(1.0, (t - T) / D)
-    land = LID_LAND + Vector((0, 0, LID_H))                      # a l'envers : le pivot est en haut
+    land = LID_LAND + Vector((0, 0, LID_H))                      # a l'envers : le pivot est en haut (LID_LAND.z = sol)
     side = smooth01((s - 0.04) / 0.55)                           # file vite sur le cote (Ginger sort juste apres)
     up = 1 - (1 - min(1.0, s / 0.40)) ** 2                       # montee rapide
     fall = smooth01((s - 0.40) / 0.60) ** 1.6                    # puis chute
@@ -220,6 +229,40 @@ def pot_pose(t):
         lp = land + Vector((0, 0, 0.14 * abs(math.sin(2 * math.pi * 2.2 * u)) * math.exp(-5 * u) + LID_R * math.sin(math.radians(abs(wob)))))
         ry = math.radians(540 + wob); rz = math.radians(40)
     return Mb, lp * S, Euler((0, ry, rz), 'XYZ'), False
+
+
+G_POT = 9.8 / 0.12                     # gravite en unites du rig (pot a l'echelle 0,12 dans la map)
+
+def fall_matrix(t):
+    """Le pot bascule par-dessus le bord du meuble, tombe en tournant, touche le sol couche et roule vers +Y."""
+    F = FALL; R = R_OUT * S; C0 = Vector((0, 0, 1.40 * S))       # centre de masse (repere du pot debout)
+    E = Vector((0, F['edge'], 0))
+    T_TIP = 0.32; TH0 = math.radians(66)
+    tau = t - F['t0']
+    def tip(a):
+        return Matrix.Translation(E) @ Matrix.Rotation(-a, 4, 'X') @ Matrix.Translation(-E)
+    if tau < T_TIP:                                               # bascule autour du bord (accelere)
+        return tip(TH0 * (tau / T_TIP) ** 2)
+    M0 = tip(TH0); c0 = M0 @ C0
+    # chute libre du centre jusqu'au contact (couche : centre a R du sol)
+    land = Vector((0, F['land_y'], F['ground'] + R))
+    vz0 = 2.2; dz = land.z - c0.z
+    tf = (vz0 + math.sqrt(vz0 * vz0 - 2 * G_POT * dz)) / G_POT
+    yaw = math.radians(F.get('yaw', 90))
+    if tau < T_TIP + tf:
+        u = (tau - T_TIP) / tf
+        c = Vector((0, c0.y + (land.y - c0.y) * (1 - (1 - u) ** 3.0), c0.z + vz0 * (tau - T_TIP) - 0.5 * G_POT * (tau - T_TIP) ** 2))
+        a = TH0 + (math.pi / 2 - TH0) * smooth01(u)
+        R3 = Matrix.Rotation(yaw * smooth01(u), 4, 'Z') @ Matrix.Rotation(-a, 4, 'X')
+        return Matrix.Translation(c) @ R3 @ Matrix.Translation(-C0)
+    # au sol : petit rebond puis roule vers +Y en ralentissant (sans glisser : angle = distance / rayon)
+    tr = tau - T_TIP - tf
+    DUR = F.get('roll_t', 1.6)
+    k = min(1.0, tr / DUR); d = F['roll'] * (1 - (1 - k) ** 2)
+    hop = 0.35 * abs(math.sin(math.pi * min(1.0, tr / 0.22))) * math.exp(-6 * tr) if tr < 0.22 else 0.0
+    c = land + Vector((0, d, hop))
+    R3 = Matrix.Rotation(-d / R, 4, 'X') @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(-math.pi / 2, 4, 'X')
+    return Matrix.Translation(c) @ R3 @ Matrix.Translation(-C0)
 
 
 def bake_pot(rig):
@@ -260,12 +303,18 @@ def add_flakes(prig, grig, mat, coll):
     """Flocons de poudre : caches dans le corps de Ginger, ils partent quand il se secoue, volent en tournant,
     retombent a plat au sol et y restent. Os Flake_xx (enfants de PotRoot), cles ajoutees a l'action PotSpawn.
     Pas d'echelle animee (Roblox ne la lit pas) : avant de partir, chaque flocon suit l'interieur du corps."""
+    flakes, inside, n = flake_paths(prig, grig, bpy.data.actions['Spawn'])
+    make_flake_rig(prig, flakes, mat, coll)
+    key_flakes(prig, flakes, inside, n)
+    return bpy.data.objects['PowderFlakes']
+
+def flake_paths(prig, grig, gact):
     import random
     rnd = random.Random(7)
     sc = bpy.context.scene
     n = int(round(POT_LEN * FPS))
     assert abs(PUFFS[0] - 2.90) < 1e-6
-    gact = bpy.data.actions['Spawn']; old = grig.animation_data.action; grig.animation_data.action = gact
+    old = grig.animation_data.action; grig.animation_data.action = gact
     Pinv = prig.matrix_world.inverted()
     inside = []                                          # position dans le corps de Ginger, par image (repere du pot)
     for f in range(n + 1):
@@ -288,13 +337,18 @@ def add_flakes(prig, grig, mat, coll):
             fi = min(n, int(round(tr * FPS)))
             a, b = inside[fi]
             p0 = a.lerp(b, u) + Vector((side * 0.18, 0, 0.05))
-            h = 0.30 * r                                    # demi-epaisseur du flocon pose
+            h = 0.30 * r + FLAKE_GROUND                     # demi-epaisseur du flocon pose (sur le sol)
             # temps de vol : z(t) = p0.z + v.z t - g t2/2 = h
             A, B_, Cc = -GRAV / 2, v.z, p0.z - h
             tl = (-B_ - math.sqrt(B_ * B_ - 4 * A * Cc)) / (2 * A)
             landp = p0 + Vector((v.x * tl, v.y * tl, 0)); landp.z = h
             flakes.append(dict(name='Flake_%02d' % k, tr=tr, u=u, p0=p0, v=v, tl=tl, land=landp, ax=ax, spin=spin, r=r))
             k += 1
+    return flakes, inside, n
+
+def make_flake_rig(prig, flakes, mat, coll):
+    import random
+    rnd = random.Random(11)
     # --- os (repos = position au sol)
     bpy.context.view_layer.objects.active = prig
     bpy.ops.object.mode_set(mode='EDIT')
@@ -325,8 +379,8 @@ def add_flakes(prig, grig, mat, coll):
     at = me.color_attributes['Col']; me.color_attributes.active_color = at; me.attributes.active_color = at
     me.color_attributes.render_color_index = me.color_attributes.active_color_index
     me.materials.append(mat)
-    # --- cles
-    act = prig.animation_data.action
+
+def key_flakes(prig, flakes, inside, n):
     for fl in flakes:
         pb = prig.pose.bones[fl['name']]; pb.rotation_mode = 'QUATERNION'
         restR = pb.bone.matrix_local.to_3x3().to_4x4()
@@ -348,4 +402,3 @@ def add_flakes(prig, grig, mat, coll):
             prev = q
             pb.keyframe_insert('rotation_quaternion', frame=f, group=pb.name)
             pb.keyframe_insert('location', frame=f, group=pb.name)
-    return ob

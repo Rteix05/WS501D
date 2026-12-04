@@ -133,3 +133,17 @@ Ni aura permanente, ni sang, ni blessure.
   1. Importer `WheyPot.glb` (comme Ginger) et le mettre dans `ReplicatedStorage`.
   2. Publier l'animation `PotSpawn` et mettre son id dans `Config.Spawn.PotAnimationId`. Publier `Spawn` comme les autres.
   3. À l'apparition : `GingerSpawn.Play(model, ReplicatedStorage.WheyPot, anim, vfx)`.
+
+## Version cuisine de la map OUT! (04/12)
+- Script `src/build_cuisine.py` : il ouvre la map (`WSA501D/blender/derniereversionrafael.blend`), y ajoute Ginger et le pot de `ginger.blend`, cherche la trajectoire de sortie puis calcule les animations `Spawn_Cuisine` et `PotSpawn_Cuisine`. Le résultat est écrit dans `cuisine/ginger_cuisine.blend` (collections `GINGER_CUISINE` et `WHEY_POT_CUISINE`, à ajouter dans la map avec Append).
+- **Placement** (échelle 0,12 pour les deux, Ginger ≈ 23 cm) :
+  - le pot est sur le plan de travail (X 40,62 ; Y 2,06), avancé pour ne pas être sous l'étagère basse ;
+  - Ginger atterrit sur l'avant du plan de travail (X 39,60 ; Y 1,99), tourné vers -X.
+- **Déroulé** :
+  - le pot tremble, le couvercle saute et part droit devant, puis tombe par terre devant le meuble ;
+  - Ginger jaillit, atterrit et se secoue ; la poudre retombe sur le plan de travail ;
+  - le pot bascule par-dessus le bord avant, tombe couché et roule vers l'avant de la pièce, hors du parcours (`whey_pot.FALL`).
+- **Vérifications par calcul, à chaque image, contre les 72 objets de la cuisine autour du saut** : Ginger ne traverse ni le pot, ni l'étagère basse, ni le plan de travail, ni la boîte à pain, ni les bocaux ; le pot et le couvercle ne traversent rien. Réglages de sortie trouvés : `src/cuisine_exit.json`.
+- Les clés sont calculées à 60 i/s. Dans la map (24 i/s), elles sont recalées au chargement.
+- La map est enregistrée en Blender 5.2 : ne pas l'enregistrer depuis Blender 5.1.
+- Correction générale : le test « pattes sous le sol » mesure maintenant dans le repère de Ginger (avant, il prenait le zéro de la map).

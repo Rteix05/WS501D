@@ -400,12 +400,18 @@ def a_groom(t):
 import whey_pot as WP
 SPAWN_LEN = WP.POT_LEN
 _COG0 = Vector(BONES['COG'][0])
-HIDE = dict(px=80, pel=-20, nk=20, d=0.35, tail=-40, dy=WP.POT_OFFSET.y + 0.37, dz=-0.05)   # replie dans le pot
+HIDE = dict(px=80, pel=-20, nk=20, d=0.35, tail=-40, dx=0.0, dy=WP.POT_OFFSET.y + 0.37, dz=-0.05)   # replie dans le pot
+
+def configure_pot(rel, flake_ground=0.0):
+    """place le pot par rapport a Ginger (matrice dans le repere de Ginger, en unites de Ginger) :
+    par defaut 4,1 derriere lui au meme niveau ; dans une map, le pot peut etre plus haut, de cote, tourne."""
+    WP.POT_REL = rel.copy(); WP.POT_OFFSET = rel.to_translation(); WP.FLAKE_GROUND = flake_ground
+    HIDE.update(dx=WP.POT_OFFSET.x, dy=WP.POT_OFFSET.y + 0.37, dz=WP.POT_OFFSET.z - 0.05)
 
 def follow_pot(P, t):
     """pendant que Ginger est cache, il suit les secousses du pot (meme rotation autour du fond du pot)."""
     Mb = WP.pot_pose(t)[0]
-    W = Matrix.Translation(WP.POT_OFFSET) @ Mb @ Matrix.Translation(-WP.POT_OFFSET)
+    W = WP.POT_REL @ Mb @ WP.POT_REL.inverted()
     q = Euler([math.radians(v) for v in P.get('COG', [0, 0, 0])], 'XYZ').to_quaternion()
     q = W.to_quaternion() @ q
     P['COG'] = [math.degrees(a) for a in q.to_euler('XYZ')]
@@ -416,7 +422,7 @@ def follow_pot(P, t):
 POP = WP.T_POP
 OUT = POP + 0.10                      # Ginger jaillit juste apres le couvercle
 # reglages de la sortie du pot (cherches pour que rien ne traverse la paroi, cf. README)
-EXIT = dict(rt=0.29, yr=-0.3, top=3.83, zp=2.6, px=80, tr=-30.0, yp=2.5, arc=0.54)
+EXIT = dict(rt=0.29, yr=-0.3, top=3.83, zp=2.6, px=80, tr=-30.0, yp=2.5, arc=0.54, xs=0.0)
 
 def sp_land(): return OUT + EXIT['rt'] + 0.56
 SP_LAND = sp_land()                   # touche le sol
@@ -448,7 +454,8 @@ def a_spawn(t):
     # --- deplacement du centre : dans le pot -> au-dessus du bord -> arc -> point d'arrivee (racine immobile)
     y = lerp(lerp(H['dy'], H['dy'] + X['yr'], rise), 0.0, fly)
     z = lerp(H['dz'], H['dz'] + X['top'], rise) * (1 - u ** X['zp']) + X['arc'] * 4 * u * (1 - u) * (1 if e > X['rt'] else 0)
-    P.cog = [0.0, y, z if e < X['rt'] + 0.50 else 0.0]
+    x = lerp(H['dx'], 0.0, smooth01((u - X['xs']) / max(0.05, 1 - X['xs'])) if e > X['rt'] else 0.0)   # rejoint son couloir
+    P.cog = [x if e < X['rt'] + 0.50 else 0.0, y, z if e < X['rt'] + 0.50 else 0.0]
     # --- reception amortie
     if land > 0:
         P.cog[2] -= 0.26 * land; crouch_all(P, 0.26 * land); P.r('Neck', x=10 * land)
@@ -530,10 +537,10 @@ def paw_penetration(rig):
     for tag in LEGS:
         name = 'Paw' + tag; bone = 'Paw_' + tag
         if name not in _PAW_PTS:
-            ob = bpy.data.objects[name]
+            ob = next(o for o in bpy.data.objects if o.parent is rig and o.name.split('.')[0] == name)
             vs = ob.data.vertices; _PAW_PTS[name] = [ob.location + vs[i].co for i in range(0, len(vs), 3)]
         pb = rig.pose.bones[bone]
-        M = rig.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted()
+        M = pb.matrix @ pb.bone.matrix_local.inverted()             # repere du rig : le sol est z = 0 sous Ginger
         worst = max(worst, -min((M @ v).z for v in _PAW_PTS[name]))
     return worst
 
