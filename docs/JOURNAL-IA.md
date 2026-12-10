@@ -769,3 +769,23 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Combos de style (`ToyStyle`) essayés puis retirés** à la demande de l'utilisateur : pas de texte au-dessus du joueur pour des mouvements normaux.
 - **Effets** : `ToyJuice` (poussière au mur, saut mural, saut long, rattrapage) et `ToyProcedural` (buste penché agrippé au mur).
 - **Tests en Play via la CLI** : saut mural unique ; saut long 0,61 m contre 0,34 m. Corrections : sauts muraux répétés dans la même fraction de seconde (verrou), saut long jamais déclenché car on lâche ↓ en sautant (tolérance de 0,12 s).
+
+### 04/12/2026 (suite) : caractère de Cosmo, action et panique (Claude Code + Unity CLI)
+- **Demande** : « mets encore plus d'animation et laisse le caractère faire des trucs qui font de l'action et paniquer des fois ».
+- **Nouveau** `ToyPersonality.cs` (poses par code par-dessus l'Animator) : panique près d'un danger, en longue chute, au bord du vide et après un coup (bras agités, moulinets, pédalage, tremblements, tête qui secoue, sueur) ; roulade à la réception, genoux groupés au double saut, regards inquiets au repos et en course. `ToyJuice` : gouttes de sueur.
+- **Vérifié en Play** avec une caméra de test en gros plan (planches d'images) et des mesures des os : bras au-dessus de la tête en panique ; roulade complète à la réception.
+- **Correction** : le clip « Falling » met Cosmo à plat ; il est redressé en chute (moitié en chute normale, presque debout en longue chute).
+- **Suite** (« rajoute animation quand il regarde en arrière ») : le simple tour de tête devient une séquence (buste et tête tournés vers la caméra, bras rejeté en arrière, double regard, il déglutit et transpire, se retourne d'un coup, sursaute, puis 0,9 s de panique). Vérifiée en Play sur des planches d'images, à l'arrêt et en course.
+
+### 04/12/2026 (suite) : grappin rouge, style et animation (Claude Code + Unity CLI)
+- **Demande** : « mets la couleur du grappin en rouge et mets-le mieux en animation et style ».
+- **`ToyGrappleFx.cs`** : corde rouge profond vers rouge vif, reflet qui court sur le câble, spirale en vol, griffes sur ressort qui claquent, corde qui s'épaissit à l'accroche, double onde de choc, coup de fouet au retour, viseur rouge qui se cale sur la cible. Crochet en métal rouge verni (URP Lit), avec collerette et anneau de corde. **`ToyJuice`** : étincelles d'accroche rouge orangé.
+- **Vérifié en Play** : passage de grappin du couloir rejoué par le pilote automatique, gros plans au lancer, à l'accroche, au balancement et au lâcher.
+- **Suite** (« fais une bonne animation quand il sprinte, mieux que celle de maintenant ») : couche de sprint dans `ToyPersonality`, calée sur la foulée du clip (buste penché, tête relevée, genoux hauts, talons qui remontent, bras qui pompent coudes à 90°, rebond) ; tassement au départ du boost ; poussière de sprint dans `ToyJuice`. Comparé en Play sur deux planches (course normale / sprint).
+
+### 04/12/2026 (suite) : vidéo et images de la mise à jour d'avancement (Claude Code + Unity CLI + Blender)
+- **Demande** : texte de mise à jour du site d'avancement, et une vidéo où l'on voit les nouvelles animations.
+- **Tournage** : script « réalisateur » lancé dans Unity, qui enchaîne sprint, saut long, grappin rouge (passage du couloir joué par le pilote automatique), longue chute et roulade, bord du vide, regard en arrière, panique après un coup, puis 7 s avec la caméra du jeu. Une caméra de tournage suit Cosmo et enregistre image par image, à 30 i/s fixes (`Time.captureFramerate`).
+- **Montage** : titres ajoutés avec Python (PIL), écrans d'intro et de fin, encodage en MP4 H.264 avec Blender 5.2 en arrière-plan (séquenceur, pas la session partagée).
+- **Sorties** : `docs/avancement/2026-12-04_animations_cosmo.mp4` (29 s, 1280×720) et 8 images dans `docs/avancement/images/`.
+- **Correction** : la première prise de la chute avait la caméra derrière un mur (silhouette seule) ; chute déplacée dans le couloir du bas.

@@ -18,6 +18,7 @@ public class ToyJuice : MonoBehaviour
     [Header("Poussière")]
     public Color dust = new Color(0.96f, 0.9f, 0.82f, 0.85f);
     public Color spark = new Color(1f, 0.85f, 0.3f, 1f);
+    [Tooltip("Étincelles quand le crochet (rouge) mord")] public Color hookSpark = new Color(1f, 0.35f, 0.18f, 1f);
     public float stepEvery = 0.09f;          // m parcourus entre deux bouffées de pas
     [Header("Caméra")]
     public bool shake = true;
@@ -148,7 +149,7 @@ public class ToyJuice : MonoBehaviour
     }
     void OnHook(Transform a)
     {
-        Puff(a.position, 10, 0.5f, 0.008f, spark, Vector3.zero, 0.22f, 1.5f);
+        Puff(a.position, 12, 0.55f, 0.008f, hookSpark, Vector3.zero, 0.24f, 1.5f);
         Shake(0.003f);
         if (proc) proc.Punch(0.08f);
         if (hitstop) ToyHitstop.Do(0.045f);
@@ -162,6 +163,22 @@ public class ToyJuice : MonoBehaviour
     void OnBoost() { trailT = Mathf.Max(trailT, player.boostTime); Puff(Feet, 8, 0.3f, 0.016f, dust, -player.right * player.Facing * 0.2f, 0.4f); ToyCameraManager.Kick(2f); }
     void OnHurt() { Shake(0.01f); if (hitstop) ToyHitstop.Do(0.08f); Puff(transform.position + Vector3.up * player.height * 0.5f, 12, 0.4f, 0.012f, spark, Vector3.zero, 0.3f, 1.5f); }
 
+    /// Gouttes de sueur (panique, ToyPersonality) : petites gouttes bleutées qui jaillissent de la tête puis retombent.
+    public void Sweat(Vector3 at, int n)
+    {
+        if (!ps) return;
+        var ep = new ParticleSystem.EmitParams();
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 d = (Vector3.up * Random.Range(0.6f, 1f) + player.right * Random.Range(-0.8f, 0.8f) + player.depth * Random.Range(-0.6f, -0.1f)).normalized;
+            ep.position = at + d * 0.01f;
+            ep.velocity = d * Random.Range(0.18f, 0.3f) + Vector3.down * 0.12f;
+            ep.startSize = Random.Range(0.007f, 0.011f);
+            ep.startLifetime = Random.Range(0.35f, 0.5f);
+            ep.startColor = new Color(0.65f, 0.88f, 1f, 0.95f);
+            ps.Emit(ep, 1);
+        }
+    }
     Vector3 WallPoint(float side) => transform.position + Vector3.up * player.height * 0.55f + player.right * side * player.radius;
     void OnWallJump(float away)
     {
@@ -188,7 +205,8 @@ public class ToyJuice : MonoBehaviour
         if (player.IsGrounded && !player.IsSliding && Mathf.Abs(vx) > 0.3f)
         {
             stepAcc += moved;
-            if (stepAcc > stepEvery) { stepAcc = 0f; Puff(Feet - player.right * Mathf.Sign(vx) * 0.02f, 1, 0.06f, 0.011f, dust, Vector3.up * 0.04f, 0.35f, 0.6f); }
+            bool sprint = Mathf.Abs(vx) > player.runSpeed * 1.12f;                 // sprint : foulées plus marquées, poussière projetée derrière
+            if (stepAcc > stepEvery * (sprint ? 1.3f : 1f)) { stepAcc = 0f; Puff(Feet - player.right * Mathf.Sign(vx) * 0.02f, sprint ? 3 : 1, sprint ? 0.12f : 0.06f, sprint ? 0.014f : 0.011f, dust, Vector3.up * 0.05f - player.right * vx * (sprint ? 0.2f : 0f), 0.35f, 0.6f); }
         }
         if (player.IsSliding && Mathf.Abs(vx) > 0.2f)
         {

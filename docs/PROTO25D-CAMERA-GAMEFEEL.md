@@ -128,7 +128,8 @@ Le contrôleur est `Assets/Proto25D/Personnage/Cosmo.controller`. Toutes les tra
 - **Glissade** : Slide, avec une entrée en 0,14 s et une sortie en 0,28 s.
 - **Grappin** : Grapple, vitesse de lecture × `SwingRate`. Quand on lâche, Falling (DoubleJump si on lâche en sautant).
   - **Grappin v2 (04/12/2026)** : par-dessus le clip, `ToyGrappleFx` tend le bras visible vers le crochet (IK) et fait traîner les jambes. Le corps suit la corde par un ressort, avec une vrille d'un tour au lâcher rapide.
-  - Le visuel est aussi dans `ToyGrappleFx` : réticule, crochet à griffes, corde « bonbon » animée, éclair d'accroche.
+  - Le visuel est aussi dans `ToyGrappleFx` : réticule, crochet à griffes, corde animée, éclair d'accroche.
+  - **Grappin rouge (04/12/2026)** : crochet en métal rouge verni (matière éclairée, pointes des griffes claires), corde rouge profond côté main vers rouge vif côté crochet, avec un reflet qui court le long du câble. En vol, la corde vrille en spirale et les griffes sont grandes ouvertes. À l'accroche, les griffes claquent sur un ressort, la corde s'épaissit d'un coup et une double onde de choc part (blanc rosé puis rouge), avec des étincelles rouge orangé. Au lâcher, la corde revient en coup de fouet. Le viseur rouge tourne et se cale en zoomant quand la cible change.
   - Pour le gameplay : crochet lancé (pas d'accroche instantanée), pas d'accroche à travers le décor, corde qui peut avoir du mou, saut = lâcher + saut, et G maintenu enchaîne les points. Les réglages sont dans la section « 4b » de `ToyTuning`.
 - **Élan** : SuddenBoost.
 - **Jus et game feel (04/12/2026)**, au même rythme posé (aucune vitesse changée) :
@@ -143,6 +144,15 @@ Le contrôleur est `Assets/Proto25D/Personnage/Cosmo.controller`. Toutes les tra
     - **saut mural** : saut près d'un mur en l'air, on repart à l'opposé (`wallJumpPush` 0,75 m/s, 0,16 s sans contrôle) et le double saut est rendu. Désactivé pour le pilote automatique (option de test `autoWallJump`) ;
     - **rattrapage de rebord** : un rebord à moins de 6 cm au-dessus des pieds est rattrapé par un petit coup de reins (`mantleHeight`) ;
     - **saut long** : sauter pendant une glissade (ou dans les 0,12 s après) part à la vitesse de glissade × 1,1 et garde l'élan jusqu'à l'atterrissage. Mesuré : 0,61 m au lieu de 0,34 m pour un saut normal.
+  - **Caractère de Cosmo** (`ToyPersonality`, ajouté automatiquement ; poses par code par-dessus l'Animator, sans effet sur la physique). Un jouet qui fuit, donc qui panique souvent :
+    - **danger proche** (`ToyHazard` « Danger » à moins de 0,35 m) : à l'arrêt, bras agités au-dessus de la tête, tête qui secoue, corps qui tremble, gouttes de sueur ; en courant, moulinets des bras ;
+    - **longue chute** (plus de 0,3 s) : Cosmo est redressé (le clip « Falling » le mettait à plat), bras en moulinet, jambes qui pédalent dans le vide, regard vers le bas ;
+    - **au bord du vide**, immobile : il vacille et fait des moulinets pour se rattraper ;
+    - **après un coup** : tremble et transpire 1,6 s ;
+    - **au repos** : de temps en temps il regarde autour de lui, regarde derrière lui (voir plus bas), ou sursaute ;
+    - **regard en arrière** (au repos, ou toutes les 6 à 10 s de course) : buste (35°) et tête (65°) se tournent du côté de la caméra, bras rejeté en arrière, il fixe avec un double regard, déglutit et transpire, se retourne d'un coup, sursaute et repart en panique (moulinets en course, bras en l'air à l'arrêt) ;
+    - **action** : roulade avant à la réception d'une grosse chute en courant, genoux groupés au double saut ;
+    - **sprint (boost)** : par-dessus le clip MaxSpeedSprint, calé sur la foulée réelle (quel pied est devant) : buste penché de 14° en plus, tête relevée vers l'horizon, jambes amplifiées (genou haut devant, talon qui remonte derrière), bras qui pompent coudes pliés à 90° en opposition des jambes, petit rebond à chaque foulée. Au départ, il se tasse puis s'élance ; la poussière des pas est plus forte et projetée derrière.
   - Outil de test `ToyMomentCapture` : captures aux moments forts (accroche, lâcher, réception, double saut, glissade, boost) dans `Proto25D_Autopilot/moments/`.
 - **Emote** : Gangnam. Entrée en 0,35 s, sortie en 0,12 s.
 - **Réactions** : LosingBalance quand le fil rappelle le jouet, Cry quand il est K.O.

@@ -10,7 +10,8 @@ from mathutils import Vector
 
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.path.dirname(bpy.data.filepath)
 os.makedirs(OUT, exist_ok=True)
-SKIP_SUB = ("90_CAMERAS", "60_LD_ANNOTATIONS")       # caméras et annotations de level design : pas dans le jeu
+SKIP_SUB = ("90_CAMERAS", "60_LD_ANNOTATIONS",       # caméras et annotations de level design : pas dans le jeu
+            "BLENDER_ONLY")                          # effets procéduraux Blender (feu de cheminée…) : à refaire en particules Unity
 
 # nom Unity, collection, couloir de jeu (Y Blender), départ (x, y, z), étendue en X
 LEVELS = [

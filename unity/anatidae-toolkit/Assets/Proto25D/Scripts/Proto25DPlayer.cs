@@ -94,6 +94,7 @@ public class Proto25DPlayer : MonoBehaviour
         hp = maxHp; GroundY = transform.position.y;
         if (!GetComponent<ToyGrappleFx>()) gameObject.AddComponent<ToyGrappleFx>().player = this;   // visuel du grappin v2
         if (!GetComponent<ToyJuice>()) gameObject.AddComponent<ToyJuice>().player = this;           // poussière, étincelles, secousses
+        if (!GetComponent<ToyPersonality>()) gameObject.AddComponent<ToyPersonality>().player = this; // caractère : panique, roulade, regards
     }
 
     void SetCollider(float h)
