@@ -20,6 +20,7 @@ public static class Proto25DBuilder
     const string CharDir = Root + "/Personnage";
     const string ScenePath = Root + "/Proto25D_Couloir.unity";
     const string MatDir = Root + "/Map/Materiaux";
+    const string AnatidaeArcadeKey = "Anatidae_ArcadePath";   // même réglage que AnatidaeBuild (build OUT!)
 
     [System.Serializable] class LightInfo { public string name, type; public float[] pos, dir, color; public float energy, spot, size; }
     [System.Serializable] class EmisInfo { public string name; public float[] color; public float strength; }
@@ -139,6 +140,7 @@ public static class Proto25DBuilder
         Proto25DAnimatorBuilder.Build();
         Proto25DCameraRigBuilder.Build();
         Proto25DLighting.Apply();                          // 27/11/2026 : lumières moins agressives (menu 8)
+        Proto25DSceneSplit.Split();                        // 10/12/2026 : jeu / niveau / lumières en scènes additives
         Debug.Log("[Proto25D] Scène construite : " + ScenePath);
     }
 
@@ -427,9 +429,13 @@ public static class Proto25DBuilder
     [MenuItem("Anatidae/Proto 2,5D/4. Build WebGL (proto25d)")]
     public static void BuildWebGL()
     {
-        string arcade = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "anatidae-arcade"));
+        // dossier anatidae-arcade : à côté du projet, ou à côté du dépôt (projet dans WSA501D/unity/), ou celui choisi pour le build OUT!
+        string arcade = new[] { Path.Combine(Application.dataPath, "..", "..", "anatidae-arcade"), Path.Combine(Application.dataPath, "..", "..", "..", "..", "anatidae-arcade"),
+            EditorPrefs.GetString(AnatidaeArcadeKey, "") }.Where(d => !string.IsNullOrEmpty(d)).Select(Path.GetFullPath).FirstOrDefault(d => File.Exists(Path.Combine(d, "server.js")));
+        if (arcade == null) { Debug.LogError("[Proto25D] Dossier anatidae-arcade introuvable (menu Anatidae > Changer le dossier anatidae-arcade)."); return; }
         string target = Path.Combine(arcade, "public", "proto25d");
-        var opts = new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = target, target = BuildTarget.WebGL, options = BuildOptions.None };
+        string merged = Proto25DSceneSplit.MergeForBuild();  // les 3 scènes additives fusionnées en une copie temporaire
+        var opts = new BuildPlayerOptions { scenes = new[] { merged }, locationPathName = target, target = BuildTarget.WebGL, options = BuildOptions.None };
         var report = BuildPipeline.BuildPlayer(opts);
         if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) { Debug.LogError("[Proto25D] Build échoué : " + report.summary.result); return; }
         string html = Path.Combine(target, "index.html");

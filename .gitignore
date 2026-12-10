@@ -1,3 +1,7 @@
 # vidéos de test (trop lourdes pour le dépôt)
 *.mp4
 *.mov
+
+# sauvegardes automatiques de Blender
+*.blend1
+*.blend2

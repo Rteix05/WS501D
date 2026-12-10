@@ -1,6 +1,6 @@
 # Proto 2,5D : caméra « diorama », rythme et animations (26/11/2026)
 
-Projet Unity : `Desktop/anatidae-toolkit`, scène `Assets/Proto25D/Proto25D_Couloir.unity`. Il contient N1 (la chambre) et N2 (le couloir), avec Cosmo.
+Projet Unity : `unity/anatidae-toolkit` dans le dépôt (depuis le 10/12/2026), scène `Assets/Proto25D/Proto25D_Couloir.unity`, découpée en 3 scènes additives (Jeu, `_Niveau`, `_Lumieres` : voir `docs/TRAVAIL-EN-EQUIPE.md`). Il contient N1 (la chambre) et N2 (le couloir), avec Cosmo.
 
 - **Le projet est passé en URP** (17.0.4), avec Cinemachine 3.1.3 et Splines 2.7.2.
 - **Sauvegarde d'avant migration** : `Desktop/anatidae-toolkit_sauvegarde_avant_URP_2026-11-26.zip`.

@@ -159,7 +159,7 @@ public static class Proto25DCameraRigBuilder
             camGo.transform.SetPositionAndRotation(t - fwd * rails[0].meanDistance, Quaternion.LookRotation(fwd, Vector3.up));
         }
         EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
+        EditorSceneManager.SaveOpenScenes(); // scènes additives : enregistre aussi niveau/lumières
         ToyTuningOps.AssignCurrentToScene();       // les réglages viennent de Tuning_CURRENT
         Debug.Log($"[Proto25D] Caméra diorama montée : {rails.Count} rails, yaw {Yaw}°, pitch {Pitch}°, FOV {Fov}°.");
     }
