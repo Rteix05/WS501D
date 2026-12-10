@@ -3,7 +3,7 @@
 Projet de groupe d'étudiants MMI : un **jeu d'arcade sous Unity** (web + borne MMI), avec un **site du jeu** (réglages à distance, scores, stats), un **site d'avancement façon Kickstarter** et une **vidéo attract mode de 20 s**. Réponds en **français**.
 
 ## ⚠️ Mise en place obligatoire (depuis le 10/12/2026)
-Avant tout travail sur Unity ou Blender, vérifie que la personne a fait la mise en place du travail en équipe : `git config --get merge.unityyamlmerge.driver` ne doit pas être vide, et `git lfs env` doit fonctionner. Sinon, guide-la pas à pas avec le **§ 0 de `docs/TRAVAIL-EN-EQUIPE.md`** (sauver son travail, `git pull`, script `outils/config-git-unity.ps1`, ouvrir `unity/anatidae-toolkit` dans Unity Hub, puis la partie propre à Rafael, Adam ou Rahman). Chacun a sa scène du proto : **Jeu = Adam, Niveau = Rahman, Lumières = Rafael**. Ne modifie pas la scène d'un autre sans que la personne l'ait demandé.
+Avant tout travail sur Unity ou Blender, vérifie que la personne a fait la mise en place du travail en équipe : `git config --get merge.unityyamlmerge.driver` ne doit pas être vide, et `git lfs env` doit fonctionner. Sinon, guide-la pas à pas avec le **§ 0 de `docs/TRAVAIL-EN-EQUIPE.md`** (sauver son travail, `git pull`, script `outils/config-git-unity.ps1`, ouvrir `unity/anatidae-toolkit` dans Unity Hub, puis la partie propre à Rafael, Adam ou Rahman). Chacun a sa scène du proto : **Jeu = Rafael, Niveau = Rahman, Lumières = Adam (Adam fusionne aussi les PR dans `main`)**. Ne modifie pas la scène d'un autre sans que la personne l'ait demandé.
 
 ## À lire pour avoir le contexte
 | Fichier | Contenu |
@@ -21,7 +21,7 @@ Avant tout travail sur Unity ou Blender, vérifie que la personne a fait la mise
 | `docs/JOURNAL-IA.md` | Journal de l'usage de l'IA : prompts principaux, outils, corrections |
 | `docs/PROTO25D-CAMERA-GAMEFEEL.md` | **Proto 2,5D Unity (26/11/2026)** : projet passé en **URP**, caméra « diorama » Cinemachine 3 + Splines, rythme ralenti (v6), Animator de Cosmo (clips intégrés), modes Solo/Coop/OUT! |
 | `docs/trailer/` | **Bande-annonce d'avancement** (30 s, 22/11/2026) : Duck, Cosmo et Agent Banane fuient l'aspirateur-robot (boss) de la chambre au couloir. Scripts pour la refaire dans `blender/trailer/` (voir son `README.md`) |
-| `docs/TRAVAIL-EN-EQUIPE.md` | **Travail à plusieurs sur Unity (10/12/2026)** : projet unique dans le dépôt, Git LFS + UnityYAMLMerge (`outils/config-git-unity.ps1`), scène du proto découpée en Jeu (Adam) / Niveau (Rahman) / Lumières (Rafael), scènes additives, règles d'équipe |
+| `docs/TRAVAIL-EN-EQUIPE.md` | **Travail à plusieurs sur Unity (10/12/2026)** : projet unique dans le dépôt, Git LFS + UnityYAMLMerge (`outils/config-git-unity.ps1`), scène du proto découpée en Jeu (Rafael) / Niveau (Rahman) / Lumières (Adam), scènes additives, règles d'équipe |
 | `docs/UI.md` | *(exploration en pause)* maquettes d'interface B4 |
 
 ## État actuel

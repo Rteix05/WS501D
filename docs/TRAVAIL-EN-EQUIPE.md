@@ -20,13 +20,13 @@ Mis en place le 10/12/2026. À lire par tout le groupe (et leurs Claude).
 7. **Si l'on avait des modifications sur l'ancienne scène unique** `Proto25D_Couloir` (avant le 10/12), on ne les fusionne pas. On les refait dans la bonne scène (voir tableau du § 3).
 
 **Ensuite, selon la personne :**
-- **Adam (scène Jeu)** : ta branche `proto25d-gamefeel` est fusionnée dans `main`. Ne continue pas dessus : repars de `main` avec une nouvelle branche (`git switch -c feat/...`). Tes scripts (`Scripts/`, `Scripts/Camera/`) et la scène `Proto25D_Couloir` sont à toi. Les points de grappin sont maintenant dans la scène Niveau (`Points_Grappin`). Si tu en ajoutes un, demande à Rahman ou préviens-le.
+- **Rafael (scène Jeu)** : `Proto25D_Couloir` (Cosmo, caméra, systèmes) et ses scripts (`Scripts/`, `Scripts/Camera/`) sont à toi. Travaille sur une branche par fonctionnalité, partie de `main` (`git switch -c feat/...`). Les points de grappin sont dans la scène Niveau (`Points_Grappin`) : si tu en ajoutes un, demande à Rahman ou préviens-le. `blender/Ma_session.blend` a des modifications locales à commiter ou à annuler.
 - **Rahman (scène Niveau)** : `Proto25D_Couloir_Niveau` est à toi : décor `Map_*`, collisions, boosts, mécanismes, `Points_Grappin`. Les `.blend` et `.fbx` passent maintenant par LFS. Commite-les seulement aux étapes importantes (le quota LFS de GitHub est limité), pas à chaque retouche.
-- **Rafael (scène Lumières + fusion dans `main`)** : `Proto25D_Couloir_Lumieres` est à toi, ainsi que l'ambiance globale (couleur ambiante et Volume de la scène Jeu, à faire en accord avec Adam). Tu relis et fusionnes les PR dans `main`. `blender/Ma_session.blend` a des modifications locales à commiter ou à annuler.
+- **Adam (scène Lumières + fusion dans `main`)** : ta branche `proto25d-gamefeel` est fusionnée dans `main`. Ne continue pas dessus : repars de `main` avec une nouvelle branche (`git switch -c feat/...`). `Proto25D_Couloir_Lumieres` est à toi, ainsi que l'ambiance globale (couleur ambiante et Volume de la scène Jeu, à faire en accord avec Rafael). Tu relis et fusionnes les PR dans `main` (tu as les droits d'écriture sur le dépôt GitHub).
 
 **À régler à deux :**
-- **Adam + Rahman : le saut long du salon.** Le pilote automatique (menu *Anatidae > Proto 2,5D > 5*) tourne en boucle à l'étape 87 (« SALON 87/108 saut long », vers x = 53 m). Le problème existait déjà avant le découpage des scènes. Il faut voir ensemble si c'est le décor (Niveau, Rahman) ou la portée du saut (Jeu, Adam) qui coince.
-- **Rafael + Adam : l'ambiance globale.** Elle est rangée dans la scène Jeu, mais c'est Rafael qui la règle. Rafael prévient Adam avant d'y toucher.
+- **Rafael + Rahman : le saut long du salon.** Le pilote automatique (menu *Anatidae > Proto 2,5D > 5*) tourne en boucle à l'étape 87 (« SALON 87/108 saut long », vers x = 53 m). Le problème existait déjà avant le découpage des scènes. Il faut voir ensemble si c'est le décor (Niveau, Rahman) ou la portée du saut (Jeu, Rafael) qui coince.
+- **Adam + Rafael : l'ambiance globale.** Elle est rangée dans la scène Jeu, mais c'est Adam qui la règle. Adam prévient Rafael avant d'y toucher.
 
 ## 1. Une seule copie du projet : celle du dépôt
 
@@ -51,11 +51,11 @@ sh outils/config-git-unity.sh                                            (Mac)
 
 | Scène | Contenu | Responsable |
 |---|---|---|
-| `Proto25D_Couloir.unity` | **Jeu** : Cosmo, caméra Cinemachine, systèmes (`OUT_Systemes`), chargeur | **Adam** (gameplay, game feel, caméra) |
+| `Proto25D_Couloir.unity` | **Jeu** : Cosmo, caméra Cinemachine, systèmes (`OUT_Systemes`), chargeur | **Rafael** (gameplay, game feel, caméra) |
 | `Proto25D_Couloir_Niveau.unity` | **Niveau** : décor des pièces (`Map_*`), collisions, boosts, mécanismes (`Gameplay_Maison_RDC`), passage de porte, points de grappin | **Rahman** (maison Blender, level design) |
-| `Proto25D_Couloir_Lumieres.unity` | **Lumières** des pièces + ambiance globale (couleur ambiante, Volume de la scène Jeu) | **Rafael** (éclairage, ambiance), qui fusionne aussi les branches dans `main` |
+| `Proto25D_Couloir_Lumieres.unity` | **Lumières** des pièces + ambiance globale (couleur ambiante, Volume de la scène Jeu) | **Adam** (éclairage, ambiance), qui fusionne aussi les branches dans `main` |
 
-Le responsable est le seul à modifier sa scène. Si quelqu'un d'autre a besoin d'y changer quelque chose, il le demande au responsable, ou bien il le prévient et attend son accord avant de la prendre. Les scripts (`.cs`) suivent la même logique : `Scripts/` et `Scripts/Camera/` pour Adam, `Scripts/Mechanisms/` et les exports Blender (`Map/`) pour Rahman, `Editor/Proto25DLighting.cs` pour Rafael.
+Le responsable est le seul à modifier sa scène. Si quelqu'un d'autre a besoin d'y changer quelque chose, il le demande au responsable, ou bien il le prévient et attend son accord avant de la prendre. Les scripts (`.cs`) suivent la même logique : `Scripts/` et `Scripts/Camera/` pour Rafael, `Scripts/Mechanisms/` et les exports Blender (`Map/`) pour Rahman, `Editor/Proto25DLighting.cs` pour Adam.
 
 - En ouvrant `Proto25D_Couloir`, Unity ouvre aussi les deux autres (menu *Anatidae > Proto 2,5D > Ouvrir les 3 scènes*). Le bouton Play marche comme avant.
 - Le **build WebGL** (menu 4) fusionne les 3 scènes dans une copie temporaire (`Assets/Proto25D/_Build/`, ignorée par Git). Le jeu livré est donc le même qu'avant.
