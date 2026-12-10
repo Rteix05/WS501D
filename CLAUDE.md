@@ -18,7 +18,7 @@ Projet de groupe d'étudiants MMI : un **jeu d'arcade sous Unity** (web + borne 
 | `docs/JOURNAL-IA.md` | Journal de l'usage de l'IA : prompts principaux, outils, corrections |
 | `docs/PROTO25D-CAMERA-GAMEFEEL.md` | **Proto 2,5D Unity (26/11/2026)** : projet passé en **URP**, caméra « diorama » Cinemachine 3 + Splines, rythme ralenti (v6), Animator de Cosmo (clips intégrés), modes Solo/Coop/OUT! |
 | `docs/trailer/` | **Bande-annonce d'avancement** (30 s, 22/11/2026) : Duck, Cosmo et Agent Banane fuient l'aspirateur-robot (boss) de la chambre au couloir. Scripts pour la refaire dans `blender/trailer/` (voir son `README.md`) |
-| `docs/TRAVAIL-EN-EQUIPE.md` | **Travail à plusieurs sur Unity (10/12/2026)** : projet unique dans le dépôt, Git LFS + UnityYAMLMerge (`outils/config-git-unity.ps1`), scène du proto découpée en Jeu / Niveau / Lumières (scènes additives), règles d'équipe |
+| `docs/TRAVAIL-EN-EQUIPE.md` | **Travail à plusieurs sur Unity (10/12/2026)** : projet unique dans le dépôt, Git LFS + UnityYAMLMerge (`outils/config-git-unity.ps1`), scène du proto découpée en Jeu (Adam) / Niveau (Rahman) / Lumières (Rafael), scènes additives, règles d'équipe |
 | `docs/UI.md` | *(exploration en pause)* maquettes d'interface B4 |
 
 ## État actuel

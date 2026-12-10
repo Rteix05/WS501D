@@ -23,11 +23,13 @@ sh outils/config-git-unity.sh                                            (Mac)
 
 ## 3. La scène du proto est découpée en 3
 
-| Scène | Contenu | Qui y touche |
+| Scène | Contenu | Responsable |
 |---|---|---|
-| `Proto25D_Couloir.unity` | **Jeu** : Cosmo, caméra Cinemachine, systèmes (`OUT_Systemes`), chargeur | gameplay, caméra |
-| `Proto25D_Couloir_Niveau.unity` | **Niveau** : décor des pièces (`Map_*`), collisions, boosts, mécanismes (`Gameplay_Maison_RDC`), passage de porte, points de grappin | level design |
-| `Proto25D_Couloir_Lumieres.unity` | **Lumières** des pièces | éclairage, ambiance |
+| `Proto25D_Couloir.unity` | **Jeu** : Cosmo, caméra Cinemachine, systèmes (`OUT_Systemes`), chargeur | **Adam** (gameplay, game feel, caméra) |
+| `Proto25D_Couloir_Niveau.unity` | **Niveau** : décor des pièces (`Map_*`), collisions, boosts, mécanismes (`Gameplay_Maison_RDC`), passage de porte, points de grappin | **Rahman** (maison Blender, level design) |
+| `Proto25D_Couloir_Lumieres.unity` | **Lumières** des pièces + ambiance globale (couleur ambiante, Volume de la scène Jeu) | **Rafael** (éclairage, ambiance), qui fusionne aussi les branches dans `main` |
+
+Le responsable est le seul à modifier sa scène. Si quelqu'un d'autre a besoin d'y changer quelque chose, il le demande au responsable, ou bien il le prévient et attend son accord avant de la prendre. Les scripts (`.cs`) suivent la même logique : `Scripts/` et `Scripts/Camera/` pour Adam, `Scripts/Mechanisms/` et les exports Blender (`Map/`) pour Rahman, `Editor/Proto25DLighting.cs` pour Rafael.
 
 - En ouvrant `Proto25D_Couloir`, Unity ouvre aussi les deux autres (menu *Anatidae > Proto 2,5D > Ouvrir les 3 scènes*). Le bouton Play marche comme avant.
 - Le **build WebGL** (menu 4) fusionne les 3 scènes dans une copie temporaire (`Assets/Proto25D/_Build/`, ignorée par Git). Le jeu livré est donc le même qu'avant.
@@ -40,7 +42,7 @@ sh outils/config-git-unity.sh                                            (Mac)
 
 1. **Une branche par fonctionnalité**, courte (1 à 3 jours) : `feat/grappin`, `feat/ui-score`…
    Avant de commencer et avant de pousser : `git pull origin main`.
-2. **Une scène = une personne à la fois.** On prévient sur Discord avant de prendre une scène (« je prends le Niveau ») ou de toucher à `ProjectSettings/`.
+2. **Une scène = son responsable** (tableau ci-dessus). Pour toucher à la scène d'un autre ou à `ProjectSettings/`, on prévient d'abord sur Discord.
 3. **Pour essayer des choses**, on fait sa propre scène bac à sable (`Sandbox_Prenom.unity`), sans la mettre dans `main`.
 4. **Le code** : un script par fonctionnalité, dans son dossier. On évite de grossir les gros scripts partagés (`Proto25DPlayer.cs`) : on ajoute plutôt un composant à côté. Les valeurs à régler vont dans un ScriptableObject (`Tuning_CURRENT.asset`).
 5. **Avant de fusionner dans `main`** : ça compile, la console n'a pas d'erreur et on a fait un tour complet en Play. Une fonctionnalité pas finie se met derrière un booléen désactivé.
