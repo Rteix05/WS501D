@@ -1,0 +1,47 @@
+# ---------------------------------------------------------------------------
+# Fusion intelligente des fichiers Unity (scènes, prefabs, assets)
+# Le pilote « unityyamlmerge » doit être déclaré une fois par poste :
+#   Windows : powershell -ExecutionPolicy Bypass -File outils/config-git-unity.ps1
+#   Mac     : sh outils/config-git-unity.sh
+# Sans ce réglage, Git fait une fusion texte classique (comme avant).
+# ---------------------------------------------------------------------------
+*.unity       merge=unityyamlmerge
+*.prefab      merge=unityyamlmerge
+*.asset       merge=unityyamlmerge
+*.mat         merge=unityyamlmerge
+*.anim        merge=unityyamlmerge
+*.controller  merge=unityyamlmerge
+*.overrideController merge=unityyamlmerge
+*.physicMaterial merge=unityyamlmerge
+*.physicsMaterial2D merge=unityyamlmerge
+*.playable    merge=unityyamlmerge
+*.mask        merge=unityyamlmerge
+*.brush       merge=unityyamlmerge
+*.flare       merge=unityyamlmerge
+*.fontsettings merge=unityyamlmerge
+*.guiskin     merge=unityyamlmerge
+*.giparams    merge=unityyamlmerge
+*.renderTexture merge=unityyamlmerge
+*.spriteatlas merge=unityyamlmerge
+*.terrainlayer merge=unityyamlmerge
+*.mixer       merge=unityyamlmerge
+*.shadervariants merge=unityyamlmerge
+*.preset      merge=unityyamlmerge
+*.lighting    merge=unityyamlmerge
+
+# Les .meta ne se fusionnent jamais à la main : en cas de conflit, on garde une version
+*.meta        merge=unityyamlmerge
+
+# ---------------------------------------------------------------------------
+# Gros fichiers 3D dans Git LFS (le dépôt ne garde qu'un pointeur par version)
+# Nécessite Git LFS (installé avec Git pour Windows) : « git lfs install » une fois.
+# ---------------------------------------------------------------------------
+*.blend  filter=lfs diff=lfs merge=lfs -text
+*.fbx    filter=lfs diff=lfs merge=lfs -text
+*.FBX    filter=lfs diff=lfs merge=lfs -text
+*.glb    filter=lfs diff=lfs merge=lfs -text
+*.gltf   filter=lfs diff=lfs merge=lfs -text
+*.obj    filter=lfs diff=lfs merge=lfs -text
+
+# scripts shell : toujours en LF (sinon ils plantent sur Mac)
+*.sh text eol=lf

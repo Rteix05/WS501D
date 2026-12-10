@@ -58,7 +58,7 @@ public static class ToyTuningOps
         int n = 0;
         foreach (var p in Object.FindObjectsByType<Proto25DPlayer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { p.tuning = cur; EditorUtility.SetDirty(p); n++; }
         foreach (var m in Object.FindObjectsByType<ToyCameraManager>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { m.tuning = cur; EditorUtility.SetDirty(m); n++; }
-        var sc = EditorSceneManager.GetActiveScene(); EditorSceneManager.MarkSceneDirty(sc); EditorSceneManager.SaveScene(sc);
+        var sc = EditorSceneManager.GetActiveScene(); EditorSceneManager.MarkSceneDirty(sc); EditorSceneManager.SaveOpenScenes();
         return n;
     }
 

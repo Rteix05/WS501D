@@ -2,6 +2,9 @@
 
 Projet de groupe d'étudiants MMI : un **jeu d'arcade sous Unity** (web + borne MMI), avec un **site du jeu** (réglages à distance, scores, stats), un **site d'avancement façon Kickstarter** et une **vidéo attract mode de 20 s**. Réponds en **français**.
 
+## ⚠️ Mise en place obligatoire (depuis le 10/12/2026)
+Avant tout travail sur Unity ou Blender, vérifie que la personne a fait la mise en place du travail en équipe : `git config --get merge.unityyamlmerge.driver` ne doit pas être vide, et `git lfs env` doit fonctionner. Sinon, guide-la pas à pas avec le **§ 0 de `docs/TRAVAIL-EN-EQUIPE.md`** (sauver son travail, `git pull`, script `outils/config-git-unity.ps1`, ouvrir `unity/anatidae-toolkit` dans Unity Hub, puis la partie propre à Rafael, Adam ou Rahman). Chacun a sa scène du proto : **Jeu = Adam, Niveau = Rahman, Lumières = Rafael**. Ne modifie pas la scène d'un autre sans que la personne l'ait demandé.
+
 ## À lire pour avoir le contexte
 | Fichier | Contenu |
 |---|---|
@@ -18,6 +21,7 @@ Projet de groupe d'étudiants MMI : un **jeu d'arcade sous Unity** (web + borne 
 | `docs/JOURNAL-IA.md` | Journal de l'usage de l'IA : prompts principaux, outils, corrections |
 | `docs/PROTO25D-CAMERA-GAMEFEEL.md` | **Proto 2,5D Unity (26/11/2026)** : projet passé en **URP**, caméra « diorama » Cinemachine 3 + Splines, rythme ralenti (v6), Animator de Cosmo (clips intégrés), modes Solo/Coop/OUT! |
 | `docs/trailer/` | **Bande-annonce d'avancement** (30 s, 22/11/2026) : Duck, Cosmo et Agent Banane fuient l'aspirateur-robot (boss) de la chambre au couloir. Scripts pour la refaire dans `blender/trailer/` (voir son `README.md`) |
+| `docs/TRAVAIL-EN-EQUIPE.md` | **Travail à plusieurs sur Unity (10/12/2026)** : projet unique dans le dépôt, Git LFS + UnityYAMLMerge (`outils/config-git-unity.ps1`), scène du proto découpée en Jeu (Adam) / Niveau (Rahman) / Lumières (Rafael), scènes additives, règles d'équipe |
 | `docs/UI.md` | *(exploration en pause)* maquettes d'interface B4 |
 
 ## État actuel
@@ -28,14 +32,14 @@ Projet de groupe d'étudiants MMI : un **jeu d'arcade sous Unity** (web + borne 
     - à arbitrer : la bande-manivelle sur le bord du téléphone (vide = très lent, surcharge = perso déréglé). Voir `docs/MOODBOARD.md`.
   - **Journal IA** : `docs/JOURNAL-IA.md`. Ajoute une entrée à chaque série de générations (prompts, outils, corrections).
   - **Décidé le 12/11/2026 : le jeu s'appelle OUT!** (« Panique Mécanique » est le nom de la DA) **et sera en 2,5D** : décors et personnages en 3D plus tard, interface en 2D.
-  - ~~Ne pas toucher au gameplay, aux contrôles, à l'UI ni à l'architecture pendant cette phase.~~ **Reprise du gameplay le 26/11/2026** sur le proto 2,5D (`Desktop/anatidae-toolkit/Assets/Proto25D`) : voir `docs/PROTO25D-CAMERA-GAMEFEEL.md`. Règle des retardataires : solo / coop = points de vie + rappel par le fil de remontage ; mode OUT! = élimination façon SpeedRunners.
+  - ~~Ne pas toucher au gameplay, aux contrôles, à l'UI ni à l'architecture pendant cette phase.~~ **Reprise du gameplay le 26/11/2026** sur le proto 2,5D (`unity/anatidae-toolkit/Assets/Proto25D`) : voir `docs/PROTO25D-CAMERA-GAMEFEEL.md`. Règle des retardataires : solo / coop = points de vie + rappel par le fil de remontage ; mode OUT! = élimination façon SpeedRunners.
 - Les maquettes B4 (`docs/UI.md`) restent une exploration. Le style de l'UI sera revu plus tard, à partir de la DA V4.
 - **Pour l'instant, on suit le cours imposé** : installer la borne Anatidae en local, prendre en main l'Anatidae Toolkit, faire un mini-jeu de cube puis un squelette de jeu. Voir `docs/BORNE.md`.
 - L'équipe donnera plus tard son thème et sa DA. Mets alors ces fichiers à jour.
 - **Prototype « OUT! lite » (20/10/2026)** fait pour la fin de l'exercice 2 (squelette), à la demande de l'utilisateur.
   - Il reprend `GAMEPLAY.md` et la maquette B4.
   - Il se joue de 1 à 4 joueurs, avec la borne, le clavier ou un téléphone.
-  - Le code est dans le projet Unity local `anatidae-toolkit/Assets/OUT/`. Une copie du projet Unity (OUT, Proto25D, map, réglages) est dans ce dépôt sous `unity/anatidae-toolkit/` (copie du 26/11/2026, à ouvrir avec Unity 6000.0.40f1). Le serveur des manettes téléphone est dans `serveur-manettes/`.
+  - **Depuis le 10/12/2026, le seul projet Unity est `unity/anatidae-toolkit/` dans ce dépôt** (Unity 6000.0.40f1). L'ancienne copie du Bureau est renommée `anatidae-toolkit_ANCIENNE_COPIE`. Le code d'OUT! lite est dans `Assets/OUT/`. Le serveur des manettes téléphone est dans `serveur-manettes/`.
   - Commandes (3 boutons, comme l'impose la borne) :
     - B1 : saut ;
     - B2 : grappin ;

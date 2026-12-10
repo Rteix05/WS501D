@@ -73,3 +73,10 @@ crashlytics-build.properties
 /.vscode
 # Captures et log du pilote automatique Proto 2,5D (générés à chaque test)
 /Proto25D_Autopilot/
+# Sorties des outils Proto 2,5D (captures, tests, sauvegardes de map)
+/Proto25D_Captures/
+/Proto25D_Tests/
+/Proto25D_Map_*/
+# Scène fusionnée pour le build WebGL du proto (générée par Proto25DSceneSplit.MergeForBuild)
+/Assets/Proto25D/_Build/
+/Assets/Proto25D/_Build.meta

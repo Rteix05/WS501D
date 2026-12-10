@@ -151,7 +151,8 @@ public static class Proto25DLighting
         AssetDatabase.SaveAssets();
         var scene = EditorSceneManager.GetActiveScene();
         EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
+        foreach (var lt in Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None)) EditorSceneManager.MarkSceneDirty(lt.gameObject.scene);
+        EditorSceneManager.SaveOpenScenes(); // scènes additives : enregistre aussi niveau/lumières
         Debug.Log($"[Proto25D] Lumières confortables : {n} lumières, {m} matériaux émissifs, tonemapping Neutral.");
     }
 

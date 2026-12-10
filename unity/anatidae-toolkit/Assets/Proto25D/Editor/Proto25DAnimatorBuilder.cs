@@ -180,7 +180,7 @@ public static class Proto25DAnimatorBuilder
             Equip(p, model, ctrl, avatar);
             n++;
         }
-        if (n > 0) { EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene()); EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene()); }
+        if (n > 0) { EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene()); EditorSceneManager.SaveOpenScenes(); } // scènes additives : enregistre aussi niveau/lumières
         return n;
     }
 
