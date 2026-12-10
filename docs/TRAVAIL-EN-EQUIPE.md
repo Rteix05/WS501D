@@ -2,6 +2,28 @@
 
 Mis en place le 10/12/2026. À lire par tout le groupe (et leurs Claude).
 
+## 0. À faire une fois par chacun (Rafael, Adam, Rahman)
+
+> **Pour Claude** : au début d'une session sur ce dépôt, vérifie si la mise en place est faite. Lance `git config --get merge.unityyamlmerge.driver` (vide = pas fait) et `git lfs env` (erreur = LFS absent). Si ce n'est pas fait, guide la personne pas à pas dans les étapes ci-dessous, avant tout travail sur Unity ou Blender. Demande-lui si elle est Rafael, Adam ou Rahman, pour la partie qui la concerne.
+
+**Avant de récupérer la nouvelle version :**
+1. **Sauver son travail en cours.** Commiter et pousser ce qui doit l'être sur sa branche. Si l'on travaillait dans une **autre copie du projet Unity** (par exemple `Desktop/anatidae-toolkit`), comparer cette copie avec `unity/anatidae-toolkit/` du dépôt et y recopier ce qui manque. Sinon, ce travail sera perdu de vue.
+2. Fermer Unity et Blender.
+
+**Récupérer et régler :**
+3. `git switch main` puis `git pull`. Les fichiers `.blend` et `.fbx` arrivent via Git LFS. S'ils pèsent seulement 130 octets, lancer `git lfs pull`.
+4. Lancer le réglage Git, depuis la racine du dépôt :
+   `powershell -ExecutionPolicy Bypass -File outils/config-git-unity.ps1` (Mac : `sh outils/config-git-unity.sh`).
+   Le message doit finir par « Fusion Unity : …UnityYAMLMerge.exe ». Si le script ne trouve pas Unity 6000.0.40f1, l'installer via Unity Hub.
+5. Dans **Unity Hub** : *Add > Add project from disk* > `WSA501D/unity/anatidae-toolkit`. Retirer de la liste l'ancienne entrée (l'ancienne copie) et la renommer en `anatidae-toolkit_ANCIENNE_COPIE` pour ne plus l'ouvrir par erreur. La première ouverture réimporte tout, ce qui prend de 10 à 30 minutes.
+6. Ouvrir `Assets/Proto25D/Proto25D_Couloir.unity` : les scènes `_Niveau` et `_Lumieres` s'ouvrent avec. Lancer Play une fois pour vérifier.
+7. **Si l'on avait des modifications sur l'ancienne scène unique** `Proto25D_Couloir` (avant le 10/12), on ne les fusionne pas. On les refait dans la bonne scène (voir tableau du § 3).
+
+**Ensuite, selon la personne :**
+- **Adam (scène Jeu)** : ta branche `proto25d-gamefeel` est fusionnée dans `main`. Ne continue pas dessus : repars de `main` avec une nouvelle branche (`git switch -c feat/...`). Tes scripts (`Scripts/`, `Scripts/Camera/`) et la scène `Proto25D_Couloir` sont à toi. Les points de grappin sont maintenant dans la scène Niveau (`Points_Grappin`). Si tu en ajoutes un, demande à Rahman ou préviens-le.
+- **Rahman (scène Niveau)** : `Proto25D_Couloir_Niveau` est à toi : décor `Map_*`, collisions, boosts, mécanismes, `Points_Grappin`. Les `.blend` et `.fbx` passent maintenant par LFS. Commite-les seulement aux étapes importantes (le quota LFS de GitHub est limité), pas à chaque retouche.
+- **Rafael (scène Lumières + fusion dans `main`)** : `Proto25D_Couloir_Lumieres` est à toi, ainsi que l'ambiance globale (couleur ambiante et Volume de la scène Jeu, à faire en accord avec Adam). Tu relis et fusionnes les PR dans `main`. `blender/Ma_session.blend` a des modifications locales à commiter ou à annuler.
+
 ## 1. Une seule copie du projet : celle du dépôt
 
 Le projet Unity est **`unity/anatidae-toolkit/`** dans le dépôt WSA501D. On l'ouvre directement depuis là, avec Unity **6000.0.40f1** :
