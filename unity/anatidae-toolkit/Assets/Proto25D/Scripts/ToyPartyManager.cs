@@ -76,6 +76,9 @@ public class ToyPartyManager : MonoBehaviour
         bannerT -= Time.deltaTime;
     }
 
+    /// Jouet en jeu : ni OUT!, ni K.O., ni en train d'être ramené par le fil (lu par la caméra 3/4).
+    public bool InPlay(Proto25DPlayer p) => !outPlayers.Contains(p) && !busy.Contains(p);
+
     string ModeName => mode == Mode.Solo ? "SOLO" : mode == Mode.Coop ? "COOP" : "OUT! (VERSUS)";
 
     /// Jouet le plus avancé dans le sens du couloir de jeu.

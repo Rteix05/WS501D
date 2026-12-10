@@ -21,6 +21,8 @@ public class Proto25DAutopilot : MonoBehaviour
     public Proto25DPlayer player;
     public static bool Active;
     public static bool Bench;
+    /// Banc de mesure : « haut » maintenu (course murale).
+    public static bool Up;
     public static float X; public static bool Jump, JumpHold, Down, Grapple;
 
     float t, logT, shotT, stuckT, lastAlong, best, hookT, cooldownT; int shot, stuckCount; bool started;

@@ -35,7 +35,9 @@ public class ToyOcclusionFader : MonoBehaviour
     }
 
     // pendant le fondu d'un rail à l'autre (passage de porte), la caméra traverse un mur : on l'efface aussi
-    static bool WallsToo => ToyCameraManager.Instance && ToyCameraManager.Instance.Blending;
+    // la caméra 3/4 (ToyCameraBlender34) peut aussi demander d'effacer les murs qui cachent les jouets
+    public static bool WallsRequested;
+    static bool WallsToo => WallsRequested || (ToyCameraManager.Instance && ToyCameraManager.Instance.Blending);
 
     void LateUpdate()
     {

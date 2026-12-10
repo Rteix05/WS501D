@@ -150,6 +150,7 @@ public class ToyCameraManager : MonoBehaviour
     /// À appeler après une téléportation (porte, rappel) : la caméra se replace sans glisser à travers le décor.
     public void OnPlayersWarped()
     {
+        ToyCameraBlender34.Warped();
         var c = GroupCenter();
         platformY = AveragePlatform(c.y); platformVel = 0;
         SelectRail(c, true);

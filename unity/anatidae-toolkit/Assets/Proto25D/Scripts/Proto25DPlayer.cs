@@ -149,7 +149,7 @@ public class Proto25DPlayer : MonoBehaviour
     bool InDown() => controllable && (Auto ? Proto25DAutopilot.Down : (UseSet(0) && K(KeyCode.S)) || (UseSet(1) && K(KeyCode.DownArrow)) || Axis(P + "_Vertical") < -0.5f);
     /// « Haut » maintenu (passage de porte vers l'arrière-plan).
     public bool WantsUp => InUp();
-    bool InUp() => controllable && ((UseSet(0) && (K(KeyCode.Z) || K(KeyCode.W))) || (UseSet(1) && K(KeyCode.UpArrow)));
+    bool InUp() => controllable && ((Auto && Proto25DAutopilot.Up) || (UseSet(0) && (K(KeyCode.Z) || K(KeyCode.W))) || (UseSet(1) && K(KeyCode.UpArrow)));
     bool JumpDown() => controllable && (Auto ? Proto25DAutopilot.Jump :
         (UseSet(0) && (KD(KeyCode.Z) || KD(KeyCode.W) || KD(KeyCode.F))) || (UseSet(1) && (KD(KeyCode.UpArrow) || KD(KeyCode.Keypad1) || (Solo && KD(KeyCode.Space)))) || BtnDown(P + "_B1"));
     bool JumpHeld() => controllable && (Auto ? Proto25DAutopilot.JumpHold :
@@ -211,7 +211,7 @@ public class Proto25DPlayer : MonoBehaviour
             landTimer = 0.18f;
             float impact = Mathf.Max(0f, -airVy);
             LandLag = Mathf.Clamp(impact * T.landLagPerImpact, 0f, T.landLagMax);      // amorti : courte perte d'élan si on tombe de haut
-            Landed?.Invoke(impact);
+            Landed?.Invoke(impact); landImpact = impact; landedNow = true;
             if (animator) { animator.SetFloat(HImpact, impact); if (impact > 0.9f) animator.SetTrigger(HLand); }
         }
         if (!grounded) airVy = rb.linearVelocity.y;
@@ -219,7 +219,7 @@ public class Proto25DPlayer : MonoBehaviour
         {   // réception d'un lancer : on reprend pied (vitesse ramenée au sprint, pas de glissade d'un mètre)
             launched = false;
             float lv = Vector3.Dot(rb.linearVelocity, right);
-            if (Mathf.Abs(lv) > sprintSpeed) rb.linearVelocity = right * Mathf.Sign(lv) * sprintSpeed + Vector3.up * rb.linearVelocity.y;
+            if (!T.flowMovement && Mathf.Abs(lv) > sprintSpeed) rb.linearVelocity = right * Mathf.Sign(lv) * sprintSpeed + Vector3.up * rb.linearVelocity.y;
         }
         TrackSafe();
         buffer -= dt; boostTimer -= dt; landTimer -= dt; LandLag -= dt;
@@ -237,6 +237,14 @@ public class Proto25DPlayer : MonoBehaviour
 
         // glissade
         bool ceiling = CeilingAbove();
+        if (T.flowMovement && landedNow && InDown() && T.landSlideConvert > 0f)
+        {   // chute -> glissade : la vitesse de chute devient de l'élan vers l'avant
+            float dir = Mathf.Abs(vx) > 0.05f ? Mathf.Sign(vx) : facing;
+            vx = dir * Mathf.Min(T.slideMaxSpeed, Mathf.Abs(vx) + landImpact * T.landSlideConvert);
+            if (!sliding) { StartSlide(vx); vx = Vector3.Dot(rb.linearVelocity, right); }
+            else slideTimer = slideTime;                             // glissade commencée avant la chute : on la relance
+        }
+        landedNow = false;
         if (!sliding && grounded && InDown() && Mathf.Abs(vx) > T.slideMinSpeed)
         {   // correctif 26/11/2026 : on repart de la vitesse de glissade (avant, l'ancienne vitesse l'écrasait)
             StartSlide(vx); if (T.slideBoostFix) vx = Vector3.Dot(rb.linearVelocity, right);
@@ -246,6 +254,16 @@ public class Proto25DPlayer : MonoBehaviour
             slideTimer -= dt;
             // décélération progressive (exponentielle) : on glisse loin puis on s'arrête en douceur
             vx = Mathf.Lerp(vx, Mathf.Sign(vx) * T.slideEndSpeed, 1f - Mathf.Exp(-T.slideDecay * dt));
+            if (T.flowMovement && T.slideSlopeAccel > 0f && grounded)
+            {   // en descente, la glissade prend de la vitesse (gravité le long de la pente)
+                float nr = Vector3.Dot(groundNormal, right);
+                if (Mathf.Abs(nr) > 0.15f && Mathf.Sign(nr) == Mathf.Sign(vx))
+                {
+                    vx += Mathf.Sign(vx) * gravity * Mathf.Abs(nr) * groundNormal.y * T.slideSlopeAccel * dt;
+                    vx = Mathf.Sign(vx) * Mathf.Min(Mathf.Abs(vx), T.slideMaxSpeed);
+                    if (InDown()) slideTimer = Mathf.Max(slideTimer, 0.1f);       // on glisse tant que la pente descend
+                }
+            }
             if ((slideTimer <= 0 || !InDown()) && !ceiling) StopSlide();
         }
         else
@@ -256,6 +274,14 @@ public class Proto25DPlayer : MonoBehaviour
             float a = !grounded ? airAccel
                     : braking ? groundDecel
                     : groundAccel * accelCurve.Evaluate(Mathf.Clamp01(Mathf.Abs(vx) / Mathf.Max(0.01f, speed)));
+            if (T.flowMovement)
+            {   // accélération réactive, arrêt glissé, demi-tour vif, élan au-delà de la course qui retombe doucement
+                bool hasIn = Mathf.Abs(x) > 0.1f;
+                bool turning = hasIn && Mathf.Abs(vx) > 0.05f && Mathf.Sign(x) != Mathf.Sign(vx);
+                bool over = hasIn && !turning && Mathf.Abs(vx) > Mathf.Abs(target);
+                if (grounded) a = turning ? T.groundTurnDecel : !hasIn ? T.groundStopDecel : over ? T.overspeedDecelGround : a;
+                else a = turning ? airAccel : !hasIn ? T.airStopDecel : over ? T.overspeedDecelAir : airAccel;
+            }
             if (LandLag > 0f) a *= T.landLagAccelMul;                          // réception lourde : on repart doucement
             if (wallLock > 0f && !grounded) { }                                // juste après un saut mural : pas de contrôle (on décolle du mur)
             else if (!((launched || carry) && !grounded && Mathf.Abs(vx) > Mathf.Abs(target) && (Mathf.Abs(target) < 0.01f || Mathf.Sign(vx) != -Mathf.Sign(target))))   // (Mathf.Sign(0) = +1 : sans le test du 0, l'élan vers la gauche était freiné)   // lancé / saut glissé : on ne freine pas en l'air
@@ -278,6 +304,7 @@ public class Proto25DPlayer : MonoBehaviour
             }
         }
         onWall = T.wallSlide && pushWall && vy < 0f && !InDown();
+        if (T.flowMovement) Flow(x, ref vx, ref vy, pushWall, dt);
 
         // saut (+ saut annulable, coyote time, tampon)
         if (buffer > 0 && !ceiling)
@@ -293,8 +320,10 @@ public class Proto25DPlayer : MonoBehaviour
                 }
                 oneShotLock = 0; Play("Jump", true); Jumped?.Invoke(false); if (animator) animator.SetTrigger(HJump);
             }
-            else if (T.wallJump && (!Auto || autoWallJump) && wallSide != 0f && wallLock <= 0f)
+            else if (T.wallJump && (!Auto || autoWallJump) && (wallSide != 0f || (T.flowMovement && wallCoyoteT > 0f)) && wallLock <= 0f)
             {   // saut mural : on repart à l'opposé du mur, double saut rendu
+                if (wallSide == 0f) wallSide = lastWallSide;                    // coyote : le mur vient d'être quitté
+                wallCoyoteT = 0f; wallRunT = 0f;
                 vy = Mathf.Sqrt(2f * gravity * jumpHeight * T.wallJumpHeightMul);
                 vx = -wallSide * T.wallJumpPush; facing = -wallSide;
                 wallLock = T.wallJumpLock; usedDouble = false; buffer = 0; onWall = false; carry = false;
@@ -316,8 +345,9 @@ public class Proto25DPlayer : MonoBehaviour
     bool CheckGround()
     {
         Vector3 o = transform.position + Vector3.up * (radius + 0.02f);
-        return Physics.SphereCast(o, radius * T.groundCheckRadiusMul, Vector3.down, out _, T.groundCheckDistance, SolidMask, QueryTriggerInteraction.Ignore)
-               && rb.linearVelocity.y <= T.groundMaxVy;
+        bool hit = Physics.SphereCast(o, radius * T.groundCheckRadiusMul, Vector3.down, out var gh, T.groundCheckDistance, SolidMask, QueryTriggerInteraction.Ignore);
+        groundNormal = hit ? gh.normal : Vector3.up;
+        return hit && rb.linearVelocity.y <= T.groundMaxVy;
     }
     bool CeilingAbove()
     {
@@ -345,19 +375,114 @@ public class Proto25DPlayer : MonoBehaviour
                 && Mathf.Abs(h.normal.y) < 0.3f) return s;
         return 0f;
     }
-    bool TryMantle(float dir, out float rise)
+    bool TryMantle(float dir, out float rise) => TryLedge(dir, T.mantleHeight, out rise);
+    bool TryLedge(float dir, float maxH, out float rise)
     {
         rise = 0f;
         Vector3 p = transform.position;
         // 1. un obstacle devant, au niveau des pieds
         if (!Physics.Raycast(p + Vector3.up * (radius * 0.6f), right * dir, radius + 0.03f, SolidMask, QueryTriggerInteraction.Ignore)) return false;
         // 2. le dessus du rebord, juste devant, pas plus haut que mantleHeight
-        Vector3 top = p + right * dir * (radius + 0.025f) + Vector3.up * (T.mantleHeight + 0.01f);
-        if (!Physics.Raycast(top, Vector3.down, out var h, T.mantleHeight + 0.01f, SolidMask, QueryTriggerInteraction.Ignore) || h.normal.y < 0.7f) return false;
+        Vector3 top = p + right * dir * (radius + 0.025f) + Vector3.up * (maxH + 0.01f);
+        if (!Physics.Raycast(top, Vector3.down, out var h, maxH + 0.01f, SolidMask, QueryTriggerInteraction.Ignore) || h.normal.y < 0.7f) return false;
         rise = h.point.y - p.y;
-        if (rise <= 0.005f || rise > T.mantleHeight) return false;
+        if (rise <= 0.005f || rise > maxH) return false;
         // 3. de la place pour le jouet au-dessus du rebord
+        // flow : CheckCapsule comptait le collider du jouet lui-même, tout proche -> rebord souvent refusé (gardé tel quel sans flow)
+        if (T.flowMovement) return FreeAt(h.point + Vector3.up * 0.008f, height);
         return !Physics.CheckCapsule(h.point + Vector3.up * (radius + 0.012f), h.point + Vector3.up * (height - radius), radius * 0.9f, SolidMask, QueryTriggerInteraction.Ignore);
+    }
+
+    // ---------- flow façon Mirror's Edge (10/12/2026, T.flowMovement) ----------
+    Vector3 groundNormal = Vector3.up;
+    float landImpact; bool landedNow;
+    float wallRunT, wallCoyoteT, lastWallSide, prevVx; bool wallRunUsed;
+    public bool IsWallRunning => wallRunT > 0f;
+    float wallRunDir;
+    int diagN;
+    /// Mur (paroi quasi verticale) juste devant, du côté dir : renvoie dir, sinon 0.
+    float WallAhead(float dir)
+    {
+        if (dir == 0f) return 0f;
+        Vector3 c = transform.position + Vector3.up * (colH * 0.55f);
+        return Physics.SphereCast(c, radius * 0.8f, right * dir, out var h, radius * 0.2f + 0.03f, SolidMask, QueryTriggerInteraction.Ignore)
+               && Mathf.Abs(h.normal.y) < 0.3f ? dir : 0f;
+    }
+    public event System.Action Vaulted, WallRan;
+    static readonly Collider[] overlap = new Collider[8];
+    /// Capsule du jouet posée en p (pieds) libre de tout décor (le jouet lui-même ignoré).
+    bool FreeAt(Vector3 p, float h)
+    {
+        int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * (radius + 0.004f), p + Vector3.up * Mathf.Max(radius + 0.004f, h - radius), radius * 0.95f, overlap, SolidMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++) if (overlap[i].attachedRigidbody != rb) return false;
+        return true;
+    }
+    void Flow(float x, ref float vx, ref float vy, bool pushWall, float dt)
+    {
+        Vector3 p = rb.position;
+        bool canAct = !Auto || autoWallJump || Proto25DAutopilot.Bench;
+        float vxBefore = prevVx; prevVx = vx;                    // vitesse du pas précédent (le choc contre un mur l'annule)
+        // direction : celle du joystick (au contact d'une marche, le choc annule la vitesse), sinon celle de l'élan
+        float dir = Mathf.Abs(x) > 0.1f ? Mathf.Sign(x) : (Mathf.Abs(vx) > 0.05f ? Mathf.Sign(vx) : 0f);
+        float speedIn = Mathf.Max(Mathf.Abs(vx), Mathf.Abs(vxBefore));
+        if (grounded) { wallRunUsed = false; wallRunT = 0f; }
+        if (Proto25DAutopilot.Bench && grounded && dir != 0f && (diagN++ % 10) == 0
+            && Physics.Raycast(p + Vector3.up * 0.005f, right * dir, out var dh, radius + 0.04f, SolidMask, QueryTriggerInteraction.Ignore) && !dh.collider.name.StartsWith("Sol"))
+        {
+            bool ray021 = Physics.Raycast(p + Vector3.up * (radius * 0.6f), right * dir, radius + 0.03f, SolidMask, QueryTriggerInteraction.Ignore);
+            Vector3 top = p + right * dir * (radius + 0.025f) + Vector3.up * (T.vaultHeight + 0.01f);
+            bool topHit = Physics.Raycast(top, Vector3.down, out var th, T.vaultHeight + 0.01f, SolidMask, QueryTriggerInteraction.Ignore);
+            Debug.Log($"[FlowDiag] {dh.collider.name} d={dh.distance:F3} ray021={ray021} top={(topHit ? (th.point.y - p.y).ToString("F3") + " n=" + th.normal.y.ToString("F2") + " " + th.collider.name : "rien")} " +
+                      $"libreDessus={(topHit ? FreeAt(th.point + Vector3.up * 0.008f, height) : false)} vy={vy:F2} vx={vx:F2} vit={speedIn:F2} glisse={sliding} y={p.y:F3}");
+        }
+        // 1. marche : un rebord de quelques cm devant les pieds est monté sans sauter (la vitesse est gardée)
+        if (grounded && !sliding && dir != 0f && T.stepHeight > 0f && vy <= 0.05f
+            && TryLedge(dir, T.stepHeight, out float rise) && FreeAt(p + Vector3.up * (rise + 0.003f) + right * dir * 0.01f, colH))
+        { rb.position = p + Vector3.up * (rise + 0.003f); vy = 0f; vx = dir * speedIn; prevVx = vx; return; }
+        // 2. vault : en courant vite vers un obstacle un peu plus haut, petit bond par-dessus sans perdre la vitesse
+        if (grounded && !sliding && canAct && dir != 0f && T.vaultHeight > T.stepHeight && speedIn >= T.vaultMinSpeed
+            && Mathf.Abs(x) > 0.1f && Mathf.Sign(x) == dir && TryLedge(dir, T.vaultHeight, out float vr) && vr > T.stepHeight)
+        {
+            vy = Mathf.Sqrt(2f * gravity * (vr + 0.03f)); vx = dir * speedIn * T.vaultSpeedKeep; prevVx = vx;
+            coyote = 0f; buffer = 0f; carry = true; mantleCd = 0.25f;
+            Vaulted?.Invoke(); Mantled?.Invoke(); if (animator) animator.SetTrigger(HJump);
+            return;
+        }
+        // 3. coin de plafond : en montée, la tête frôle un rebord -> on glisse de côté au lieu de se cogner
+        if (!grounded && vy > 0f && T.cornerCorrection > 0f && !FreeAt(p + Vector3.up * (vy * dt + 0.004f), colH))
+        {
+            float pref = dir != 0f ? dir : facing;
+            for (int k = 1; k <= 3; k++)
+            {
+                float off = T.cornerCorrection * k / 3f; bool done = false;
+                foreach (float s in new[] { pref, -pref })
+                {
+                    Vector3 q = p + right * s * off;
+                    if (FreeAt(q, colH) && FreeAt(q + Vector3.up * (vy * dt + 0.004f), colH)) { rb.position = q; done = true; break; }
+                }
+                if (done) break;
+            }
+        }
+        // 4. course murale :
+        //    - ↑ maintenu face à un mur (au sol ou en l'air) : Cosmo monte le long du mur, sans élan ni saut préalable ;
+        //    - ou arrivé vite contre un mur en l'air en poussant vers lui.
+        float wallAhead = WallAhead(dir != 0f ? dir : facing);
+        bool upWall = wallAhead != 0f && InUpAny();
+        bool fastWall = !grounded && pushWall && vy > -0.2f && Mathf.Abs(vxBefore) >= T.wallRunMinSpeed;
+        if (canAct && T.wallRunTime > 0f && !wallRunUsed && wallRunT <= 0f && (upWall || fastWall))
+        {
+            wallRunUsed = true; wallRunT = T.wallRunTime; wallRunDir = upWall ? wallAhead : wallSide;
+            coyote = 0f; buffer = 0f;                                // (↑ est aussi une touche de saut : pas de saut en plus)
+            facing = wallRunDir; WallRan?.Invoke();
+        }
+        if (wallRunT > 0f)
+        {
+            bool still = WallAhead(wallRunDir) != 0f && (InUpAny() || (Mathf.Abs(x) > 0.1f && Mathf.Sign(x) == wallRunDir));
+            if (!still) wallRunT = 0f;
+            else { wallRunT -= dt; vy = Mathf.Max(vy, T.wallRunSpeed); vx = 0f; onWall = false; }
+        }
+        // 5. coyote du saut mural
+        if (wallSide != 0f) { lastWallSide = wallSide; wallCoyoteT = T.wallCoyote; } else wallCoyoteT -= dt;
     }
 
     void StartSlide(float vx) { sliding = true; slideTimer = slideTime; rb.linearVelocity = right * Mathf.Sign(vx) * Mathf.Max(Mathf.Abs(vx), slideSpeed) + Vector3.up * rb.linearVelocity.y; }

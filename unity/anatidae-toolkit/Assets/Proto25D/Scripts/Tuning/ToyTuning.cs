@@ -100,6 +100,26 @@ public class ToyTuning : ScriptableObject
     [Tooltip("Rebord rattrapé s'il est à moins de … m au-dessus des pieds (0 = désactivé)")] public float mantleHeight = 0.06f;
     [Tooltip("Saut pendant une glissade = saut long : vitesse de glissade × … (élan gardé jusqu'à l'atterrissage)")] public float slideJumpBoost = 1.1f;
 
+    [Header("2d. Flow façon Mirror's Edge (10/12/2026)")]
+    [Tooltip("Coché : déplacement « flow » (élan conservé, arrêt glissé, marches, saut d'obstacle, course murale). Décoché : comportement d'avant")] public bool flowMovement = false;
+    [Tooltip("Relâcher la direction au sol : décélération (m/s²). Plus bas = petite glisse à l'arrêt")] public float groundStopDecel = 4.5f;
+    [Tooltip("Direction opposée au sol (demi-tour) : décélération (m/s²). Haut = demi-tour réactif")] public float groundTurnDecel = 4.5f;
+    [Tooltip("En l'air sans direction : décélération (m/s², petit = on garde l'élan)")] public float airStopDecel = 3.2f;
+    [Tooltip("Au sol, plus vite que la course (boost fini, sortie de grappin, glissade) : perte de vitesse (m/s²)")] public float overspeedDecelGround = 4.5f;
+    [Tooltip("En l'air, plus vite que la course : perte de vitesse (m/s²)")] public float overspeedDecelAir = 3.2f;
+    [Tooltip("Marche franchie automatiquement au sol, sans sauter (m ; 0 = désactivé)")] public float stepHeight = 0f;
+    [Tooltip("Obstacle sauté automatiquement en courant (vault) jusqu'à … m (0 = désactivé)")] public float vaultHeight = 0f;
+    [Tooltip("Vitesse mini pour le vault (m/s)")] public float vaultMinSpeed = 0.7f;
+    [Tooltip("Vitesse gardée pendant le vault (× vitesse d'entrée)")] public float vaultSpeedKeep = 1f;
+    [Tooltip("Tête contre un coin de plafond en montée : décalage latéral toléré (m ; 0 = désactivé)")] public float cornerCorrection = 0f;
+    [Tooltip("Atterrir avec ↓ maintenu : glissade dont la vitesse = élan + … × vitesse de chute (0 = désactivé)")] public float landSlideConvert = 0f;
+    [Tooltip("Glissade en descente : accélération (× gravité le long de la pente ; 0 = désactivé)")] public float slideSlopeAccel = 0f;
+    [Tooltip("Vitesse max de la glissade (m/s)")] public float slideMaxSpeed = 2f;
+    [Tooltip("Course murale : durée de montée le long d'un mur (s ; 0 = désactivé)")] public float wallRunTime = 0f;
+    [Tooltip("Course murale : vitesse de montée (m/s)")] public float wallRunSpeed = 0.8f;
+    [Tooltip("Course murale : vitesse horizontale mini à l'arrivée contre le mur (m/s)")] public float wallRunMinSpeed = 0.75f;
+    [Tooltip("Coyote time du saut mural : on peut encore sauter … s après avoir quitté le mur")] public float wallCoyote = 0f;
+
     [Header("5. Collisions et interactions")]
     public float groundCheckDistance = 0.04f;
     public float groundCheckRadiusMul = 0.9f;

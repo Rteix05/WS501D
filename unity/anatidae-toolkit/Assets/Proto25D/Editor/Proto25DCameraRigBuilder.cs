@@ -78,6 +78,7 @@ public static class Proto25DCameraRigBuilder
         camGo.AddComponent<AudioListener>();
         var urp = cam.GetUniversalAdditionalCameraData(); urp.renderPostProcessing = true;
         var brain = camGo.AddComponent<CinemachineBrain>();
+        camGo.AddComponent<ToyCameraBlender34>();     // vue 3/4 Blender + poursuite (10/12/2026) ; décocher « actif » = caméra diorama
         brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.8f);
         brain.CustomBlends = MakeBlends();
 

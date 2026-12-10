@@ -97,6 +97,7 @@ public static class Proto25DBuilder
             BuildLights(lv, depth);
         }
         if (rework) Proto25DReworkBuilder.Build((x, yy, z) => hall.B2U(x, yy, z), right, depth, grapple);
+        LevelFixes(room, hall, depth, grapple);
         // murs de bout de niveau
         AddWall("Col_Mur_Chambre_Gauche", room, room.info.bounds_x[0] - 0.08f, depth);
         AddWall("Col_Mur_Couloir_Gauche", hall, hall.info.bounds_x[0] - 0.08f, depth);
@@ -186,6 +187,72 @@ public static class Proto25DBuilder
                 ms[i] = c;
             }
             r.sharedMaterials = ms;
+        }
+    }
+
+    // ---------------------------------------------------------------- corrections de level design (chambre, couloir)
+    // Faites ici (et pas dans le .blend) pour survivre à chaque réexport de la map. Coordonnées Blender : x = avancée, z = hauteur.
+    static readonly (string lv, string name, float x, float z)[] ExtraGrapples =
+    {
+        // règle : ~0,45 m devant et ~0,65 m au-dessus de la main sur la plateforme de départ (visée par défaut à 55°)
+        ("N1", "Etoile du mobile (château -> lit)",           2.15f, 1.38f),
+        ("N1", "Avion du mobile (oreillers -> tête de lit)", 4.05f, 1.52f),
+        ("N1", "Patère (bureau -> commode)",                  6.05f, 1.62f),
+        ("N2", "Crochet (arche -> multiprise)",               7.75f, 1.00f),
+        ("N2", "Applique 2 (commode -> range-chaussures)",   10.55f, 1.55f),
+        ("N2", "Chargeur avant la barrière",                 11.60f, 1.32f),
+    };
+    static void LevelFixes(Level room, Level hall, Vector3 depth, List<Transform> grapple)
+    {
+        var gold = AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/LD_Grappin_Or.mat");
+        foreach (var g in ExtraGrapples)
+        {
+            var lv = g.lv == "N1" ? room : hall;
+            var go = new GameObject($"Grappin_{g.lv}_Ajout_{g.name}"); go.transform.SetParent(lv.go.transform, true);
+            go.transform.position = lv.B2U(g.x, lv.info.lane_y, g.z);
+            var v = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(v.GetComponent<Collider>());
+            v.name = "Repere"; v.transform.SetParent(go.transform, false); v.transform.localScale = Vector3.one * 0.03f;
+            if (gold) v.GetComponent<MeshRenderer>().sharedMaterial = gold;
+            grapple.Add(go.transform);
+        }
+        // chambre, entre le lit et le bureau : l'accoudoir gauche de la chaise (décor) faisait un mur de 0,64 m au bout du
+        // cartable (0,30) -> on restait coincé dans le creux. On garde la route prévue : cartable 0,30 -> assise 0,46 -> accoudoir droit 0,64 -> bureau 0,76
+        foreach (var c in room.go.GetComponentsInChildren<Collider>(true))
+            if (c.name.StartsWith("CHAISE_Accoudoir_G")) Object.DestroyImmediate(c);
+        // escalier : la pente de collision (N2_GP_P13) est une dalle de 1 cm -> à ~5 m/s on passe à travers (mesuré au banc : 1,8 m sous
+        // les marches). On l'épaissit à 25 cm VERS LE BAS : le dessus, où l'on marche, ne bouge pas.
+        foreach (var bc in hall.go.GetComponentsInChildren<BoxCollider>(true))
+        {
+            if (!bc.name.Contains("Pente")) continue;
+            Vector3 ls = bc.transform.lossyScale, sz = bc.size;
+            // axe local de la normale = celui dont la taille est la plus petite ; son sens « vers le haut » = celui qui monte en Y
+            int ax = sz.x <= sz.y && sz.x <= sz.z ? 0 : (sz.y <= sz.z ? 1 : 2);
+            float scale = Mathf.Abs(ls[ax]); if (scale < 1e-6f) continue;
+            Vector3 axis = ax == 0 ? bc.transform.right : ax == 1 ? bc.transform.up : bc.transform.forward;
+            float upSign = axis.y >= 0 ? 1f : -1f;
+            float want = 0.25f / scale, old = sz[ax];
+            var c = bc.center; c[ax] -= upSign * (want - old) * 0.5f; sz[ax] = want;
+            // et on la prolonge de 0,40 m vers le HAUT : il restait ~15 cm de vide entre le bord du palier et le début de la pente,
+            // Cosmo y tombait, glissait en arrière sur le coin et finissait sous l'escalier (trace du banc)
+            int lx = sz.x >= sz.y && sz.x >= sz.z ? 0 : (sz.y >= sz.z ? 1 : 2);
+            Vector3 lax = lx == 0 ? bc.transform.right : lx == 1 ? bc.transform.up : bc.transform.forward;
+            float ext = 0.40f / Mathf.Abs(ls[lx]), upL = lax.y >= 0 ? 1f : -1f;
+            sz[lx] += ext; c[lx] += upL * ext * 0.5f;
+            bc.size = sz; bc.center = c;
+        }
+        // couloir, au bout : le range-chaussures (0,61) et la barrière bébé (0,78) font un puits dont on ne ressort pas.
+        // La boîte de rangement de repli prévue par le plan (N2-COULOIR-LD) n'est plus dans la map : on la remet.
+        var carton = AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/CI_Carton.mat");
+        // trois cartons en escalier : sol -> 0,22 -> 0,42 -> 0,60 -> barrière 0,78. Chaque marche se prend en UN saut (0,26) :
+        // contre la barrière, le 2e saut devient un saut mural qui renvoie en arrière (testé au banc : 2 cartons ne suffisent pas)
+        foreach (var (bn, bx0, bx1, bh) in new[] { ("N2_LD_Carton_Repli_1", 11.46f, 11.66f, 0.22f), ("N2_LD_Carton_Repli_2", 11.66f, 11.86f, 0.42f), ("N2_LD_Carton_Repli_3", 11.86f, 12.06f, 0.60f) })
+        {
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube); box.name = bn;
+            box.transform.SetParent(hall.go.transform, true);
+            box.transform.position = hall.B2U((bx0 + bx1) * 0.5f, hall.info.lane_y, bh * 0.5f);
+            box.transform.rotation = Quaternion.LookRotation(depth, Vector3.up);
+            box.transform.localScale = new Vector3(bx1 - bx0, bh, 0.26f);
+            if (carton) box.GetComponent<MeshRenderer>().sharedMaterial = carton;
         }
     }
 
