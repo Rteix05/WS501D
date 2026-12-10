@@ -101,6 +101,42 @@ public class ToyCameraManager : MonoBehaviour
     }
     void OnDestroy() { if (Instance == this) Instance = null; }
 
+    // ---------------------------------------------------------------- jus : secousses et coup de zoom (ToyJuice, 04/12/2026)
+    [Header("Jus")]
+    [Tooltip("Gain global des secousses (0 = aucune)")] public float shakeGain = 1f;
+    [Tooltip("Gain global des coups de zoom (0 = aucun)")] public float kickGain = 1f;
+    CinemachineImpulseSource impulse; float fovKick, fovKickVel, appliedKick;
+    /// Petite secousse de caméra au point donné (amplitude en m, à l'échelle du jouet : 0,003 à 0,01).
+    public static void Shake(Vector3 at, float amp)
+    {
+        var m = Instance; if (!m || m.shakeGain <= 0f) return;
+        if (!m.impulse) m.SetupImpulse();
+        m.impulse.GenerateImpulseAtPositionWithVelocity(at, Random.insideUnitSphere.normalized * amp * m.shakeGain);
+    }
+    /// Coup de zoom (degrés de FOV ajoutés, + = on s'élargit), qui revient tout seul en douceur.
+    public static void Kick(float degrees) { var m = Instance; if (m) m.fovKick += degrees * m.kickGain; }
+    void SetupImpulse()
+    {
+        impulse = gameObject.GetComponent<CinemachineImpulseSource>();
+        if (!impulse) impulse = gameObject.AddComponent<CinemachineImpulseSource>();
+        var d = impulse.ImpulseDefinition;
+        d.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Bump;
+        d.ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform;
+        d.ImpulseDuration = 0.18f;
+        impulse.ImpulseDefinition = d;
+        void Listen(CinemachineCamera c) { if (c && !c.GetComponent<CinemachineImpulseListener>()) { var l = c.gameObject.AddComponent<CinemachineImpulseListener>(); l.Gain = 1f; l.UseCameraSpace = true; } }
+        Listen(mainCam); Listen(emoteCam);
+        if (railCams != null) foreach (var rc in railCams) if (rc != null) Listen(rc.cam);
+    }
+    void OnEnable() { RenderPipelineManager.beginCameraRendering += BeginCam; RenderPipelineManager.endCameraRendering += EndCam; }
+    void OnDisable() { RenderPipelineManager.beginCameraRendering -= BeginCam; RenderPipelineManager.endCameraRendering -= EndCam; }
+    void BeginCam(ScriptableRenderContext ctx, Camera c)
+    {
+        if (c != outputCamera || Mathf.Abs(fovKick) < 0.01f) { appliedKick = 0f; return; }
+        appliedKick = fovKick; c.fieldOfView += appliedKick;
+    }
+    void EndCam(ScriptableRenderContext ctx, Camera c) { if (c == outputCamera && appliedKick != 0f) { c.fieldOfView -= appliedKick; appliedKick = 0f; } }
+
     void Start()
     {
         var c = GroupCenter(); platformY = AveragePlatform(c.y);
@@ -125,6 +161,8 @@ public class ToyCameraManager : MonoBehaviour
         if (!mainCam || !group) return;
         float dt = Time.deltaTime;
         ApplyTuning();
+        if (!impulse) SetupImpulse();
+        fovKick = Mathf.Clamp(Mathf.SmoothDamp(fovKick, 0f, ref fovKickVel, 0.22f, Mathf.Infinity, Mathf.Max(dt, 1e-4f)), -6f, 8f);
         UpdateTargets(dt);
         Vector3 c = GroupCenter();
         SelectRail(c, false);

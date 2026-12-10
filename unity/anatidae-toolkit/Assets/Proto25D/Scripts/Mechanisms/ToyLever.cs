@@ -14,6 +14,8 @@ public class ToyLever : MonoBehaviour
     float anim;
 
     void Reset() { var c = GetComponent<SphereCollider>(); c.isTrigger = true; c.radius = 0.08f; }
+    [Tooltip("04/12/2026 : zone d'accroche généreuse (on attrape la poignée en tombant à côté)")] public float minRadius = 0.13f;
+    void Awake() { var c = GetComponent<SphereCollider>(); if (c && c.radius < minRadius) c.radius = minRadius; }
 
     void OnTriggerEnter(Collider other)
     {

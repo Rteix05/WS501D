@@ -689,3 +689,103 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - les hachures « feutre » ne remplissaient pas le bas des dessins hauts ;
   - la flèche « → » manquait dans la police ;
   - les crans d'escalade ont été ré-étagés (26 / 16 / 6 cm) pour que les sauts ne butent pas sous le cran du dessus.
+
+### 04/12/2026 : nuages réalistes du jardin (Claude Code + Blender MCP)
+- **Demande** : « change les nuages qui se trouvent dans le jardin, fait un truc réaliste ».
+- **Ce que l'IA a produit** : les 24 bandes plates `JD_Nuage_*_*` ont été remplacées par 8 plans `JD_Nuage_00` à `07`, avec 5 textures (`docs/niveaux/rework/textures/JD_Nuage_Tex_A…E.png`). Ce sont des stratus de coucher de soleil, mauves en haut et rosés-orangés en dessous, plus chauds côté soleil. Les textures sont générées par script (bruit fractal + numpy, sans image externe) et empaquetées dans le .blend. Les matériaux `JD_Nuage_Mat_A…E` sont des Principled avec image et alpha, donc compatibles avec l'export FBX vers Unity.
+- **Corrections** :
+  - 1er essai : nuages trop sombres et en boules, avec un halo clair ;
+  - la session multijoueur renommait les images en `.001` et les détachait des matériaux : elles ont été rebranchées à la main.
+
+### 04/12/2026 : ours, miroir et feu du salon (Claude Code + Blender MCP)
+- **Demande** : « refait le sal-ours aussi, sal cheminée miroir, met un vrai miroir, et même ajoute du feu au cheminée avec animation ».
+- **Ce que l'IA a produit** :
+  - **Ours (`SAL_Ours_*`)** : il est refait en un seul corps de peluche (métaballes converties en maillage), avec un tissu à reflets de velours et un grain de poils (`SAL_Ours_Fourrure`). S'y ajoutent un museau et l'intérieur des oreilles en velours crème, une truffe vernie, des yeux-boutons, des coussinets, une bouche et une couture brodées, et un nœud en satin rouge.
+  - **Miroir de cheminée** : le disque en laiton est remplacé par une vraie glace (`SAL_Cheminee_Miroir`, métal poli) dans un cadre mouluré en laiton (`SAL_Cheminee_Miroir_Cadre`). Une sonde de réflexion plane (`SAL_Miroir_Reflet`) est ajoutée et le raytracing EEVEE est activé.
+  - **Feu animé** : 8 flammes (`SAL_Feu_Flamme_*`) dans la collection `SAL_25_FEU_BLENDER_ONLY`. Elles ondulent sous un déplacement animé, avec un shader de bruit qui monte (cœur jaune, bords rouges), et leur hauteur vacille. La lumière `SAL_LUM_Feu_Cheminee` vacille aussi (modificateurs Noise) et les braises pulsent. L'animation boucle sur toute la timeline.
+  - `export_unity_proto25d.py` ignore désormais les collections `*BLENDER_ONLY*` : le feu sera à refaire en particules dans Unity.
+- **Corrections** : les ellipsoïdes des métaballes étaient mal dimensionnés, puis le cou avait un trou ; la session multijoueur a supprimé ou renommé des objets (`.001`) et mélangé deux versions d'un même matériau, qu'il a fallu recréer sous un nouveau nom.
+
+### 04/12/2026 (suite) : ours refait en peluche à poils, feu plus fourni (Claude Code + Blender MCP)
+- **Demande** : « change l'ours il est pas bien fait, et même le feu rajoute plus de feu et plus de détail ».
+- **Ours (`SAL_Ours` + enfants `SAL_Ours_*`)** :
+  - il est reconstruit en nounours articulé : torse, tête avec museau et joues intégrés, oreilles creuses, bras et jambes séparés. Les volumes sont fusionnés par un remesh en voxels, puis lissés ;
+  - vraie fourrure en particules de poils (environ 13 000 poils guides, 18 enfants chacun), racine foncée et pointes miel. Le museau reste ras grâce à un groupe de densité ;
+  - coussinets des pattes et semelles en feutrine avec points de couture, intérieur des oreilles en feutrine, yeux en perles vernies, truffe brodée (bump en bandes), bouche cousue ;
+  - collier et nœud en ruban satin, avec ailes bombées et pans coupés en V ;
+  - un modificateur Decimate (0,2), placé après les poils, allège l'export Unity (~19 k sommets au lieu de 94 k). Les poils ne partent pas dans Unity.
+- **Feu** : 22 flammes au lieu de 8. Les 3 bûches simples sont remplacées par 5 bûches détaillées (`SAL_Feu_Buche_*`) : écorce irrégulière, bouts entaillés, matériau carbonisé avec fissures incandescentes qui pulsent. S'y ajoutent des étincelles qui montent (particules, `SAL_Feu_Emetteur`) et une 2ᵉ lumière vacillante au ras des braises (`SAL_LUM_Feu_Braises`). Les braises rougeoient.
+- **Corrections** :
+  - avec les métaballes, la surface tombait à environ 60 % du rayon (ours maigre et en morceaux) : remplacées par le remesh en voxels ;
+  - poils longs de 1 m puis de 4 m (en mode « advanced », la longueur vient de la vitesse normale) ;
+  - lumières du feu collées aux bûches, qui les blanchissaient ;
+  - pans du nœud vus par la tranche ;
+  - décimation placée d'abord avant les poils, ce qui les aplatissait.
+
+### 04/12/2026 (suite) : jouets du tapis du salon détaillés (Claude Code + Blender MCP)
+- **Demande** : « détaille ça aussi » (petite voiture, cubes et ballon autour de l'ours, capture annotée).
+- **Session** : refait dans la bonne session multijoueur (`…_20261204_094115`). L'ours en peluche et les derniers réglages du feu y ont aussi été reportés, car la session précédente était déconnectée.
+- **Cubes** (`SAL_Cube_ABC_0…2`, remplacent `SAL_Cube_Tapis_*`) : cubes ABC en bois peint, arêtes arrondies, cadre gravé sur chaque face, lettres et chiffres en relief (A–I, 1–8, ★), grain du bois sous un vernis.
+- **Voiture** (`SAL_Voiture_Jouet` + 25 pièces) : caisse profilée et arrondie, habitacle qui se resserre vers le haut, vitres en retrait et montants, peinture rouge vernie à paillettes avec double bande blanche, pneus à sculptures, enjoliveurs, pare-chocs et rétroviseurs chromés, calandre, phares et feux arrière lumineux, châssis.
+- **Ballon** (`SAL_Ballon_Plage`, remplace `SAL_Ballon`) : ballon de plage en vinyle, 6 fuseaux colorés légèrement bombés, calottes blanches, coutures soudées en relief, valve, léger écrasement au contact du tapis.
+- **Corrections** : les anciens cubes avaient leur origine à la base (nouveaux cubes à moitié enterrés, remontés de 4 cm) ; racine carrée d'un nombre négatif au calcul des fuseaux du ballon.
+
+### 04/12/2026 : grappin v2 du proto 2,5D, gameplay, style et animations (Claude Code)
+- **Demande** : « il est pas bon au niveau de style, au niveau du gameplay… refaire toutes les animations et le gameplay ».
+- **Gameplay** (`Proto25DPlayer.cs`) :
+  - **visée continue** : meilleur point devant, dans le sens de l'input ;
+  - **pas d'accroche à travers un meuble** (test de visibilité) ;
+  - **crochet lancé** qui voyage jusqu'au point (`hookSpeed` 7 m/s), relâcher pendant le vol annule ;
+  - **corde qui retient sans être rigide** : du mou quand on passe au-dessus de l'ancre, et la gravité agit toujours ;
+  - **saut pendant le balancement = lâcher + saut** (F / Espace / pavé 1 / B1 ; ↑ sert toujours à grimper) ;
+  - **G maintenu** : raccroche le point suivant (enchaînement), jamais le même avant 0,5 s ou le sol ;
+  - **vitesse au lâcher plafonnée**.
+- **Style** (`ToyGrappleFx.cs`, nouveau, ajouté automatiquement au joueur) :
+  - réticule qui pulse sur le point visé ;
+  - crochet à 3 griffes qui tourne en vol et se referme en mordant ;
+  - corde « bonbon » jaune vers rose, qui ondule derrière le crochet, vibre à l'accroche, pend quand elle a du mou, s'affine tendue, et revient dans la main au lâcher ;
+  - éclair en anneau à l'accroche.
+- **Animations** :
+  - bras le plus visible tendu vers le crochet (IK) ;
+  - jambes qui traînent derrière le balancement, genoux pliés au creux ;
+  - corps qui suit la corde par un ressort (léger dépassement en bout d'arc) ;
+  - **vrille d'un tour** au lâcher rapide ou au saut-lâcher (double saut dans l'Animator).
+- **Réglages** : nouvelle section « 4b. Grappin v2 » de `ToyTuning` (`hookSpeed`, `grappleMinRise`, `grappleBehind`, `grappleLineOfSight`, `regrabCooldown`, `jumpReleaseMul`, `releaseFlipSpeed`, `slackAirControl`).
+- **À vérifier** : test en Play et pilote automatique (le test de visibilité peut refuser une ancre posée trop profondément dans un décor).
+
+### 04/12/2026 (suite) : caméra, contrôles, animations et effets du proto 2,5D (Claude Code + Unity CLI)
+- **Demande** : « règle la caméra, les animations et tout le gameplay pour qu'il soit un jeu bien développé et très amusant ». On garde le rythme posé : seulement la sensation, la réactivité, les animations, la caméra et les effets.
+- **Outil** : paquet `com.unity.pipeline` (Unity CLI) installé pour compiler, lancer le Play, piloter le bot et faire des captures depuis Claude Code.
+- **Ajouts** : `ToyJuice` (poussière, étincelles, traînée, hitstop) ; secousses Cinemachine Impulse et coup de FOV dans `ToyCameraManager` ; `Punch`, étirement et penché en vol dans `ToyProcedural` ; chute rapide (↓ en l'air) ; outil de captures `ToyMomentCapture`.
+- **Corrections trouvées par le pilote automatique** :
+  - le lâcher du grappin perdait la moitié de son élan (gravité « saut court » appliquée quand le saut n'était pas tenu) : le passage poêle → étagère du haut de la cuisine échouait toujours ;
+  - le levier de la porte du couloir inférieur était trop petit pour être attrapé en tombant (zone portée de 0,08 à 0,13 m) ;
+  - le test de visibilité du grappin bloquait l'applique du couloir à travers le dessus de la commode : désactivé par défaut.
+- **À vérifier en jouant** : force des secousses et du FOV (`shakeGain`, `kickGain`), quantité de poussière.
+
+### 04/12/2026 (suite) : mouvements avancés du proto 2,5D (Claude Code + Unity CLI)
+- **Demande** : « développe encore plus le gameplay ».
+- **Ajouts** (`Proto25DPlayer.cs`, section « 2c » de `ToyTuning`) : agrippé au mur, saut mural (rend le double saut), rattrapage de rebord, saut long depuis la glissade.
+- **Combos de style (`ToyStyle`) essayés puis retirés** à la demande de l'utilisateur : pas de texte au-dessus du joueur pour des mouvements normaux.
+- **Effets** : `ToyJuice` (poussière au mur, saut mural, saut long, rattrapage) et `ToyProcedural` (buste penché agrippé au mur).
+- **Tests en Play via la CLI** : saut mural unique ; saut long 0,61 m contre 0,34 m. Corrections : sauts muraux répétés dans la même fraction de seconde (verrou), saut long jamais déclenché car on lâche ↓ en sautant (tolérance de 0,12 s).
+
+### 04/12/2026 (suite) : caractère de Cosmo, action et panique (Claude Code + Unity CLI)
+- **Demande** : « mets encore plus d'animation et laisse le caractère faire des trucs qui font de l'action et paniquer des fois ».
+- **Nouveau** `ToyPersonality.cs` (poses par code par-dessus l'Animator) : panique près d'un danger, en longue chute, au bord du vide et après un coup (bras agités, moulinets, pédalage, tremblements, tête qui secoue, sueur) ; roulade à la réception, genoux groupés au double saut, regards inquiets au repos et en course. `ToyJuice` : gouttes de sueur.
+- **Vérifié en Play** avec une caméra de test en gros plan (planches d'images) et des mesures des os : bras au-dessus de la tête en panique ; roulade complète à la réception.
+- **Correction** : le clip « Falling » met Cosmo à plat ; il est redressé en chute (moitié en chute normale, presque debout en longue chute).
+- **Suite** (« rajoute animation quand il regarde en arrière ») : le simple tour de tête devient une séquence (buste et tête tournés vers la caméra, bras rejeté en arrière, double regard, il déglutit et transpire, se retourne d'un coup, sursaute, puis 0,9 s de panique). Vérifiée en Play sur des planches d'images, à l'arrêt et en course.
+
+### 04/12/2026 (suite) : grappin rouge, style et animation (Claude Code + Unity CLI)
+- **Demande** : « mets la couleur du grappin en rouge et mets-le mieux en animation et style ».
+- **`ToyGrappleFx.cs`** : corde rouge profond vers rouge vif, reflet qui court sur le câble, spirale en vol, griffes sur ressort qui claquent, corde qui s'épaissit à l'accroche, double onde de choc, coup de fouet au retour, viseur rouge qui se cale sur la cible. Crochet en métal rouge verni (URP Lit), avec collerette et anneau de corde. **`ToyJuice`** : étincelles d'accroche rouge orangé.
+- **Vérifié en Play** : passage de grappin du couloir rejoué par le pilote automatique, gros plans au lancer, à l'accroche, au balancement et au lâcher.
+- **Suite** (« fais une bonne animation quand il sprinte, mieux que celle de maintenant ») : couche de sprint dans `ToyPersonality`, calée sur la foulée du clip (buste penché, tête relevée, genoux hauts, talons qui remontent, bras qui pompent coudes à 90°, rebond) ; tassement au départ du boost ; poussière de sprint dans `ToyJuice`. Comparé en Play sur deux planches (course normale / sprint).
+
+### 04/12/2026 (suite) : vidéo et images de la mise à jour d'avancement (Claude Code + Unity CLI + Blender)
+- **Demande** : texte de mise à jour du site d'avancement, et une vidéo où l'on voit les nouvelles animations.
+- **Tournage** : script « réalisateur » lancé dans Unity, qui enchaîne sprint, saut long, grappin rouge (passage du couloir joué par le pilote automatique), longue chute et roulade, bord du vide, regard en arrière, panique après un coup, puis 7 s avec la caméra du jeu. Une caméra de tournage suit Cosmo et enregistre image par image, à 30 i/s fixes (`Time.captureFramerate`).
+- **Montage** : titres ajoutés avec Python (PIL), écrans d'intro et de fin, encodage en MP4 H.264 avec Blender 5.2 en arrière-plan (séquenceur, pas la session partagée).
+- **Sorties** : `docs/avancement/2026-12-04_animations_cosmo.mp4` (29 s, 1280×720) et 8 images dans `docs/avancement/images/`.
+- **Correction** : la première prise de la chute avait la caméra derrière un mur (silhouette seule) ; chute déplacée dans le couloir du bas.
