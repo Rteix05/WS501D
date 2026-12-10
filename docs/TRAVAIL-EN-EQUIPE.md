@@ -24,6 +24,10 @@ Mis en place le 10/12/2026. À lire par tout le groupe (et leurs Claude).
 - **Rahman (scène Niveau)** : `Proto25D_Couloir_Niveau` est à toi : décor `Map_*`, collisions, boosts, mécanismes, `Points_Grappin`. Les `.blend` et `.fbx` passent maintenant par LFS. Commite-les seulement aux étapes importantes (le quota LFS de GitHub est limité), pas à chaque retouche.
 - **Rafael (scène Lumières + fusion dans `main`)** : `Proto25D_Couloir_Lumieres` est à toi, ainsi que l'ambiance globale (couleur ambiante et Volume de la scène Jeu, à faire en accord avec Adam). Tu relis et fusionnes les PR dans `main`. `blender/Ma_session.blend` a des modifications locales à commiter ou à annuler.
 
+**À régler à deux :**
+- **Adam + Rahman : le saut long du salon.** Le pilote automatique (menu *Anatidae > Proto 2,5D > 5*) tourne en boucle à l'étape 87 (« SALON 87/108 saut long », vers x = 53 m). Le problème existait déjà avant le découpage des scènes. Il faut voir ensemble si c'est le décor (Niveau, Rahman) ou la portée du saut (Jeu, Adam) qui coince.
+- **Rafael + Adam : l'ambiance globale.** Elle est rangée dans la scène Jeu, mais c'est Rafael qui la règle. Rafael prévient Adam avant d'y toucher.
+
 ## 1. Une seule copie du projet : celle du dépôt
 
 Le projet Unity est **`unity/anatidae-toolkit/`** dans le dépôt WSA501D. On l'ouvre directement depuis là, avec Unity **6000.0.40f1** :
