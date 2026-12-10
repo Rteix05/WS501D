@@ -147,7 +147,7 @@ public class Proto25DAutopilot : MonoBehaviour
             45.0, 0.13, "m", 45.3, 0.35, "s", 45.65, 0.35, "m", 45.9, 0.44, "s", 46.45, 0.44, "m",
             46.65, 0.44, "m", 46.7, 0.44, "m", 46.95, 0.42, "c", 47.15, 0.42, "m", 47.5, 0.64, "s",
             47.7, 0.86, "s", 49.45, 0.86, "m", 49.6, 0.64, "c", 49.85, 0.56, "c", 50.4, 0.50, "c",
-            51.5, 0.50, "m", 52.35, 0.08, "c", 53.12, 0.08, "m", 53.75, 0.08, "j", 54.40, 0.08, "m", 54.60, 0.20, "s", 54.78, 0.38, "s",
+            51.5, 0.50, "m", 52.35, 0.08, "c", 52.55, 0.08, "m", 53.75, 0.08, "j", 54.40, 0.08, "m", 54.60, 0.20, "s", 54.78, 0.38, "s",
             54.88, 0.57, "s", 55.02, 0.76, "s", 55.14, 0.95, "s", 55.28, 1.14, "s", 55.40, 1.33, "s",
             55.52, 1.52, "s", 55.66, 1.71, "s", 55.85, 1.90, "s", 55.45, 2.10, "s", 47.65, 2.10, "m",
             47.70, 2.45, "g", 48.0, 2.75, "l", 57.55, 2.75, "m", 58.5, 1.30, "c", 59.0, 1.30, "m",
@@ -265,8 +265,10 @@ public class Proto25DAutopilot : MonoBehaviour
                 X = Mathf.Clamp(dx * 7f, -1f, 1f);
                 // long saut : on avance d'abord jusqu'au bord de la plateforme (sans tomber), puis on saute
                 bool runUp = s.mv == "s" && !jumpedThisStep && player.IsGrounded && Mathf.Abs(dx) > 0.24f && groundAhead;
+                // saut long (braises) : élan à pleine vitesse, appel à ~0,63 m de l'arrivée, avant les braises (53,2) : les pieds doivent être levés en arrivant au-dessus (portée d'un saut + double saut en course)
+                if (s.mv == "j" && !jumpedThisStep && player.IsGrounded && Mathf.Abs(dx) > 0.63f) runUp = true;
                 if (!runUp && !jumpedThisStep && player.IsGrounded && jumpCool <= 0) { Jump = true; jumpedThisStep = true; jumpCool = 0.25f; }
-                JumpHold = jumpedThisStep && !player.IsGrounded && hh < s.h + 0.1f;
+                JumpHold = jumpedThisStep && !player.IsGrounded && (s.mv == "j" ? v.y > 0f : hh < s.h + 0.1f);   // saut long : bouton tenu toute la montée (saut le plus long)
                 // double saut au sommet s'il manque de la hauteur, ou un peu de hauteur ET encore de la distance
                 if (s.mv == "j") X = Mathf.Abs(dx) > 0.05f ? Mathf.Sign(dx) : 0f;     // saut long (braises) : pleine vitesse
                 bool shortH = s.mv == "j" || hh < s.h + 0.02f || (hh < s.h + 0.12f && Mathf.Abs(dx) > 0.1f);

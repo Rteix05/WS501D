@@ -25,6 +25,7 @@ public class ToyGrappleFx : MonoBehaviour
     public Color hookColor = new Color(0.82f, 0.05f, 0.07f);
     public Color hookAccent = new Color(1f, 0.82f, 0.78f);      // pointes des griffes
     public Color gleam = new Color(1f, 0.8f, 0.72f);            // reflet qui court sur le câble
+    [Tooltip("Grappin façon Zoya : viseur sans cible et étincelle du crochet qui rebondit")] public Color missColor = new Color(0.78f, 0.78f, 0.84f);
     [Header("Corde")]
     public float ropeWidth = 0.008f;
     public int segments = 28;
@@ -66,12 +67,12 @@ public class ToyGrappleFx : MonoBehaviour
     void OnEnable()
     {
         if (!player) return;
-        player.GrappleFired += OnFired; player.GrappleAttached += OnAttached; player.GrappleReleased += OnReleased;
+        player.GrappleFired += OnFired; player.GrappleAttached += OnAttached; player.GrappleReleased += OnReleased; player.GrappleMissed += OnMissed;
     }
     void OnDisable()
     {
         if (!player) return;
-        player.GrappleFired -= OnFired; player.GrappleAttached -= OnAttached; player.GrappleReleased -= OnReleased;
+        player.GrappleFired -= OnFired; player.GrappleAttached -= OnAttached; player.GrappleReleased -= OnReleased; player.GrappleMissed -= OnMissed;
     }
 
     static Gradient Grad(Color a, Color b)
@@ -148,7 +149,10 @@ public class ToyGrappleFx : MonoBehaviour
         upper = left ? upperL : upperR; lower = left ? lowerL : lowerR; hand = left ? handL : handR;
         clawClose = 0f; hookSpin = 0f; retractT = -1f;
     }
-    void OnAttached(Transform t) { wobble = 1f; burstT = 0f; burstAt = t.position; }
+    void OnAttached(Transform t) { wobble = 1f; burstT = 0f; burstAt = t.position; burstMiss = false; }
+    bool burstMiss;
+    // grappin Zoya : le crochet a touché une surface non accrochable (ou rien) : il rebondit et revient dans la main
+    void OnMissed(Vector3 p, bool hit) { retractT = 0f; retractFrom = p; if (hit) { burstT = 0f; burstAt = p; burstMiss = true; } }
     void OnReleased(Vector3 v) { retractT = 0f; retractFrom = player.Anchor ? player.Anchor.position : player.HookPosition; }
 
     // ------------------------------------------------------------------ rendu
@@ -222,6 +226,12 @@ public class ToyGrappleFx : MonoBehaviour
             ring.enabled = true; ring.startColor = ring.endColor = locked;
             DrawRing(ring, (player.Anchor ? player.Anchor.position : tip), 0.02f, 0f);
         }
+        else if (player.ZoyaMode && player.controllable && !player.IsGrappling)
+        {   // grappin Zoya sans cible : petit viseur gris là où le crochet irait (il rebondira)
+            ring.enabled = true; var mc = missColor; mc.a = 0.55f; ring.startColor = ring.endColor = mc;
+            ring.widthMultiplier = 0.003f;
+            DrawRing(ring, player.ZoyaAimEnd(out _), 0.018f, ringPulse * 0.35f);
+        }
         else ring.enabled = false;
 
         // --- éclair d'accroche
@@ -232,7 +242,7 @@ public class ToyGrappleFx : MonoBehaviour
             else
             {
                 burst.enabled = true;
-                var c = locked; c.a = 1f - u; burst.startColor = burst.endColor = c;
+                var c = burstMiss ? missColor : locked; c.a = 1f - u; burst.startColor = burst.endColor = c;
                 burst.widthMultiplier = 0.006f * (1f - u);
                 DrawRing(burst, burstAt, 0.015f + 0.07f * (1f - (1f - u) * (1f - u)), 0f);
             }

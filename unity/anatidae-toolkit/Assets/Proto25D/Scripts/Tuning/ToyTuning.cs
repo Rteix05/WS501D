@@ -76,6 +76,18 @@ public class ToyTuning : ScriptableObject
     [Tooltip("Saut pendant le balancement : lâcher + saut (× vitesse d'un saut normal)")] public float jumpReleaseMul = 0.75f;
     [Tooltip("Vitesse au lâcher au-delà de laquelle Cosmo fait une vrille (m/s)")] public float releaseFlipSpeed = 1.05f;
     [Tooltip("Contrôle en l'air quand la corde a du mou (× airAccel)")] public float slackAirControl = 0.5f;
+    [Header("4c. Grappin façon Zoya (10/12/2026)")]
+    [Tooltip("Coché : grappin « Zoya » (visée libre, pendule pur, inertie gardée). Décoché : grappin v2 (assisté, façon Spider-Man)")] public bool grappleZoya = false;
+    [Tooltip("Angle de visée par défaut au-dessus de l'horizontale, vers l'avant (°)")] public float zoyaAimAngle = 55f;
+    [Tooltip("Angle de visée en maintenant ↑ (°)")] public float zoyaAimAngleUp = 80f;
+    [Tooltip("Angle de visée en maintenant ↓ (°)")] public float zoyaAimAngleDown = 30f;
+    [Tooltip("Tolérance autour de la direction visée : un point accrochable dans ce cône est attrapé (°)")] public float zoyaAimCone = 14f;
+    [Tooltip("Poussée du joueur sur l'arc (gauche/droite, m/s²)")] public float zoyaPump = 2.6f;
+    [Tooltip("Gravité du balancement (× gravité du perso) : plus haut = pendule plus rapide et plus franc")] public float zoyaGravityMul = 1.8f;
+    [Tooltip("Corde rigide en l'air : longueur exacte à chaque pas, jamais de mou (décoché : corde souple qui peut se détendre)")] public bool zoyaRigid = true;
+    [Tooltip("Frottement de l'air pendant le balancement (1/s, petit = pendule libre)")] public float zoyaDamping = 0.05f;
+    [Tooltip("Vitesse max pendant le balancement (m/s, sécurité)")] public float zoyaMaxSpeed = 3f;
+    [Tooltip("Vitesse d'enroulement / déroulement de la corde (↑/↓, m/s)")] public float zoyaReelSpeed = 0.6f;
     [Header("2b. Air v2 (04/12/2026)")]
     [Tooltip("Gravité × … quand on maintient ↓ en l'air (chute rapide)")] public float fastFallMul = 1.6f;
     [Header("2c. Mouvements avancés (04/12/2026)")]

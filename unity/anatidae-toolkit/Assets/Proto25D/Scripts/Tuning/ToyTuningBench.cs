@@ -50,6 +50,7 @@ public class ToyTuningBench : MonoBehaviour
         yield return Fall();
         yield return Slide();
         yield return Grapple();
+        yield return Zoya();
         yield return Castle();
 
         Proto25DAutopilot.Bench = false; Proto25DAutopilot.Active = false;
@@ -220,6 +221,74 @@ public class ToyTuningBench : MonoBehaviour
         }
         m["grappin_projection_portee_m"] = Along - xr; m["grappin_projection_hauteur_m"] = apex;
         m["grappin_parcours_total_m"] = Along - x0;
+        In(); yield return Settle(0.3f);
+    }
+
+    // ------------------------------------------------------------------ 6b. grappin façon Zoya (si grappleZoya)
+    // accroche visée, pendule libre (oscille, sans poussée), enroulement, lâcher qui garde la vitesse, tir raté qui rebondit
+    IEnumerator Zoya()
+    {
+        if (!p.ZoyaMode) yield break;
+        float dt = Time.fixedDeltaTime;
+        // a) accroche en l'air : ancre à 0,52 m, 55° au-dessus de l'horizontale (direction de visée par défaut)
+        anchor.position = O + R * 6f + Vector3.up * 1.6f;
+        Vector3 handOff = Vector3.up * p.height * 0.7f;
+        p.TeleportTo(anchor.position - R * 0.30f - Vector3.up * 0.43f - handOff, false);
+        In(0, false, false, true);
+        float t = 0; while (t < 0.6f && !p.IsGrappling) { t += dt; yield return new WaitForFixedUpdate(); }
+        m["zoya_accroche"] = p.IsGrappling ? 1 : 0;
+        if (!p.IsGrappling) { In(); yield break; }
+        // b) pendule libre (grappin tenu, aucune autre entrée) : inversions de sens et amplitude
+        int flips = 0; float last = 0, ampA = 0, ampB = 0, rope0 = p.RopeLength, slackMax = 0, periodT = -1, firstFlipT = -1;
+        t = 0;
+        while (t < 4f)
+        {
+            t += dt; yield return new WaitForFixedUpdate();
+            float vx = Vx; if (Mathf.Abs(vx) > 0.03f) { if (last != 0 && Mathf.Sign(vx) != Mathf.Sign(last)) { flips++; if (flips == 1) firstFlipT = t; else if (flips == 3) periodT = t - firstFlipT; } last = vx; }
+            slackMax = Mathf.Max(slackMax, Mathf.Abs(Vector3.Distance(p.HandPoint, anchor.position) - p.RopeLength));
+            float rel = Mathf.Abs(Vector3.Dot(p.transform.position - anchor.position, R));
+            if (t < 2f) ampA = Mathf.Max(ampA, rel); else ampB = Mathf.Max(ampB, rel);
+        }
+        m["zoya_pendule_inversions"] = flips;                  // >= 3 : ça oscille librement
+        m["zoya_pendule_amplitude_debut_m"] = ampA;
+        m["zoya_pendule_amplitude_fin_m"] = ampB;              // proche du début : peu d'amortissement
+        m["zoya_corde_longueur_m"] = rope0;
+        m["zoya_corde_ecart_max_m"] = slackMax;              // rigidité : ~0 = corde rigide
+        m["zoya_pendule_periode_s"] = periodT;               // aller-retour complet
+        // c) enroulement (↑ 0,5 s) puis déroulement (↓ 0,3 s)
+        In(0, true, false, true); yield return Settle(0.5f);
+        m["zoya_enroulement_m"] = rope0 - p.RopeLength;
+        float r1 = p.RopeLength;
+        In(0, false, true, true); yield return Settle(0.3f);
+        m["zoya_deroulement_m"] = p.RopeLength - r1;
+        // d) lâcher au creux de l'arc (vitesse max) : la vitesse doit être gardée
+        In(1, false, false, true); yield return Settle(1.0f);
+        In(0, false, false, true);
+        float prevSpeed = 0; t = 0;
+        while (t < 2f)
+        {
+            t += dt; yield return new WaitForFixedUpdate();
+            float sp = rb.linearVelocity.magnitude;
+            if (sp < prevSpeed - 0.002f && prevSpeed > 0.3f) break;   // on vient de passer le creux
+            prevSpeed = sp;
+        }
+        Vector3 vBefore = rb.linearVelocity;
+        In(); yield return new WaitForFixedUpdate();
+        Vector3 vAfter = rb.linearVelocity;
+        m["zoya_lacher_vitesse_avant_ms"] = vBefore.magnitude;
+        m["zoya_lacher_rapport_vitesse"] = vAfter.magnitude / Mathf.Max(1e-4f, vBefore.magnitude);   // ~1
+        m["zoya_lacher_ecart_direction_deg"] = Vector3.Angle(vBefore, vAfter);                      // ~0
+        t = 0; while (t < 3f && !p.IsGrounded) { t += dt; yield return new WaitForFixedUpdate(); }
+        // e) tir raté : le seul point accrochable est derrière (hors du cône) -> le crochet part, rebondit, n'accroche pas
+        yield return Place(10f);
+        anchor.position = O + R * 9.4f + Vector3.up * 0.5f;
+        bool missed = false; System.Action<Vector3, bool> onMiss = (pt, hit) => missed = true;
+        p.GrappleMissed += onMiss;
+        bool fired = false, grabbed = false;
+        In(0, false, false, true); t = 0;
+        while (t < 1f) { t += dt; yield return new WaitForFixedUpdate(); fired |= p.IsFiring; grabbed |= p.IsGrappling; }
+        p.GrappleMissed -= onMiss;
+        m["zoya_rate_lance"] = fired ? 1 : 0; m["zoya_rate_rebondit"] = missed ? 1 : 0; m["zoya_rate_accroche_par_erreur"] = grabbed ? 1 : 0;
         In(); yield return Settle(0.3f);
     }
 

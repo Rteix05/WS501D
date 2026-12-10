@@ -186,9 +186,11 @@ public class Proto25DPlayer : MonoBehaviour
         // grappin : on vise en continu (réticule), G lance le crochet, relâcher G lâche, saut = lâcher + saut
         regrabT -= Time.deltaTime;
         if (grounded) lastAnchor = null;
-        AimTarget = grappling || firing ? null : FindTarget();
+        AimTarget = grappling || firing ? null : (T.grappleZoya ? FindTargetZoya() : FindTarget());
         bool gHeld = GrappleHeld();
+        bool gPressed = gHeld && !gWasHeld; gWasHeld = gHeld;
         if (gHeld && !grappling && !firing && AimTarget) FireHook(AimTarget);
+        else if (T.grappleZoya && gPressed && !grappling && !firing) FireMiss();     // Zoya : rien d'accrochable visé -> le crochet part quand même et rebondit
         if (!gHeld) { if (grappling) ReleaseGrapple(false); else if (firing) CancelHook(); }
         else if (grappling && JumpReleaseDown()) { buffer = 0f; ReleaseGrapple(true); }
         if (!rb.isKinematic && transform.position.y < spawn.y - T.fallRespawnDepth) Respawn();
@@ -256,7 +258,7 @@ public class Proto25DPlayer : MonoBehaviour
                     : groundAccel * accelCurve.Evaluate(Mathf.Clamp01(Mathf.Abs(vx) / Mathf.Max(0.01f, speed)));
             if (LandLag > 0f) a *= T.landLagAccelMul;                          // réception lourde : on repart doucement
             if (wallLock > 0f && !grounded) { }                                // juste après un saut mural : pas de contrôle (on décolle du mur)
-            else if (!((launched || carry) && !grounded && Mathf.Abs(vx) > Mathf.Abs(target) && Mathf.Sign(vx) != -Mathf.Sign(target)))   // lancé / saut glissé : on ne freine pas en l'air
+            else if (!((launched || carry) && !grounded && Mathf.Abs(vx) > Mathf.Abs(target) && (Mathf.Abs(target) < 0.01f || Mathf.Sign(vx) != -Mathf.Sign(target))))   // (Mathf.Sign(0) = +1 : sans le test du 0, l'élan vers la gauche était freiné)   // lancé / saut glissé : on ne freine pas en l'air
                 vx = Mathf.MoveTowards(vx, target, a * dt);
         }
 
@@ -407,6 +409,62 @@ public class Proto25DPlayer : MonoBehaviour
         }
         return best;
     }
+    // ---------- grappin façon Zoya (10/12/2026, réglage « grappleZoya ») ----------
+    // 1. Visée libre : direction donnée par le joystick (devant, ↑ plus haut, ↓ plus bas), dans le plan du couloir.
+    //    Seuls les points accrochables (grapplePoints) dans un petit cône autour de cette direction sont attrapés ;
+    //    sinon le crochet part tout droit, touche le décor (ou rien) et rebondit (GrappleMissed).
+    // 2. Pendule pur : gravité + longueur de corde imposée + poussée gauche/droite du joueur, sans aide automatique.
+    // 3. ↑ / ↓ : enrouler / dérouler la corde. 4. Lâcher (relâcher B2) ou saut : la vitesse acquise est gardée telle quelle.
+    bool gWasHeld, missing, missHit; Vector3 missEnd;
+    /// Crochet raté : point d'arrivée, et vrai s'il a touché une surface (non accrochable).
+    public event System.Action<Vector3, bool> GrappleMissed;
+    public bool ZoyaMode => T.grappleZoya;
+    bool InUpAny() => InUp() || (controllable && !Auto && Axis(P + "_Vertical") > 0.5f);
+    /// Direction de visée du grappin Zoya (plan du couloir).
+    public Vector3 ZoyaAimDir
+    {
+        get
+        {
+            float x = InX(); float side = Mathf.Abs(x) > 0.3f ? Mathf.Sign(x) : facing;
+            float a = (InUpAny() ? T.zoyaAimAngleUp : InDown() ? T.zoyaAimAngleDown : T.zoyaAimAngle) * Mathf.Deg2Rad;
+            return (right * side * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a)).normalized;
+        }
+    }
+    /// Où irait le crochet sans cible : premier obstacle sur la ligne de visée (hit = vrai), sinon bout de la portée.
+    public Vector3 ZoyaAimEnd(out bool hit)
+    {
+        Vector3 hand = HandPoint, dir = ZoyaAimDir;
+        hit = Physics.Raycast(hand, dir, out var h, grappleRange, SolidMask, QueryTriggerInteraction.Ignore);
+        return hit ? h.point : hand + dir * grappleRange;
+    }
+    Transform FindTargetZoya()
+    {
+        if (grapplePoints == null || !controllable) return null;
+        Vector3 hand = HandPoint, aim = ZoyaAimDir;
+        float cosCone = Mathf.Cos(T.zoyaAimCone * Mathf.Deg2Rad);
+        Transform best = null; float bestScore = float.MaxValue;
+        foreach (var p in grapplePoints)
+        {
+            if (!p || (p == lastAnchor && regrabT > 0f)) continue;
+            Vector3 d = p.position - hand; d -= depth * Vector3.Dot(d, depth);        // plan 2D du joueur
+            float dist = d.magnitude;
+            if (dist > grappleRange || dist < minRope * 0.8f) continue;
+            float c = Vector3.Dot(d / dist, aim);
+            if (c < cosCone) continue;
+            if (Blocked(hand, p.position)) continue;                                  // un meuble devant : le crochet le touche d'abord
+            float score = (1f - c) * 4f + dist * 0.2f;                                // le plus près de la ligne de visée
+            if (score < bestScore) { bestScore = score; best = p; }
+        }
+        return best;
+    }
+    void FireMiss()
+    {
+        Vector3 hand = HandPoint;
+        missEnd = ZoyaAimEnd(out missHit);
+        firing = true; missing = true; hookTarget = null; hookPos = hand; swingDir = facing;
+        GrappleFired?.Invoke(null);
+    }
+
     static bool Blocked(Vector3 from, Vector3 to)
     {
         Vector3 d = to - from; float L = d.magnitude;
@@ -417,17 +475,23 @@ public class Proto25DPlayer : MonoBehaviour
 
     void FireHook(Transform t)
     {
-        firing = true; hookTarget = t; hookPos = HandPoint; swingDir = facing;
+        firing = true; missing = false; hookTarget = t; hookPos = HandPoint; swingDir = facing;
         GrappleFired?.Invoke(t);
     }
     void UpdateHook(float dt)
     {
+        if (missing)
+        {   // Zoya : le crochet va jusqu'au décor (ou au bout de la portée) puis rebondit, sans accrocher
+            hookPos = Vector3.MoveTowards(hookPos, missEnd, T.hookSpeed * dt);
+            if ((hookPos - missEnd).sqrMagnitude < 1e-6f) { missing = false; firing = false; GrappleMissed?.Invoke(missEnd, missHit); }
+            return;
+        }
         if (!hookTarget) { firing = false; return; }
         hookPos = Vector3.MoveTowards(hookPos, hookTarget.position, T.hookSpeed * dt);
         if (Vector3.Distance(HandPoint, hookTarget.position) > grappleRange * 1.3f) { firing = false; hookTarget = null; return; }   // trop loin : raté
         if ((hookPos - hookTarget.position).sqrMagnitude < 1e-6f) { firing = false; Attach(hookTarget); hookTarget = null; }
     }
-    void CancelHook() { firing = false; hookTarget = null; }
+    void CancelHook() { firing = false; missing = false; hookTarget = null; }
 
     void Attach(Transform best)
     {
@@ -436,6 +500,15 @@ public class Proto25DPlayer : MonoBehaviour
         swingDir = Mathf.Abs(ahead) > 0.03f ? Mathf.Sign(ahead) : facing;
         anchor = best; swingT = 0f; stuckSwing = 0f;
         ropeLen = Vector3.Distance(hand, best.position);
+        if (T.grappleZoya)
+        {   // Zoya : la corde garde la longueur au moment de l'accroche (pas de traction), le pendule fait le reste
+            ropeLen = ropeTarget = Mathf.Clamp(ropeLen, minRope, grappleRange); zipTimer = 0f;
+            grappling = true;
+            if (sliding) StopSlide();
+            GrappleAttached?.Invoke(best);
+            Play("Grapple", true);
+            return;
+        }
         // depuis le sol : phase « tirée » (la toile soulève Cosmo avant le balancement), sinon le pendule
         // voudrait d'abord descendre et Cosmo s'écraserait contre le sol
         zipTimer = grounded ? T.zipTimeGround : T.zipTimeAir;
@@ -452,6 +525,22 @@ public class Proto25DPlayer : MonoBehaviour
     {
         grappling = false;
         var v = rb.linearVelocity;
+        if (T.grappleZoya)
+        {   // Zoya : on garde exactement la vitesse du balancement ; le saut ajoute un vrai saut vers le haut
+            Vector3 zv = v;
+            if (withJump) zv.y = Mathf.Max(zv.y, 0f) + Mathf.Sqrt(2f * gravity * jumpHeight) * T.jumpReleaseMul;
+            rb.linearVelocity = zv;
+            usedDouble = false; buffer = 0f;
+            lastAnchor = anchor; regrabT = T.regrabCooldown;
+            flung = true; carry = true;            // pas de saut coupé ni de freinage en l'air : l'élan va jusqu'à l'atterrissage
+            float zx = Vector3.Dot(zv, right);
+            if (zv.magnitude > T.releaseFlipSpeed || withJump) { flipT = flipDur; flipDir = Mathf.Abs(zx) > 0.05f ? Mathf.Sign(zx) : facing; }
+            Jumped?.Invoke(withJump || flipT > 0f);
+            if (animator && withJump) animator.SetTrigger(HDouble);
+            GrappleReleased?.Invoke(zv);
+            PlayOneShot("Jump", 0.35f);
+            return;
+        }
         // projection : on garde (et amplifie un peu) la vitesse de l'arc ; lâcher en montée envoie haut et loin
         float rising = Mathf.Clamp01(v.y / 1.0f);
         Vector3 fwd = right * (Mathf.Abs(Vector3.Dot(v, right)) > 0.1f ? Mathf.Sign(Vector3.Dot(v, right)) : facing);
@@ -473,6 +562,7 @@ public class Proto25DPlayer : MonoBehaviour
     }
     void Swing(float x, float dt)
     {
+        if (T.grappleZoya) { SwingZoya(x, dt); return; }
         // la corde se raccourcit un peu juste après l'accroche (on tire sur la toile, plus vite pendant la
         // phase « tirée »), puis reste à longueur fixe
         zipTimer -= dt; swingT += dt;
@@ -523,6 +613,53 @@ public class Proto25DPlayer : MonoBehaviour
         }
         v -= depth * Vector3.Dot(v, depth);                          // on reste dans le plan du couloir
         v = Vector3.ClampMagnitude(v, swingMaxSpeed * 1.4f);
+        rb.linearVelocity = v;
+        ropeDir = -n; swingSpeed = Vector3.Dot(v, t);
+    }
+    void SwingZoya(float x, float dt)
+    {
+        swingT += dt;
+        // enrouler (↑) / dérouler (↓) la corde
+        if (InUpAny() || (Auto && Proto25DAutopilot.JumpHold)) ropeTarget = Mathf.Max(minRope, ropeTarget - T.zoyaReelSpeed * dt);
+        else if (InDown()) ropeTarget = Mathf.Min(grappleRange, ropeTarget + T.zoyaReelSpeed * dt);
+        ropeLen = ropeTarget;
+
+        Vector3 hand = rb.position + Vector3.up * height * 0.7f;
+        Vector3 d = hand - anchor.position;
+        float len = d.magnitude;
+        Vector3 n = d / Mathf.Max(len, 1e-4f);                       // de l'ancre vers la main
+        Vector3 t = Vector3.Cross(depth, n).normalized;
+        if (Vector3.Dot(t, right) < 0) t = -t;
+        Vector3 v = rb.linearVelocity;
+        v += Vector3.down * gravity * T.zoyaGravityMul * dt;           // gravité du balancement (plus franche que le saut)
+
+        if (T.zoyaRigid && (!grounded || len > ropeLen))
+        {
+            // corde RIGIDE : la vitesse est purement tangentielle (ni éloignement ni mou) et la position est
+            // recalée exactement à la longueur de corde (enroulement compris) ; au sol, elle peut se détendre
+            v -= n * Vector3.Dot(v, n);
+            v += t * x * T.zoyaPump * dt;
+            Vector3 fix = n * (ropeLen - len);
+            rb.position += fix; hand += fix;
+        }
+        else if (len >= ropeLen - 0.005f)
+        {
+            // contrainte de distance : la corde empêche de s'éloigner de l'ancre (pendule) ; elle peut se détendre
+            float vr = Vector3.Dot(v, n);
+            if (vr > 0f) v -= n * vr;
+            v += t * x * T.zoyaPump * dt;                               // le joueur se balance avec gauche / droite
+            float stretch = len - ropeLen;                              // corde trop longue (enroulement) : on rattrape la moitié par pas
+            if (stretch > 0f)
+            {   // vitesse vers l'ancre IMPOSÉE (pas ajoutée à chaque pas : sinon la corde rebondit et se détend)
+                float want = -Mathf.Min(stretch * 0.5f / dt, 2f), cur = Vector3.Dot(v, n);
+                if (cur > want) v += n * (want - cur);
+            }
+        }
+        else v += right * x * airAccel * T.slackAirControl * dt;      // corde molle : chute libre + un peu de contrôle
+
+        v *= Mathf.Exp(-T.zoyaDamping * dt);
+        v -= depth * Vector3.Dot(v, depth);                            // axe de profondeur verrouillé
+        v = Vector3.ClampMagnitude(v, T.zoyaMaxSpeed);
         rb.linearVelocity = v;
         ropeDir = -n; swingSpeed = Vector3.Dot(v, t);
     }
