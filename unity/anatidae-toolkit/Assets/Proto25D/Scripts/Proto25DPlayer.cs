@@ -680,6 +680,7 @@ public class Proto25DPlayer : MonoBehaviour
     {
         var e = Event.current;
         if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F1) { debugHud = !debugHud; e.Use(); }
+        if (ToyPartyManager.MasquerHud) return;   // menus ouverts (interface d'Adam) : pas d'aide de debug par-dessus
         GUI.color = new Color(1, 1, 1, 0.85f);
         GUI.Label(new Rect(16, 12, 1400, 24), "PROTO 2,5D   |   ← → / Q D : courir   ↑ / Espace / F : sauter (2× = double saut)   ↓ / S : glisser (saut pendant la glissade = saut long ; en l'air = chute rapide)   saut contre un mur = saut mural   G / Maj : grappin (maintenir = lancer sur le point visé ; ↑ grimper, ↓ descendre ; saut = lâcher + saut ; lâcher = projection)   H : boost   R : reprise   F1 : debug");
         if (debugHud)

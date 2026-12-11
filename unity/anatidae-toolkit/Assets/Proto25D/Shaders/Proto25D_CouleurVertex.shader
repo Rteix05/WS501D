@@ -12,22 +12,6 @@ Shader "Proto25D/CouleurVertex"
     {
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry+10" }
 
-        // silhouette : visible à travers le décor quand Cosmo est caché derrière un meuble
-        Pass
-        {
-            Name "Silhouette"
-            Tags { "LightMode"="SRPDefaultUnlit" }
-            ZTest Greater ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
-            HLSLPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) half4 _Color; half _Glossiness; half _Rim; CBUFFER_END
-            float4 vert (float4 v : POSITION) : SV_POSITION { return TransformObjectToHClip(v.xyz); }
-            half4 frag () : SV_Target { return half4(1.0, 0.82, 0.25, 0.55); }
-            ENDHLSL
-        }
-
         Pass
         {
             Name "ForwardLit"
