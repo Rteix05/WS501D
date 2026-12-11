@@ -55,7 +55,7 @@ sh outils/config-git-unity.sh                                            (Mac)
 | `Proto25D_Couloir_Niveau.unity` | **Niveau** : décor des pièces (`Map_*`), collisions, boosts, mécanismes (`Gameplay_Maison_RDC`), passage de porte, points de grappin | **Rahman** (maison Blender, level design) |
 | `Proto25D_Couloir_Lumieres.unity` | **Lumières** des pièces + ambiance globale (couleur ambiante, Volume de la scène Jeu) | **Adam** (éclairage, ambiance), qui fusionne aussi les branches dans `main` |
 
-Le responsable est le seul à modifier sa scène. Si quelqu'un d'autre a besoin d'y changer quelque chose, il le demande au responsable, ou bien il le prévient et attend son accord avant de la prendre. Les scripts (`.cs`) suivent la même logique : `Scripts/` et `Scripts/Camera/` pour Rafael, `Scripts/Mechanisms/` et les exports Blender (`Map/`) pour Rahman, `Editor/Proto25DLighting.cs` pour Adam.
+Le responsable est le seul à modifier sa scène. Si quelqu'un d'autre a besoin d'y changer quelque chose, il le demande au responsable, ou bien il le prévient et attend son accord avant de la prendre. Les scripts (`.cs`) suivent la même logique : `Scripts/` et `Scripts/Camera/` pour Rafael, `Scripts/Mechanisms/` et les exports Blender (`Map/`) pour Rahman, `Editor/Proto25DLighting.cs` et `Scripts/Lumieres/` pour Adam.
 
 - En ouvrant `Proto25D_Couloir`, Unity ouvre aussi les deux autres (menu *Anatidae > Proto 2,5D > Ouvrir les 3 scènes*). Le bouton Play marche comme avant.
 - Le **build WebGL** (menu 4) fusionne les 3 scènes dans une copie temporaire (`Assets/Proto25D/_Build/`, ignorée par Git). Le jeu livré est donc le même qu'avant.

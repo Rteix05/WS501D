@@ -24,9 +24,13 @@ public static class Proto25DLighting
     // (v2 : depuis le Forward+, toutes les lumières touchent chaque surface : valeurs divisées par ~2)
     public const float LampMax = 0.6f;        // lampes, suspensions, lanternes
     public const float WindowMax = 0.5f;      // aube, lune, fenêtres, portes
-    public const float AmbianceMax = 0.3f;    // grandes lumières de teinte (Ambiance, indigo)
-    public const float FillIntensity = 0.2f;  // remplissages / plafonds
-    public const float AccentMax = 0.25f;     // LED, veilleuses, écrans
+    public const float AmbianceMax = 0.15f;   // grandes lumières de teinte (Ambiance, indigo) ; v3 : le soleil et l'ambiant de ToyAmbiance font ce travail
+    public const float FillIntensity = 0.1f;  // remplissages / plafonds
+    public const float AccentMax = 0.12f;     // LED, veilleuses, écrans (v3 : plus faibles mais plus larges = plus de « ronds » sur les murs)
+    public const float AccentRange = 1.6f;    // portée minimale des petites lumières : la tache s'étale au lieu de faire un cercle net
+    public const float SpotSoft = 0.1f;       // angle intérieur des spots = 10 % de l'angle : bord du cône très doux
+    public const string SunName = "Lumieres_Soleil";
+    public static readonly string[] Retirees = { "Veilleuse_Etoile" };   // lumières jugées bizarres : éteintes
     public const float Desaturate = 0.3f;     // 0 = couleur d'origine, 1 = blanc
     public const float EmissionMax = 1.0f;    // plafond des émissifs (avant : jusqu'à 4) : sous le seuil du bloom
     public static readonly Color Ambient = new Color(0.20f, 0.19f, 0.27f);   // l'ambiant porte la lisibilité, les lampes ne font que des accents
@@ -64,8 +68,12 @@ public static class Proto25DLighting
     public static void Tune(Light lt, bool recolor)
     {
         string n = lt.name;
+        if (Has(n, Retirees)) { lt.enabled = false; return; }   // retirées à la demande (10/12/2026)
         if (lt.type == LightType.Directional)
+        {
+            if (n == SunName) return;                      // piloté par ToyAmbiance
             lt.intensity = Mathf.Min(lt.intensity, 0.35f);
+        }
         else if (Has(n, "Remplissage", "Plafond"))
             lt.intensity = FillIntensity * Scale(n, 40f);
         else if (Has(n, "Lampe", "Lanterne", "Suspension", "Lampadaire") && !Has(n, "LED", "Torche"))
@@ -86,6 +94,13 @@ public static class Proto25DLighting
             float l = c.r * 0.2126f + c.g * 0.7152f + c.b * 0.0722f;
             lt.color = Color.Lerp(c, new Color(l, l, l) * 1.4f, Desaturate);
         }
+        // v3 (10/12/2026) : plus de cercles nets sur les murs et le sol
+        if (lt.type == LightType.Spot)
+        {
+            if (lt.spotAngle < 45f) lt.spotAngle = 75f;     // fins pinceaux (baies vitrées) : un faisceau large et doux
+            lt.innerSpotAngle = lt.spotAngle * SpotSoft;
+        }
+        if (lt.type != LightType.Directional && lt.range < AccentRange) lt.range = AccentRange;
         // ombres douces seulement pour les lumières principales (les petites ombres sautillent)
         // et pas d'ombre sur les lumières ponctuelles (6 cartes d'ombre chacune : l'atlas en avait 25 → ombres floues qui scintillent)
         if (lt.type == LightType.Point || (lt.type == LightType.Spot && lt.intensity < LampMax)) lt.shadows = LightShadows.None;
@@ -156,4 +171,127 @@ public static class Proto25DLighting
         Debug.Log($"[Proto25D] Lumières confortables : {n} lumières, {m} matériaux émissifs, tonemapping Neutral.");
     }
 
+    // ---- 10/12/2026 (Adam) : ambiance par pièce, rangée dans la scène Lumières uniquement
+    [MenuItem("Anatidae/Proto 2,5D/10. Ambiance par pièce (scène Lumières)")]
+    public static void AddAmbiance()
+    {
+        var scene = EditorSceneManager.GetSceneByPath(Proto25DSceneSplit.LightScene);
+        if (!scene.IsValid() || !scene.isLoaded) { Debug.LogError("[Ambiance] Ouvre d'abord les 3 scènes (menu « Ouvrir les 3 scènes »)."); return; }
+        ToyAmbiance amb = null;
+        foreach (var root in scene.GetRootGameObjects()) { amb = root.GetComponentInChildren<ToyAmbiance>(true); if (amb) break; }
+        if (!amb)
+        {
+            var go = new GameObject("Lumieres_Ambiance");
+            Undo.RegisterCreatedObjectUndo(go, "Ambiance par pièce");
+            EditorSceneManager.MoveGameObjectToScene(go, scene);
+            amb = go.AddComponent<ToyAmbiance>();
+        }
+        else
+        {   // remet tous les réglages par défaut (sans supprimer le composant : ToyAmbianceDetails en dépend)
+            Undo.RecordObject(amb, "Ambiance par pièce");
+            var tmp = new GameObject("tmp_ambiance") { hideFlags = HideFlags.HideAndDontSave };
+            var neuf = tmp.AddComponent<ToyAmbiance>();
+            var soleilGarde = amb.soleil;
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(neuf), amb);
+            amb.soleil = soleilGarde;
+            Object.DestroyImmediate(tmp);
+        }
+        // doublons éventuels (ancienne version du menu)
+        foreach (var extra in amb.gameObject.GetComponents<ToyAmbiance>()) if (extra != amb) Undo.DestroyObjectImmediate(extra);
+        amb.pieces = ToyAmbiance.ParDefaut();
+
+        // lumières de la scène Lumières : bords doux, petites lumières étalées
+        int n = 0;
+        foreach (var root in scene.GetRootGameObjects())
+            foreach (var lt in root.GetComponentsInChildren<Light>(true))
+            {
+                Undo.RecordObject(lt, "Ambiance par pièce");
+                if (lt.type == LightType.Directional && lt.name != SunName) { lt.enabled = false; continue; }   // anciennes « lune » et « ambiance » : remplacées par le soleil
+                Tune(lt, false); EditorUtility.SetDirty(lt); n++;
+            }
+
+        // soleil : une seule directionnelle, avec ombres douces, qui entre par les fenêtres
+        Light sun = null;
+        foreach (var root in scene.GetRootGameObjects()) if (root.name == SunName) sun = root.GetComponent<Light>();
+        if (!sun)
+        {
+            var sgo = new GameObject(SunName);
+            Undo.RegisterCreatedObjectUndo(sgo, "Ambiance par pièce");
+            EditorSceneManager.MoveGameObjectToScene(sgo, scene);
+            sun = sgo.AddComponent<Light>();
+        }
+        sun.type = LightType.Directional;
+        sun.color = amb.pieces[3].soleil; sun.intensity = amb.pieces[3].soleilForce;
+        sun.transform.rotation = Quaternion.Euler(amb.pieces[3].soleilHauteur, 180f + amb.pieces[3].soleilCap, 0f);
+        sun.shadows = LightShadows.Soft; sun.shadowStrength = 0.85f;
+        sun.shadowBias = 0.02f; sun.shadowNormalBias = 0.2f;
+        sun.renderMode = LightRenderMode.ForcePixel;
+        var sunData = sun.GetComponent<UniversalAdditionalLightData>() ?? sun.gameObject.AddComponent<UniversalAdditionalLightData>();
+        sunData.softShadowQuality = SoftShadowQuality.Low;   // ombres douces les moins chères (borne WebGL)
+        amb.soleil = sun;
+        var det = amb.GetComponent<ToyAmbianceDetails>();
+        if (!det) det = Undo.AddComponent<ToyAmbianceDetails>(amb.gameObject);
+        else
+        {   // valeurs par défaut des détails aussi (rais, poussières, reflets, feu)
+            Undo.RecordObject(det, "Ambiance par pièce");
+            var tmp2 = new GameObject("tmp_details") { hideFlags = HideFlags.HideAndDontSave };
+            tmp2.AddComponent<ToyAmbiance>(); var neuf2 = tmp2.AddComponent<ToyAmbianceDetails>();
+            EditorJsonUtility.FromJsonOverwrite(EditorJsonUtility.ToJson(neuf2), det);
+            Object.DestroyImmediate(tmp2);
+        }
+        det.shaderRai = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Proto25D/Scripts/Lumieres/RaiLumiere.shader");
+        EditorUtility.SetDirty(det);
+        EditorUtility.SetDirty(sun);
+        EditorUtility.SetDirty(amb);
+        Debug.Log($"[Ambiance] {n} lumières adoucies, soleil « {SunName} » prêt.");
+        AddSsao();
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log($"[Ambiance] {amb.pieces.Count} pièces réglées sur « {amb.name} » (scène Lumières). Play pour voir.");
+    }
+
+
+    // ---- 10/12/2026 (Adam) : occlusion ambiante (SSAO) : coins, dessous des meubles et contacts au sol plus sombres
+    // (effet « maquette »). Ajoutée au renderer URP du projet (OUT_URP_Renderer), une seule fois. Réglée à l'échelle des jouets.
+    public const float SsaoIntensity = 0.9f, SsaoRadius = 0.18f, SsaoDirect = 0.35f;
+
+    [MenuItem("Anatidae/Proto 2,5D/11. Occlusion ambiante (SSAO)")]
+    public static void AddSsao()
+    {
+        var urp = GraphicsSettings.defaultRenderPipeline as UniversalRenderPipelineAsset;
+        if (!urp) { Debug.LogError("[SSAO] pas d'asset URP"); return; }
+        var list = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(urp) as ScriptableRendererData[];
+        var data = list != null && list.Length > 0 ? list[0] : null;
+        if (!data) { Debug.LogError("[SSAO] renderer URP introuvable"); return; }
+        var type = typeof(ScriptableRendererFeature).Assembly.GetType("UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusion");
+        if (type == null) { Debug.LogError("[SSAO] type introuvable dans cette version d'URP"); return; }
+        var feat = data.rendererFeatures.FirstOrDefault(f => f && f.GetType() == type);
+        if (!feat)
+        {
+            feat = (ScriptableRendererFeature)ScriptableObject.CreateInstance(type);
+            feat.name = "Occlusion ambiante (SSAO)";
+            AssetDatabase.AddObjectToAsset(feat, data);
+            data.rendererFeatures.Add(feat);
+            var mapF = typeof(ScriptableRendererData).GetField("m_RendererFeatureMap", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (mapF?.GetValue(data) is List<long> map && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feat, out _, out long id)) map.Add(id);
+        }
+        // réglages (champ privé m_Settings)
+        var sf = type.GetField("m_Settings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var st = sf?.GetValue(feat);
+        if (st != null)
+        {
+            void Set(string f, object v) { var fi = st.GetType().GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance); if (fi != null) fi.SetValue(st, System.Convert.ChangeType(v, fi.FieldType)); }
+            Set("Intensity", SsaoIntensity); Set("Radius", SsaoRadius); Set("DirectLightingStrength", SsaoDirect);
+            // pleine résolution + flou de qualité : sinon taches de « bruit » sur les murs (10/12/2026)
+            Set("Downsample", false);
+            void SetEnum(string f, string v) { var fi = st.GetType().GetField(f, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance); if (fi != null && fi.FieldType.IsEnum && System.Enum.IsDefined(fi.FieldType, v)) fi.SetValue(st, System.Enum.Parse(fi.FieldType, v)); }
+            SetEnum("Samples", "Medium"); SetEnum("BlurQuality", "High"); SetEnum("AOMethod", "InterleavedGradient");
+            Set("AfterOpaque", false);
+            sf.SetValue(feat, st);
+        }
+        feat.SetActive(true);
+        EditorUtility.SetDirty(feat); EditorUtility.SetDirty(data);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[SSAO] occlusion ambiante active sur {data.name} (intensité {SsaoIntensity}, rayon {SsaoRadius} m).");
+    }
 }
