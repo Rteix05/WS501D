@@ -11,7 +11,7 @@ DATA = {}
 exec(open(os.path.join(HERE, "rework_layout.py"), encoding="utf-8").read().split("if __name__ ==")[0], DATA)
 
 out = dict(floor=-2.60, lane_y=2.15, rooms=[])
-for key, name in (("CI", "COULOIR"), ("N3", "CUISINE"), ("SAL", "SALON")):
+for key, name in (("CI", "COULOIR"), ("N3", "CUISINE"), ("SAL", "SALON"), ("JD", "JARDIN")):
     r = DATA[name]
     out["rooms"].append(dict(
         key=key, title=r["titre"], x0=r["x0"], x1=r["x1"],

@@ -26,8 +26,8 @@ public static class Proto25DReworkBuilder
     [System.Serializable] public class Data { public float floor, lane_y; public Room[] rooms; }
 
     public static bool Available => File.Exists(JsonPath);
-    static readonly Dictionary<string, string> RoomFbx = new Dictionary<string, string> { { "CI", "Map_CI_CouloirInf" }, { "N3", "Map_N3_Cuisine" }, { "SAL", "Map_SAL_Salon" } };
-    static readonly Dictionary<string, string> RoomName = new Dictionary<string, string> { { "CI", "LE COULOIR D'EN BAS" }, { "N3", "LA CUISINE" }, { "SAL", "LE SALON" } };
+    static readonly Dictionary<string, string> RoomFbx = new Dictionary<string, string> { { "CI", "Map_CI_CouloirInf" }, { "N3", "Map_N3_Cuisine" }, { "SAL", "Map_SAL_Salon" }, { "JD", "Map_JD_Jardin" } };
+    static readonly Dictionary<string, string> RoomName = new Dictionary<string, string> { { "CI", "LE COULOIR D'EN BAS" }, { "N3", "LA CUISINE" }, { "SAL", "LE SALON" }, { "JD", "LE JARDIN" } };
 
     /// b2u : conversion Blender -> Unity (repères REF de la pièce) ; right / depth : axes du couloir de jeu.
     public static void Build(System.Func<float, float, float, Vector3> b2u, Vector3 right, Vector3 depth, List<Transform> grapple)
@@ -95,9 +95,21 @@ public static class Proto25DReworkBuilder
                         la.apexAbove = Mathf.Clamp(ceil - 0.17f - p.h, 0.12f, 0.45f);
                         var toaster = DecorNear(p.x0, p.x1, p.h - 0.25f, p.h + 0.02f).OrderBy(m => m.bounds.size.magnitude).LastOrDefault();
                         if (toaster) la.popVisual = toaster.transform; break;
+                    case "trampoline":   // filet-trampoline (bout de l'allée du jardin) : renvoie le jouet sur la plateforme nommée après « > »
+                        var tgtName = p.name.Contains(">") ? p.name.Substring(p.name.IndexOf('>') + 1).Trim() : "";
+                        var tgt = room.platforms.FirstOrDefault(q => q.name == tgtName);
+                        var tTrig = Box(n + "_Declencheur", p.x0, p.x1, p.h, p.h + 0.06f, true); var tLa = tTrig.gameObject.AddComponent<ToyLauncher>();
+                        float tlx = tgt != null ? (tgt.x0 + tgt.x1) * 0.5f : p.x0 - 3f, tlh = tgt != null ? tgt.h : 0f;
+                        tLa.target = P(tlx, tlh); tLa.apexAbove = Mathf.Max(0.3f, tlh - p.h + 0.25f);       // le sommet passe 25 cm au-dessus de la cible
+                        tLa.popVisual = ToyProps.Trampoline(r, (P(p.x0, p.h) + P(p.x1, p.h)) * 0.5f, Mathf.Abs(Vector3.Dot(P(p.x1, 0f) - P(p.x0, 0f), right)), p.h, Depth * 0.9f, depth,
+                            M("N3_Pot_Ficelle"), M("LD_Grappin_Or"), M("N2_Aspirateur_Noir"));
+                        break;
                     case "instable":
                         var un = slab.gameObject.AddComponent<ToyUnstable>();
                         un.visuals = DecorNear(p.x0, p.x1, p.h - 0.25f, p.h + 0.05f, "Coussin", "coussin").Select(m => m.transform).ToArray(); break;
+                    case "caisse":   // volume VISIBLE qui comble un trou du décor : pile de journaux ficelée (jardin), pas de plateforme invisible
+                        ToyProps.NewspaperStack(r, (P(p.x0, 0f) + P(p.x1, p.h)) * 0.5f, Mathf.Abs(Vector3.Dot(P(p.x1, 0f) - P(p.x0, 0f), right)), p.h, Depth * 0.9f, right, depth, M("M_Pages_Papier"), M("N3_Pot_Ficelle"));
+                        break;
                     case "piege":
                         Box(n + "_Zone", p.x0, p.x1, p.h, p.h + 0.12f, true).gameObject.AddComponent<ToyHazard>().Init(ToyHazard.Kind.Trap, p.name); break;
                     case "danger":
@@ -142,7 +154,8 @@ public static class Proto25DReworkBuilder
                     eye.GetComponent<MeshRenderer>().sharedMaterial = M("N2_Voyant_Rouge_Glow");
                     continue;
                 }
-                Box($"Danger_{room.key}_{d.name}", d.x0, d.x1, d.h - 0.02f, d.h + 0.06f, true).gameObject.AddComponent<ToyHazard>().Init(ToyHazard.Kind.Danger, d.name);
+                var dz = Box($"Danger_{room.key}_{d.name}", d.x0, d.x1, d.h - 0.02f, d.h + 0.06f, true).gameObject.AddComponent<ToyHazard>(); dz.Init(ToyHazard.Kind.Danger, d.name);
+                if (d.name.Contains("arroseur")) { dz.pulse = true; dz.pulsePeriod = 3.4f; dz.pulseOn = 1.4f; dz.pulseVisualName = "JD_Arroseur_Gouttes"; dz.spray = true; dz.sprayHeadName = "JD_Arroseur_Tete"; dz.sprayLand = P((d.x0 + d.x1) * 0.5f, 0f); dz.spraySpread = (d.x1 - d.x0) * 0.5f; }   // jet périodique : gouttes visibles = zone dangereuse
             }
             // ---- grappins
             foreach (var g in room.grapples)
@@ -151,6 +164,7 @@ public static class Proto25DReworkBuilder
                 grapple.Add(go.transform);
                 var v = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(v.GetComponent<Collider>());
                 v.transform.SetParent(go.transform, false); v.transform.localScale = Vector3.one * 0.03f; v.GetComponent<MeshRenderer>().sharedMaterial = M("LD_Grappin_Or");
+                if (room.key == "JD" && g.name.StartsWith("G2")) ToyProps.GrappleHook(r, go.transform.position, depth, 0.44f, M("N2_Aspirateur_Noir"), M("LD_Grappin_Or"));   // crochet visible au mur (le mur de la maison est à 0,44 m de la voie)
             }
             // ---- leviers : relié à la porte la plus proche, sinon au tiroir le plus proche
             foreach (var l in room.levers)

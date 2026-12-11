@@ -844,3 +844,10 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - Échelle 0,4 (taille de Cosmo) et tournée de 180° pour regarder vers +Z comme Cosmo.
   - `BananaAgent.overrideController` : mêmes états et paramètres que `Cosmo.controller`, avec les animations de la banane (Gangnam → Remontage, Cry → Ressort_Vide, Grapple → Falling, DoubleJump → Jump). On peut donc remplacer Cosmo par `BananaAgent.prefab` sans toucher au code. `BananaAgent_Demo.controller` : la clé tourne en boucle, pour une vitrine.
   - `CleQuiTourne.cs` : la clé tourne aussi pendant les autres animations, plus vite quand `Speed` monte (sauf pendant `Cle_Tourne`, `Remontage` et `Ressort_Vide`, qui la tournent déjà). Vérifié en Play : environ 230°/s à l'arrêt, environ 790°/s en sprint, aucune erreur.
+
+## Jardin, mécanismes et Blender (Rahman, 11/12/2026)
+- **Outils** : Claude Code (Unity pipeline pour les tests en Play, Blender MCP pour les matériaux), bot de test écrit en C# à partir du pilote automatique.
+- **Demandes principales** : brancher le jardin dans le proto, tester le gameplay et corriger les bugs (vélo solide, soft-lock du creux, saut de la benne), jet périodique de l'arroseur avec avertissement, filets trampoline, levier de la porte-fenêtre, corrections Blender de la PR d'Adam (vitres, ciels, bûches).
+- **Corrections apportées par l'équipe** : pas de colliders invisibles (les correctifs sont des volumes visibles), vélo gardé sans Rigidbody, fin de niveau retirée (cinématique faite par l'équipe), pas de modification du rail de caméra (scène de Rafael).
+- **Pièges notés** : le menu 2 écrase les scènes des autres, et Unity garde en mémoire une ancienne scène Lumières (l'ambiance d'Adam semble absente).
+

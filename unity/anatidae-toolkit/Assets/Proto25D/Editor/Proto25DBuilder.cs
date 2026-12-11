@@ -58,7 +58,7 @@ public static class Proto25DBuilder
             }
             mi.SaveAndReimport();
         }
-        foreach (var f in new[] { "N1_Chambre", "N2_Couloir", "CI_CouloirInf", "N3_Cuisine", "SAL_Salon" })
+        foreach (var f in new[] { "N1_Chambre", "N2_Couloir", "CI_CouloirInf", "N3_Cuisine", "SAL_Salon", "JD_Jardin" })
         {
             var map = (ModelImporter)AssetImporter.GetAtPath($"{Root}/Map/{f}.fbx");
             if (map == null) continue;
@@ -82,7 +82,7 @@ public static class Proto25DBuilder
         var room = LoadLevel("N1_Chambre");
         var hall = LoadLevel("N2_Couloir");
         // rework de la maison (26/11/2026) : le rez-de-chaussée continue vers la droite sur le même couloir de jeu (Y 2,15)
-        var rdc = new[] { "CI_CouloirInf", "N3_Cuisine", "SAL_Salon" }.Where(n => File.Exists($"{Root}/Map/{n}.fbx")).Select(LoadLevel).ToList();
+        var rdc = new[] { "CI_CouloirInf", "N3_Cuisine", "SAL_Salon", "JD_Jardin" }.Where(n => File.Exists($"{Root}/Map/{n}.fbx")).Select(LoadLevel).ToList();
         Vector3 right = room.AX.normalized, depth = room.AY.normalized;
         Debug.Log($"[Proto25D] Axes Blender->Unity  X={room.AX}  Y={room.AY}  Z={room.AZ}");
 
