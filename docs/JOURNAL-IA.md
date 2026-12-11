@@ -851,3 +851,11 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Corrections apportées par l'équipe** : pas de colliders invisibles (les correctifs sont des volumes visibles), vélo gardé sans Rigidbody, fin de niveau retirée (cinématique faite par l'équipe), pas de modification du rail de caméra (scène de Rafael).
 - **Pièges notés** : le menu 2 écrase les scènes des autres, et Unity garde en mémoire une ancienne scène Lumières (l'ambiance d'Adam semble absente).
 
+
+
+## Aspirateur-robot du couloir inférieur (Rahman, 11/12/2026)
+- **Demande** : remettre l'aspirateur-robot (patrouille du couloir inférieur), avec le modèle `RobotVacuum.glb` (puis `RobotVacuumv2.glb`), le faire sortir de sa station, le borner entre les cartons et l'armoire, et lui donner des attaques aléatoires visibles.
+- **Pipeline** : GLB → Blender (MCP) → FBX → Unity ; le builder (`Proto25DReworkBuilder`) l'instancie à la place du cylindre noir.
+- **Corrections** : modèle couché (rotation −90°), pivot au centre (robot enfoncé de 10 cm), anse blanche (le bord « Rim » se dressait à 92° dans les clips), balai trop grand, animations du FBX inutilisables (yeux et sourcils rentrent dans le corps).
+- **Choix** : attaques codées dans Unity (pose statique + mouvement du robot entier + particules + balai en primitives) plutôt que les clips du modèle. Zones de dégâts par attaque.
+- **Message préparé pour Claude Design** : demander un export avec squelette, quaternions, pose de repos = première image d'Idle, pivot au sol, 9 animations séparées.

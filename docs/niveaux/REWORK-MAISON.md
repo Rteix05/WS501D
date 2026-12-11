@@ -158,7 +158,7 @@ Les trois boucles suivent le même principe : on monte vers la droite, on revien
 **Reste à faire**
 - Agrandir la chambre, avec Ramo.
 - Coder les nouvelles mécaniques dans le prototype Unity : poignées et loquets-leviers qui ouvrent une porte, coussins instables.
-- Remettre de l'aspirateur-robot (patrouille du couloir inférieur) et décorer la façade du couloir.
+- ~~Remettre l'aspirateur-robot (patrouille du couloir inférieur)~~ : fait le 11/12/2026 (voir « Aspirateur-robot » plus bas). Reste à décorer la façade du couloir.
 - L'espace sous la chambre (ancien salon) est libre.
 
 #### Flanc du frigo et cartons (03/12/2026, suite)
@@ -196,3 +196,10 @@ Les trois boucles suivent le même principe : on monte vers la droite, on revien
 - Au-dessus de T4, chaque tablette dépasse moins que celle du dessous : on saute toujours depuis la partie libre.
 - **Hauteur libre** : sous T4, il reste 0,435 m au-dessus de T3. Le saut fait 0,41 m, tête comprise : on ne se cogne pas.
 - **Décor** : des lettres aimantées « OUT! » entre les tablettes. Les dessins et les cartes postales sont conservés.
+
+#### Aspirateur-robot du couloir inférieur (11/12/2026)
+- **Modèle** : `blender/RobotVacuumv2.glb` → `Assets/Proto25D/Personnage/Aspirateur/RobotVacuum.fbx` (31 cm de large, pose statique) et matériaux `Vac_*.mat`. Le balai du modèle est caché (il traîne au sol au repos).
+- **Station** : le robot attend dans sa station (x 26,5) et sort quand un joueur approche (6 m). Mécanisme `ToyHazard.patrolParked` / `wakeDistance`.
+- **Patrouille** : bornée entre le carton DONS (x 25,20) et l'armoire à chaussures (x 27,76), soit x 25,42 → 27,56. Il s'arrête 0,6 s à chaque bout et tourne en douceur.
+- **Attaques** (`Scripts/Mechanisms/ToyBossAttacks.cs`), une au hasard toutes les 1,5 à 4 s, sans répéter la précédente : aspiration (poussière tirée vers lui), balayage de brosse (un balai se lève et frappe le sol trois fois), souffle de poussière (anneau de particules), charge tournoyante (il fonce en tournant, traînée de poussière). Pendant l'attaque il s'arrête (sauf la charge) et une zone de dégâts s'active sur le moment fort.
+- **Animations du modèle non utilisées** : converties en FBX par Blender, elles déforment le robot (le bord se dresse en anse, yeux et sourcils rentrent dans le corps). Le GLB v2 lui-même est cohérent (première image d'Idle = pose de repos) : il faudrait lire ses courbes directement (`RobotVacuum_anim.json` n'est pas versionné) ou obtenir un modèle avec squelette.
