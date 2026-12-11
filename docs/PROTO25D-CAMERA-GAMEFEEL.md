@@ -271,3 +271,12 @@ Touches de debug :
   - le grille-pain (atterrissage sur le plan de travail) ;
   - les plaques chaudes (−1 PV puis retour), la clé (compteur) et les coussins (enfoncement).
 - **Limite du pilote automatique** : il ne sait pas escalader la tour de cartons du couloir inférieur (route principale) et s'arrête vers x = 23,6 m. Les routes des 3 pièces ont été vérifiées dans les données du level design (règles de saut v6). Il faut les jouer à la main.
+
+## Interface du jeu (HUD, 11/12/2026)
+
+- **Script** : `Assets/Proto25D/Scripts/UI/ToyHud.cs`. Il se crée tout seul au lancement (aucun objet à ajouter dans les scènes) et dessine l'interface en IMGUI à l'échelle 1920×1080. Il suit la maquette Figma.
+- **Éléments** : vies de chaque joueur (cœurs, ou « EN JEU / OUT ! » en mode versus), compte à rebours « avant l'aube » (`totalSeconds`, 10 min par défaut, rouge sous 1 min), mode (solo / coop / OUT!), numéro et nom de la pièce, clés de la pièce, barre de progression de la maison (chambre → couloir → couloir d'en bas → cuisine → salon → jardin) avec le jeton du joueur, et pastilles des joueurs, avec le visage de chaque personnage dans un anneau de sa couleur (`Resources/UI/Head_0..3.png` : J1 rouge, J2 bleu, J3 orange, J4 vert, découpés dans la maquette Figma). Design façon BD : ombres dures, cœur qui tremble quand on perd une vie, segments du chrono, étoiles de clés, autocollant « VITE !! » sous 1 min ou à 1 vie.
+- **Pièce en cours** : déterminée par le X du joueur le plus avancé (bornes dans `ToyHud.RoomX`, reprises des `*_info.json`).
+- **Dans `ToyPartyManager`** : l'ancien affichage de débogage ne s'affiche plus quand `ToyHud.Active` ; la bannière centrale est conservée. `ModeName` est devenu public et `IsOut(p)` a été ajouté.
+- **Pas encore dans le jeu** : jauge « vide / ok / surcharge » (mécanique à définir), compteur de pièces (remplacé par les clés), les portraits sont ceux de la maquette (à remplacer par des rendus des vrais modèles), message « VITE !! ».
+
