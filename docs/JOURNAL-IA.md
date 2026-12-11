@@ -851,3 +851,8 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Corrections apportées par l'équipe** : pas de colliders invisibles (les correctifs sont des volumes visibles), vélo gardé sans Rigidbody, fin de niveau retirée (cinématique faite par l'équipe), pas de modification du rail de caméra (scène de Rafael).
 - **Pièges notés** : le menu 2 écrase les scènes des autres, et Unity garde en mémoire une ancienne scène Lumières (l'ambiance d'Adam semble absente).
 
+## Interface du jeu d'après le Figma (Rahman, 11/12/2026)
+- **Demande** : reproduire dans le jeu l'interface de la maquette Figma (vies, compte à rebours, niveau, barre de progression, joueurs).
+- **Choix** : un seul script `ToyHud` en IMGUI (comme l'ancien affichage, sans canvas ni prefab), créé au lancement, pour ne pas toucher aux scènes ni au gameplay de Rafael. `ToyPartyManager` masque seulement son affichage de débogage.
+- **Vérifié** : compilation, console à 0 erreur, capture en cuisine (2 cœurs sur 3, clés 0/3, jeton J1 sur « CUISINE »).
+
