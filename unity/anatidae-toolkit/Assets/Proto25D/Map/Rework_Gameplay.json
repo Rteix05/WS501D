@@ -1617,6 +1617,343 @@
      2.8
     ]
    ]
+  },
+  {
+   "key": "JD",
+   "title": "6. Jardin au couchant (boucle : poubelles, benne, corniche, gouttiere, fenetre)",
+   "x0": 59.6,
+   "x1": 75.5,
+   "platforms": [
+    {
+     "name": "sol",
+     "x0": 59.6,
+     "x1": 75.5,
+     "h": 0.0,
+     "kind": "sol"
+    },
+    {
+     "name": "pot retourne",
+     "x0": 60.73,
+     "x1": 60.97,
+     "h": 0.18,
+     "kind": "plat"
+    },
+    {
+     "name": "grand pot",
+     "x0": 61.08,
+     "x1": 61.42,
+     "h": 0.36,
+     "kind": "plat"
+    },
+    {
+     "name": "arrosoir",
+     "x0": 61.78,
+     "x1": 62.02,
+     "h": 0.3,
+     "kind": "plat"
+    },
+    {
+     "name": "velo : pneu arriere",
+     "x0": 62.95,
+     "x1": 63.2,
+     "h": 0.14,
+     "kind": "plat"
+    },
+    {
+     "name": "velo : cadre",
+     "x0": 63.2,
+     "x1": 64.05,
+     "h": 0.27,
+     "kind": "plat"
+    },
+    {
+     "name": "velo : roue avant (tremplin)",
+     "x0": 64.05,
+     "x1": 64.4,
+     "h": 0.24,
+     "kind": "lanceur"
+    },
+    {
+     "name": "cagette",
+     "x0": 67.65,
+     "x1": 68.05,
+     "h": 0.36,
+     "kind": "plat"
+    },
+    {
+     "name": "composteur",
+     "x0": 68.15,
+     "x1": 68.6,
+     "h": 0.7,
+     "kind": "plat"
+    },
+    {
+     "name": "poubelle verte",
+     "x0": 68.72,
+     "x1": 69.28,
+     "h": 1.02,
+     "kind": "plat"
+    },
+    {
+     "name": "poubelle noire",
+     "x0": 69.32,
+     "x1": 69.88,
+     "h": 1.06,
+     "kind": "plat"
+    },
+    {
+     "name": "carton des DONS",
+     "x0": 70.0,
+     "x1": 70.8,
+     "h": 0.8,
+     "kind": "plat"
+    },
+    {
+     "name": "filet trampoline du creux > pile de journaux sur la benne",
+     "x0": 70.84,
+     "x1": 71.26,
+     "h": 0.08,
+     "kind": "trampoline"
+    },
+    {
+     "name": "benne bleue",
+     "x0": 71.26,
+     "x1": 72.54,
+     "h": 1.22,
+     "kind": "plat"
+    },
+    {
+     "name": "pile de journaux sur la benne",
+     "x0": 71.3,
+     "x1": 71.64,
+     "h": 1.38,
+     "kind": "caisse"
+    },
+    {
+     "name": "filet trampoline > benne bleue",
+     "x0": 73.0,
+     "x1": 73.45,
+     "h": 0.12,
+     "kind": "trampoline"
+    },
+    {
+     "name": "tablette du nichoir",
+     "x0": 70.55,
+     "x1": 71.15,
+     "h": 1.55,
+     "kind": "plat"
+    },
+    {
+     "name": "tablette haute",
+     "x0": 69.55,
+     "x1": 70.15,
+     "h": 1.85,
+     "kind": "plat"
+    },
+    {
+     "name": "corniche",
+     "x0": 66.78,
+     "x1": 69.1,
+     "h": 2.1,
+     "kind": "plat"
+    },
+    {
+     "name": "rebord de la fenetre",
+     "x0": 66.9,
+     "x1": 68.77,
+     "h": 2.75,
+     "kind": "plat"
+    }
+   ],
+   "blocks": [
+    {
+     "name": "",
+     "x0": 60.73,
+     "x1": 60.97,
+     "h0": 0,
+     "h1": 0.18,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 61.08,
+     "x1": 61.42,
+     "h0": 0,
+     "h1": 0.36,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 61.78,
+     "x1": 62.02,
+     "h0": 0,
+     "h1": 0.3,
+     "kind": "bloc"
+    },
+    {
+     "name": "filet trampoline",
+     "x0": 73.0,
+     "x1": 73.45,
+     "h0": 0,
+     "h1": 0.12,
+     "kind": "bloc"
+    },
+    {
+     "name": "velo : pneu arriere",
+     "x0": 62.95,
+     "x1": 63.2,
+     "h0": 0,
+     "h1": 0.14,
+     "kind": "bloc"
+    },
+    {
+     "name": "velo : cadre",
+     "x0": 63.2,
+     "x1": 64.05,
+     "h0": 0,
+     "h1": 0.27,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 67.65,
+     "x1": 68.05,
+     "h0": 0,
+     "h1": 0.36,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 68.15,
+     "x1": 68.6,
+     "h0": 0,
+     "h1": 0.7,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 68.75,
+     "x1": 69.25,
+     "h0": 0,
+     "h1": 1.02,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 69.35,
+     "x1": 69.85,
+     "h0": 0,
+     "h1": 1.06,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 70.0,
+     "x1": 70.8,
+     "h0": 0,
+     "h1": 0.8,
+     "kind": "bloc"
+    },
+    {
+     "name": "filet trampoline du creux",
+     "x0": 70.84,
+     "x1": 71.26,
+     "h0": 0,
+     "h1": 0.08,
+     "kind": "bloc"
+    },
+    {
+     "name": "",
+     "x0": 71.3,
+     "x1": 72.5,
+     "h0": 0,
+     "h1": 1.22,
+     "kind": "bloc"
+    },
+    {
+     "name": "pile de journaux sur la benne",
+     "x0": 71.3,
+     "x1": 71.64,
+     "h0": 1.22,
+     "h1": 1.38,
+     "kind": "bloc"
+    },
+    {
+     "name": "tablette du nichoir",
+     "x0": 70.55,
+     "x1": 71.15,
+     "h0": 1.515,
+     "h1": 1.55,
+     "kind": "plafond"
+    },
+    {
+     "name": "tablette haute",
+     "x0": 69.55,
+     "x1": 70.15,
+     "h0": 1.815,
+     "h1": 1.85,
+     "kind": "plafond"
+    },
+    {
+     "name": "corniche",
+     "x0": 66.78,
+     "x1": 69.1,
+     "h0": 2.06,
+     "h1": 2.1,
+     "kind": "plafond"
+    },
+    {
+     "name": "rebord de la fenetre",
+     "x0": 66.9,
+     "x1": 68.77,
+     "h0": 2.7,
+     "h1": 2.75,
+     "kind": "plafond"
+    }
+   ],
+   "grapples": [
+    {
+     "name": "G1 crochet de la gouttiere",
+     "x": 66.72,
+     "h": 2.45
+    },
+    {
+     "name": "G2 entre la tablette et la corniche",
+     "x": 69.3,
+     "h": 2.42
+    }
+   ],
+   "levers": [],
+   "keys": [
+    {
+     "name": "K1 sous la gouttiere",
+     "x": 66.4,
+     "h": 0.05
+    },
+    {
+     "name": "K2 au bout de l'allee",
+     "x": 74.9,
+     "h": 0.05
+    }
+   ],
+   "dangers": [
+    {
+     "name": "jet de l'arroseur",
+     "x0": 65.1,
+     "x1": 65.4,
+     "h": 0.15
+    }
+   ],
+   "ceiling": [
+    [
+     59.6,
+     4.6
+    ],
+    [
+     75.5,
+     4.6
+    ]
+   ]
   }
  ]
 }
