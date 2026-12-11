@@ -24,6 +24,9 @@ public class ToyHud : MonoBehaviour
 
     void Update() { t += Time.deltaTime; }
 
+    /// Remet le compte à rebours au départ (appelé par le menu au « COURS ! »).
+    public static void Relancer() { var h = FindFirstObjectByType<ToyHud>(); if (h) h.t = 0f; }
+
     /// Personnage joué : 0 Clic, 1 Kwak, 2 Cosmo, 3 Banane Agent (d'après le nom de l'objet ; Cosmo par défaut).
     static int CharIndex(Proto25DPlayer p)
     {
@@ -93,6 +96,7 @@ public class ToyHud : MonoBehaviour
     void OnGUI()
     {
         if (Proto25DPlayer.All.Count == 0) { Active = false; return; }
+        if (ToyPartyManager.MasquerHud) return;   // écran titre ou pause ouverts : le menu prend tout l'écran
         Active = true;
         scale = Screen.height / 1080f; var m = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
         float W = Screen.width / scale;

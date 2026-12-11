@@ -1,5 +1,5 @@
 /*
- Ambiance par pièce (Adam, scène Lumières) : v2 du 10/12/2026
+ Ambiance par pièce (Adam, scène Lumières) : v2 du 10/12/2026, jardin ajouté le 11/12/2026
  Posé sur « Lumieres_Ambiance » dans Proto25D_Couloir_Lumieres (menu Anatidae > Proto 2,5D > 10. Ambiance par pièce).
 
  Pour chaque pièce (repérée d'après les boîtes des décors Map_* de la scène Niveau) :
@@ -112,7 +112,21 @@ public class ToyAmbiance : MonoBehaviour
             ciel = new Color(0.35f, 0.31f, 0.43f), horizon = new Color(0.31f, 0.23f, 0.24f), sol = new Color(0.2f, 0.14f, 0.17f),
             brouillard = new Color(0.36f, 0.26f, 0.34f), brouillardDebut = 3f, brouillardFin = 26f,
             exposition = 0.35f, contraste = 12f, saturation = 13f, ombres = new Color(0.48f, 0.46f, 0.72f), hautesLumieres = new Color(0.85f, 0.6f, 0.45f), temperature = 7f, halo = 0.45f },
+        // 11/12/2026 : jardin de Rahman (X 59,6 → 75,5). Dehors : soleil rasant orange qui vient de la droite (JD_LUM_Couchant, x 75),
+        // ciel violet (JD_LUM_Ciel_Violet), fenêtre et lanterne ambre ; plus lumineux et plus saturé que l'intérieur, brouillard rose loin.
+        new Piece { nom = "Jardin (soleil rasant orange, ciel violet)", decor = "Map_JD_Jardin",
+            soleil = new Color(1f, 0.74f, 0.52f), soleilForce = 1.7f, soleilHauteur = 28f, soleilCap = 45f,
+            ciel = new Color(0.66f, 0.62f, 0.86f), horizon = new Color(0.66f, 0.54f, 0.54f), sol = new Color(0.36f, 0.4f, 0.3f),
+            brouillard = new Color(0.72f, 0.58f, 0.66f), brouillardDebut = 6f, brouillardFin = 36f,
+            exposition = 0.6f, contraste = 10f, saturation = 6f, ombres = new Color(0.5f, 0.56f, 0.78f), hautesLumieres = new Color(0.9f, 0.74f, 0.58f), temperature = 2f, halo = 0.35f },
     };
+
+    // pièces ajoutées après coup aux valeurs par défaut (ex. le jardin) : ajoutées à la liste de la scène sans toucher aux réglages existants
+    void CompleterPieces()
+    {
+        foreach (var d in ParDefaut())
+            if (!pieces.Exists(p => p.decor == d.decor)) pieces.Add(d);
+    }
 
     // ------------------------------------------------------------------ cycle de vie
     void OnEnable()
@@ -147,6 +161,7 @@ public class ToyAmbiance : MonoBehaviour
     void Preparer()
     {
         if (pieces == null || pieces.Count == 0) pieces = ParDefaut();
+        CompleterPieces();
         poids = new float[pieces.Count];
         DetruireVolumes();
         aSynchroniser = true;

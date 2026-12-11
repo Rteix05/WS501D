@@ -188,7 +188,7 @@ public class ToyPartyManager : MonoBehaviour
         }
     }
 
-    void ResetRound()
+    public void ResetRound()
     {
         StopAllCoroutines();
         outPlayers.Clear(); busy.Clear(); offTime.Clear();
@@ -209,7 +209,7 @@ public class ToyPartyManager : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- debug : joueur 2
-    void TogglePlayer2()
+    public void TogglePlayer2()
     {
         if (Proto25DPlayer.All.Count > 1)
         {
@@ -231,8 +231,11 @@ public class ToyPartyManager : MonoBehaviour
 
     public bool IsOut(Proto25DPlayer p) => outPlayers.Contains(p);
 
+    /// Interface des menus : cache cet affichage (et le HUD) pendant que l'écran titre ou la pause est ouvert.
+    public static bool MasquerHud;
     void OnGUI()
     {
+        if (MasquerHud) return;
         if (!ToyHud.Active) DebugHud();
         DrawBanner();
     }
