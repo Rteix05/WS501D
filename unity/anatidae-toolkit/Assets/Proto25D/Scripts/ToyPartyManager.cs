@@ -76,7 +76,7 @@ public class ToyPartyManager : MonoBehaviour
         bannerT -= Time.deltaTime;
     }
 
-    string ModeName => mode == Mode.Solo ? "SOLO" : mode == Mode.Coop ? "COOP" : "OUT! (VERSUS)";
+    public string ModeName => mode == Mode.Solo ? "SOLO" : mode == Mode.Coop ? "COOP" : "OUT! (VERSUS)";
 
     /// Jouet le plus avancé dans le sens du couloir de jeu.
     Proto25DPlayer Leader()
@@ -188,7 +188,7 @@ public class ToyPartyManager : MonoBehaviour
         }
     }
 
-    void ResetRound()
+    public void ResetRound()
     {
         StopAllCoroutines();
         outPlayers.Clear(); busy.Clear(); offTime.Clear();
@@ -209,7 +209,7 @@ public class ToyPartyManager : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- debug : joueur 2
-    void TogglePlayer2()
+    public void TogglePlayer2()
     {
         if (Proto25DPlayer.All.Count > 1)
         {
@@ -229,7 +229,18 @@ public class ToyPartyManager : MonoBehaviour
 
     void Banner(string s) { banner = s; bannerT = 2.2f; }
 
+    public bool IsOut(Proto25DPlayer p) => outPlayers.Contains(p);
+
+    /// Interface des menus : cache cet affichage (et le HUD) pendant que l'écran titre ou la pause est ouvert.
+    public static bool MasquerHud;
     void OnGUI()
+    {
+        if (MasquerHud) return;
+        if (!ToyHud.Active) DebugHud();
+        DrawBanner();
+    }
+
+    void DebugHud()
     {
         var st = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold };
         int y = 40;
@@ -241,6 +252,10 @@ public class ToyPartyManager : MonoBehaviour
         }
         foreach (var kv in ToyKey.Count)
         { GUI.Label(new Rect(16, y, 600, 28), $"Clés {kv.Key} : {kv.Value.got}/{kv.Value.total}", st); y += 24; }
+    }
+
+    void DrawBanner()
+    {
         if (bannerT > 0)
         {
             var b = new GUIStyle(GUI.skin.label) { fontSize = 46, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
