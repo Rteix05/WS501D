@@ -199,6 +199,7 @@ public static class Proto25DLighting
         // doublons éventuels (ancienne version du menu)
         foreach (var extra in amb.gameObject.GetComponents<ToyAmbiance>()) if (extra != amb) Undo.DestroyObjectImmediate(extra);
         amb.pieces = ToyAmbiance.ParDefaut();
+        AddMissingRoomLights(false);   // pièces arrivées après le découpage (jardin…) : leurs lumières dans la scène Lumières
 
         // lumières de la scène Lumières : bords doux, petites lumières étalées
         int n = 0;
@@ -293,5 +294,69 @@ public static class Proto25DLighting
         EditorUtility.SetDirty(feat); EditorUtility.SetDirty(data);
         AssetDatabase.SaveAssets();
         Debug.Log($"[SSAO] occlusion ambiante active sur {data.name} (intensité {SsaoIntensity}, rayon {SsaoRadius} m).");
+    }
+
+    // ---- 11/12/2026 (Adam) : lumières d'une pièce ajoutée après le découpage des scènes (ex. le jardin de Rahman).
+    // Les lumières des pièces vivent dans la scène Lumières (objet « Lumieres »). Quand une pièce arrive dans la scène Niveau,
+    // ses lumières (Map/<pièce>_info.json) n'y sont pas : ce menu crée celles qui manquent (mêmes règles que BuildLights),
+    // puis les adoucit comme les autres (Tune). Ne touche pas aux lumières déjà présentes : relançable sans risque.
+    [System.Serializable] class LFull { public string name, type; public float[] pos, dir, color; public float energy, spot; }
+    [System.Serializable] class MFull { public LFull[] lights; }
+
+    [MenuItem("Anatidae/Proto 2,5D/12. Lumières des pièces ajoutées (scène Lumières)")]
+    public static void AddMissingRoomLights() => AddMissingRoomLights(true);
+
+    public static int AddMissingRoomLights(bool save)
+    {
+        var scene = EditorSceneManager.GetSceneByPath(Proto25DSceneSplit.LightScene);
+        if (!scene.IsValid() || !scene.isLoaded) { Debug.LogError("[Lumières] Ouvre d'abord les 3 scènes."); return 0; }
+        var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Lumieres");
+        if (!root) { root = new GameObject("Lumieres"); EditorSceneManager.MoveGameObjectToScene(root, scene); Undo.RegisterCreatedObjectUndo(root, "Lumières des pièces"); }
+        var have = new HashSet<string>(scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Light>(true)).Select(l => l.name));
+        energies = null;
+        int n = 0;
+        foreach (var f in Directory.GetFiles("Assets/Proto25D/Map", "*_info.json"))
+        {
+            var room = Path.GetFileName(f).Replace("_info.json", "");
+            var mi = JsonUtility.FromJson<MFull>(File.ReadAllText(f));
+            if (mi?.lights == null || mi.lights.All(l => have.Contains(l.name))) continue;
+            // repère Blender -> Unity : objets REF_ du décor (scène Niveau), sinon la convention de la maison (x -> -x, y -> -z, z -> y)
+            Vector3 O = Vector3.zero, AX = Vector3.left, AY = Vector3.back, AZ = Vector3.up;
+            var map = GameObject.Find("Map_" + room);
+            if (map)
+            {
+                var ts = map.GetComponentsInChildren<Transform>(true);
+                Transform F(string k) => ts.FirstOrDefault(t => t.name == k);
+                if (F("REF_O") && F("REF_X") && F("REF_Y") && F("REF_Z") && (F("REF_X").position - F("REF_O").position).sqrMagnitude > 0.01f)
+                { O = F("REF_O").position; AX = F("REF_X").position - O; AY = F("REF_Y").position - O; AZ = F("REF_Z").position - O; }
+            }
+            else Debug.LogWarning($"[Lumières] Map_{room} absent de la scène : repère par défaut utilisé.");
+            foreach (var l in mi.lights)
+            {
+                if (have.Contains(l.name)) continue;
+                var go = new GameObject(l.name); Undo.RegisterCreatedObjectUndo(go, "Lumières des pièces");
+                go.transform.SetParent(root.transform, true);
+                go.transform.position = O + AX * l.pos[0] + AY * l.pos[1] + AZ * l.pos[2];
+                var dir = (AX * l.dir[0] + AY * l.dir[1] + AZ * l.dir[2]).normalized;
+                go.transform.rotation = Quaternion.LookRotation(dir, Mathf.Abs(dir.y) > 0.95f ? Vector3.forward : Vector3.up);
+                var lt = go.AddComponent<Light>();
+                lt.color = new Color(l.color[0], l.color[1], l.color[2]);
+                bool fill = l.name.Contains("Remplissage") || l.name.Contains("Plafond");
+                switch (l.type)
+                {
+                    case "SPOT": lt.type = LightType.Spot; lt.spotAngle = Mathf.Clamp(l.spot, 20, 150); break;
+                    case "AREA": lt.type = fill ? LightType.Point : LightType.Spot; lt.spotAngle = 130; break;
+                    case "SUN": lt.type = LightType.Directional; break;
+                    default: lt.type = LightType.Point; break;
+                }
+                lt.range = fill ? 4.5f : Mathf.Clamp(0.6f + Mathf.Sqrt(l.energy) * 0.45f, 0.9f, 5f);
+                Tune(lt, true);
+                n++; have.Add(l.name);
+            }
+            Debug.Log($"[Lumières] {room} : lumières ajoutées à la scène Lumières.");
+        }
+        if (n > 0 && save) { EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); }
+        Debug.Log($"[Lumières] {n} lumière(s) ajoutée(s).");
+        return n;
     }
 }
