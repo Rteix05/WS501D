@@ -275,8 +275,8 @@ Touches de debug :
 ## Interface du jeu (HUD, 11/12/2026)
 
 - **Script** : `Assets/Proto25D/Scripts/UI/ToyHud.cs`. Il se crée tout seul au lancement (aucun objet à ajouter dans les scènes) et dessine l'interface en IMGUI à l'échelle 1920×1080. Il suit la maquette Figma.
-- **Éléments** : vies de chaque joueur (cœurs, ou « EN JEU / OUT ! » en mode versus), compte à rebours « avant l'aube » (`totalSeconds`, 10 min par défaut, rouge sous 1 min), mode (solo / coop / OUT!), numéro et nom de la pièce, clés de la pièce, barre de progression de la maison (chambre → couloir → couloir d'en bas → cuisine → salon → jardin) avec le jeton du joueur, et pastilles des joueurs.
+- **Éléments** : vies de chaque joueur (cœurs, ou « EN JEU / OUT ! » en mode versus), compte à rebours « avant l'aube » (`totalSeconds`, 10 min par défaut, rouge sous 1 min), mode (solo / coop / OUT!), numéro et nom de la pièce, clés de la pièce, barre de progression de la maison (chambre → couloir → couloir d'en bas → cuisine → salon → jardin) avec le jeton du joueur, et pastilles des joueurs, avec la tête du personnage (portrait `Resources/UI/Head_Cosmo.png`).
 - **Pièce en cours** : déterminée par le X du joueur le plus avancé (bornes dans `ToyHud.RoomX`, reprises des `*_info.json`).
 - **Dans `ToyPartyManager`** : l'ancien affichage de débogage ne s'affiche plus quand `ToyHud.Active` ; la bannière centrale est conservée. `ModeName` est devenu public et `IsOut(p)` a été ajouté.
-- **Pas encore dans le jeu** : jauge « vide / ok / surcharge » (mécanique à définir), compteur de pièces (remplacé par les clés), visages des personnages (pastilles colorées J1…J4), message « VITE !! ».
+- **Pas encore dans le jeu** : jauge « vide / ok / surcharge » (mécanique à définir), compteur de pièces (remplacé par les clés), visages des autres personnages (Clic, Kwak, Banane Agent : seul le portrait de Cosmo existe, `Resources/UI/Head_Cosmo.png`, utilisé pour tous les joueurs, teinté en vert pour J2), message « VITE !! ».
 

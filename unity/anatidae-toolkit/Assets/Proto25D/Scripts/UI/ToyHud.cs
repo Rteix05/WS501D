@@ -16,13 +16,24 @@ public class ToyHud : MonoBehaviour
     static readonly Color Panel = new Color(.13f, .11f, .24f, .93f), Edge = new Color(.38f, .33f, .6f, 1f), Gold = new Color(1f, .8f, .2f), Teal = new Color(.1f, .75f, .65f), Red = new Color(1f, .3f, .38f), Dim = new Color(.28f, .26f, .4f);
     static readonly Color[] PlayerCol = { new Color(.95f, .26f, .28f), new Color(.25f, .5f, 1f), new Color(.2f, .78f, .4f), new Color(1f, .6f, .15f) };
 
-    float t; float scale = 1f;
+    Texture2D head; float t; float scale = 1f;
     readonly System.Collections.Generic.Dictionary<string, GUIStyle> styles = new System.Collections.Generic.Dictionary<string, GUIStyle>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot() { if (FindFirstObjectByType<ToyHud>() == null) new GameObject("ToyHud").AddComponent<ToyHud>(); }
 
     void Update() { t += Time.deltaTime; }
+
+    /// Visage rond d'un joueur : fond de sa couleur + portrait de sa tête (J2 : même modèle, teinté comme en jeu).
+    void Face(Rect r, Proto25DPlayer p, float border = 4f)
+    {
+        Box(r, PlayerCol[Mathf.Clamp(p.playerIndex, 0, 3)], r.width / 2, Color.white, border);
+        if (!head) head = Resources.Load<Texture2D>("UI/Head_Cosmo");
+        if (!head) { Txt(r, "J" + (p.playerIndex + 1), (int)(r.width * .4f), Color.white); return; }
+        var tint = p.playerIndex == 1 ? new Color(.75f, 1f, .8f) : Color.white;
+        var inner = new Rect(r.x + border, r.y + border, r.width - 2 * border, r.height - 2 * border);
+        GUI.DrawTexture(inner, head, ScaleMode.ScaleAndCrop, true, 0, tint, Vector4.zero, new Vector4(inner.width / 2, inner.width / 2, inner.width / 2, inner.width / 2));
+    }
     void OnDisable() { Active = false; }
 
     float LeadX() { float m = float.MinValue; foreach (var p in Proto25DPlayer.All) m = Mathf.Max(m, -p.transform.position.x); return m; }
@@ -61,8 +72,7 @@ public class ToyHud : MonoBehaviour
         foreach (var p in Proto25DPlayer.All)
         {
             var r = new Rect(24, y, 360, 84); Box(r, Panel, 40, Edge);
-            var pc = PlayerCol[Mathf.Clamp(p.playerIndex, 0, 3)];
-            var face = new Rect(r.x + 10, r.y + 10, 64, 64); Box(face, pc, 32, Color.white, 4); Txt(face, "J" + (p.playerIndex + 1), 26, Color.white);
+            var face = new Rect(r.x + 8, r.y + 8, 68, 68); Face(face, p);
             if (versus) Txt(new Rect(r.x + 90, r.y, 250, r.height), pm.IsOut(p) ? "OUT !" : "EN JEU", 34, pm.IsOut(p) ? Red : Teal, TextAnchor.MiddleLeft);
             else for (int i = 0; i < p.maxHp; i++) Txt(new Rect(r.x + 86 + i * 82, r.y + 4, 80, 80), "♥", 70, i < p.hp ? Red : Dim);
             y += 96;
@@ -100,14 +110,14 @@ public class ToyHud : MonoBehaviour
             var dot = new Rect(nx - 13, ly - 13, 26, 26); Box(dot, i == room ? Teal : done ? Gold : Dim, 13, new Color(.1f, .08f, .2f), 3);
             Txt(new Rect(nx - 70, ly + 16, 140, 26), RoomShort[i], 18, i == room ? Color.white : new Color(.7f, .68f, .85f));
         }
-        var tok = new Rect(Mathf.Clamp(fx, x0, x1) - 22, ly - 52, 44, 44); Box(tok, PlayerCol[0], 22, Color.white, 4); Txt(tok, "J1", 18, Color.white);
+        var tok = new Rect(Mathf.Clamp(fx, x0, x1) - 26, ly - 62, 52, 52); Face(tok, Proto25DPlayer.All[0], 3);
 
         // ---- pastilles des joueurs (bas gauche)
         float px = 24;
         foreach (var p in Proto25DPlayer.All)
         {
-            var c = new Rect(px, 1080 - 70, 120, 48); Box(c, PlayerCol[Mathf.Clamp(p.playerIndex, 0, 3)], 24, Color.white, 3); Txt(c, "J" + (p.playerIndex + 1), 26, Color.white);
-            px += 134;
+            var c = new Rect(px, 1080 - 84, 60, 60); Face(c, p, 3); Txt(new Rect(px + 66, 1080 - 84, 70, 60), "J" + (p.playerIndex + 1), 28, PlayerCol[Mathf.Clamp(p.playerIndex, 0, 3)], TextAnchor.MiddleLeft);
+            px += 150;
         }
         GUI.matrix = m;
     }
