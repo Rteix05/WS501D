@@ -24,10 +24,20 @@ public class ToyHud : MonoBehaviour
 
     void Update() { t += Time.deltaTime; }
 
+    /// Personnage joué : 0 Clic, 1 Kwak, 2 Cosmo, 3 Banane Agent (d'après le nom de l'objet ; Cosmo par défaut).
+    static int CharIndex(Proto25DPlayer p)
+    {
+        string n = p.name.ToLowerInvariant();
+        if (n.Contains("clic")) return 0;
+        if (n.Contains("kwak") || n.Contains("duck")) return 1;
+        if (n.Contains("banane") || n.Contains("banana")) return 3;
+        return 2;
+    }
+
     /// Visage rond d'un joueur : portrait propre à son personnage (Resources/UI/Head_0..3) dans un anneau de sa couleur.
     void Face(Rect r, Proto25DPlayer p, float border = 4f)
     {
-        int i = Mathf.Clamp(p.playerIndex, 0, 3);
+        int i = CharIndex(p);
         if (heads == null) heads = new Texture2D[4];
         if (!heads[i]) heads[i] = Resources.Load<Texture2D>("UI/Head_" + i);
         float rad = r.width / 2;
