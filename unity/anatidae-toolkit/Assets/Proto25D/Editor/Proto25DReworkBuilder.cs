@@ -145,13 +145,21 @@ public static class Proto25DReworkBuilder
                     var bot = Box($"Danger_{room.key}_Aspirateur", d.x0, d.x0 + 0.30f, 0f, 0.09f, true);
                     var hz = bot.gameObject.AddComponent<ToyHazard>(); hz.Init(ToyHazard.Kind.Danger, "l'aspirateur");
                     var rbb = bot.gameObject.AddComponent<Rigidbody>(); rbb.isKinematic = true;
-                    hz.patrol = true; hz.patrolA = bot.transform.position; hz.patrolB = P(d.x1 - 0.15f, 0.045f); hz.patrolSpeed = 0.3f;
-                    var vis = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(vis.GetComponent<Collider>());
-                    vis.name = "Aspirateur_Robot"; vis.transform.SetParent(bot.transform, false); vis.transform.localScale = new Vector3(0.30f / 1f, 0.04f, 0.30f);
-                    vis.GetComponent<MeshRenderer>().sharedMaterial = M("N2_Aspirateur_Noir");
-                    var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(eye.GetComponent<Collider>());
-                    eye.name = "Oeil_Rouge"; eye.transform.SetParent(bot.transform, false); eye.transform.localPosition = new Vector3(0, 0.05f, 0.12f); eye.transform.localScale = Vector3.one * 0.04f;
-                    eye.GetComponent<MeshRenderer>().sharedMaterial = M("N2_Voyant_Rouge_Glow");
+                    hz.patrol = true; hz.patrolA = bot.transform.position; hz.patrolB = P(d.x1 - 0.15f, 0.045f); hz.patrolSpeed = 0.3f; if (room.key == "CI") { hz.patrolA = P(25.42f, 0.045f); hz.patrolB = P(27.56f, 0.045f); bot.transform.position = hz.patrolA; hz.patrolParked = true; hz.patrolStartU = (P(26.5f, 0f).x - hz.patrolA.x) / (hz.patrolB.x - hz.patrolA.x); hz.wakeDistance = 6f; }
+                    var vacPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Proto25D/Personnage/Aspirateur/RobotVacuum.fbx");
+                    if (vacPrefab != null)
+                    {
+                        var vis = (GameObject)Object.Instantiate(vacPrefab); vis.name = "Aspirateur_Robot"; vis.transform.SetParent(bot.transform, false);
+                        vis.transform.localPosition = new Vector3(0, -0.043f, 0); vis.transform.localRotation = Quaternion.Euler(-90f, 180f, 0);
+                        foreach (var rr in vis.GetComponentsInChildren<Renderer>()) rr.sharedMaterials = System.Array.ConvertAll(rr.sharedMaterials, m => VacMat(m != null ? m.name : "Black"));
+                        foreach (var rr2 in vis.GetComponentsInChildren<Renderer>()) if (rr2.name.StartsWith("Broom")) rr2.enabled = false; // le balai-anse fait ressembler le robot à une marmite
+                        var an0 = vis.GetComponent<Animation>(); if (an0 != null) Object.DestroyImmediate(an0); // clips du FBX inutilisés
+                        var atk = vis.AddComponent<ToyBossAttacks>(); atk.hazard = hz;
+                        continue;
+                    }
+                    var vis0 = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.DestroyImmediate(vis0.GetComponent<Collider>());
+                    vis0.name = "Aspirateur_Robot"; vis0.transform.SetParent(bot.transform, false); vis0.transform.localScale = new Vector3(0.30f, 0.04f, 0.30f);
+                    vis0.GetComponent<MeshRenderer>().sharedMaterial = M("N2_Aspirateur_Noir");
                     continue;
                 }
                 var dz = Box($"Danger_{room.key}_{d.name}", d.x0, d.x1, d.h - 0.02f, d.h + 0.06f, true).gameObject.AddComponent<ToyHazard>(); dz.Init(ToyHazard.Kind.Danger, d.name);
@@ -196,6 +204,42 @@ public static class Proto25DReworkBuilder
             var cp = Box($"Reprise_{room.key}", cpX - 0.15f, cpX + 0.15f, 0f, 2.5f, true).gameObject.AddComponent<ToyCheckpoint>();
             cp.roomName = RoomName.TryGetValue(room.key, out var nm) ? nm : room.title; cp.respawn = P(cpX, 0.005f);
             Debug.Log($"[Proto25D] Gameplay {room.key} : {room.platforms.Length} plateformes, {room.blocks.Length} blocs, {doors.Count} portes, {room.levers.Length} leviers, {room.keys.Length} clés");
+        }
+
+        static Material VacMat(string n)
+        {
+            string path = "Assets/Proto25D/Personnage/Aspirateur/Vac_" + n + ".mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (m != null) return m;
+            Color c = n switch { "BodyDark" => new Color(.16f,.17f,.20f), "PlateGrey" => new Color(.42f,.44f,.48f), "RimSilver" => new Color(.75f,.77f,.80f),
+                "GlowRed" => new Color(1f,.1f,.08f), "BrowRed" => new Color(.8f,.08f,.08f), "EyeCore" => new Color(1f,.85f,.6f),
+                "Bristles" => new Color(.25f,.2f,.15f), "BristleTips" => new Color(.8f,.7f,.4f), _ => new Color(.06f,.06f,.07f) };
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = c; m.name = "Vac_" + n;
+            if (n == "GlowRed") { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", c * 2.5f); }
+            AssetDatabase.CreateAsset(m, path); return m;
+        }
+
+        static Dictionary<string, AnimationClip> VacClips()
+        {
+            const string dir = "Assets/Proto25D/Personnage/Aspirateur/";
+            var res = new Dictionary<string, AnimationClip>();
+            var all = new List<AnimationClip>();
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(dir + "RobotVacuum.fbx")) if (o is AnimationClip c && !c.name.StartsWith("__preview")) all.Add(c);
+            var names = new HashSet<string>(); foreach (var c in all) names.Add(c.name.Substring(c.name.IndexOf('|') + 1));
+            foreach (var n in names)
+            {
+                string path = dir + "Vac_" + n + ".anim";
+                var m = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+                if (m == null)
+                {
+                    m = new AnimationClip { legacy = true, frameRate = 30 };
+                    foreach (var c in all) if (c.name.EndsWith("|" + n))
+                        foreach (var b in AnimationUtility.GetCurveBindings(c)) { if (b.path.EndsWith("Rim") || b.propertyName.StartsWith("m_LocalPosition")) continue; /* rotation mal convertie : l'anneau se dressait en anse */ AnimationUtility.SetEditorCurve(m, b, AnimationUtility.GetEditorCurve(c, b)); }
+                    m.wrapMode = (n == "Idle" || n == "Walk" || n == "Run") ? WrapMode.Loop : WrapMode.Once;
+                    AssetDatabase.CreateAsset(m, path);
+                }
+                res[n] = m;
+            }
+            return res;
         }
     }
 }

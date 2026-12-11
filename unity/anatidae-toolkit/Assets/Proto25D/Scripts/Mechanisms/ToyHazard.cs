@@ -17,6 +17,8 @@ public class ToyHazard : MonoBehaviour
     [Header("Piège")] public float trapSpeedMul = 0.5f;
     [Header("Patrouille (optionnel)")]
     public bool patrol; public Vector3 patrolA, patrolB; public float patrolSpeed = 0.3f;
+    public bool patrolParked; public float patrolStartU = 0.5f, wakeDistance = 3.5f; // part de sa station et sort quand un joueur approche
+    bool awake; public bool Out => awake; public float speedMul = 1f; float endPause;
     [Header("Jet périodique (optionnel)")]
     public bool pulse; public float pulsePeriod = 3.4f, pulseOn = 1.4f, pulseOffset = 0f;
     public string pulseVisualName;               // objet du décor montré seulement pendant le jet (gouttes)
@@ -121,11 +123,20 @@ public class ToyHazard : MonoBehaviour
             bool on = t < pulseOn; if (on != pulseActive) SetPulse(on);
         }
         if (!patrol) return;
+        if (patrolParked && !awake)
+        {
+            u = patrolStartU; dir = -1;
+            foreach (var pl in Object.FindObjectsByType<Proto25DPlayer>(FindObjectsSortMode.None))
+                if (Mathf.Abs(pl.transform.position.x - transform.position.x) < wakeDistance) { awake = true; break; }
+            if (!awake) { transform.position = Vector3.Lerp(patrolA, patrolB, u); return; }
+        }
         float len = Mathf.Max(0.01f, Vector3.Distance(patrolA, patrolB));
-        u += dir * patrolSpeed * Time.fixedDeltaTime / len;
-        if (u >= 1f) { u = 1f; dir = -1; } else if (u <= 0f) { u = 0f; dir = 1; }
+        var look = Quaternion.LookRotation((patrolB - patrolA).normalized * dir, Vector3.up);
+        if (endPause > 0f) { endPause -= Time.fixedDeltaTime; transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 420f * Time.fixedDeltaTime); return; }
+        u += dir * patrolSpeed * speedMul * Time.fixedDeltaTime / len;
+        if (u >= 1f) { u = 1f; dir = -1; endPause = 0.6f; } else if (u <= 0f) { u = 0f; dir = 1; endPause = 0.6f; }
         var pos = Vector3.Lerp(patrolA, patrolB, u);
         var rb = GetComponent<Rigidbody>(); if (rb) rb.MovePosition(pos); else transform.position = pos;
-        transform.rotation = Quaternion.LookRotation((patrolB - patrolA).normalized * dir, Vector3.up);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, look, 420f * Time.fixedDeltaTime);
     }
 }
