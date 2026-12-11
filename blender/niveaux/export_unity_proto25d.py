@@ -20,6 +20,8 @@ LEVELS = [
     ("CI_CouloirInf",  "CI_COULOIR_INF", 2.15, "CI_MECA_Depart",   (12.3, 29.0)),
     ("N3_Cuisine",     "N3_CUISINE",     2.15, "N3_MECA_Depart",   (29.0, 43.5)),
     ("SAL_Salon",      "SAL_SALON",      2.15, "SAL_MECA_Depart",  (43.5, 59.5)),
+    # jardin (04/12/2026) : pas de repère de départ dans build_jardin.py -> départ par défaut (x0 + 0,3 ; couloir ; z 0)
+    ("JD_Jardin",      "JD_JARDIN",      2.15, None,               (59.6, 75.5)),
 ]
 
 def collections_of(root):

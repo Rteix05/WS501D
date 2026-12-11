@@ -238,7 +238,7 @@ SALON = dict(
 )
 
 # ============================================================================ 6. JARDIN (a la suite du salon)
-# Pas encore dans PIECES : le proto Unity ne connait que les pieces precedentes. Construit par build_jardin.py.
+# Construit par build_jardin.py. Branche dans le proto Unity (PIECES, Rework_Gameplay.json) le 10/12/2026.
 JARDIN = dict(
     titre="6. Jardin au couchant (boucle : poubelles, benne, corniche, gouttiere, fenetre)", x0=59.6, x1=75.5,
     plafond=[(59.6, 4.6), (75.5, 4.6)], note_plafond="exterieur",
@@ -246,39 +246,59 @@ JARDIN = dict(
     plateformes=[
         P("sol", 59.6, 75.5, 0.0, "sol"),
         P("pot retourne", 60.73, 60.97, 0.18), P("grand pot", 61.08, 61.42, 0.36),
-        P("arrosoir", 61.78, 62.02, 0.30), P("velo : roue avant (tremplin)", 64.05, 64.40, 0.24, "lanceur"),
+        P("arrosoir", 61.78, 62.02, 0.30), # 11/12/2026 : le velo (couche) est SOLIDE : on ne passe plus a travers, il faut sauter dessus. Hauteurs mesurees sur le decor JD_Velo_* :
+        # pneu arriere 0,14 ; cadre / selle 0,27 (jusqu'a x = 64,21 sur le decor : on le prolonge jusqu'a la roue avant, sans trou de 0,10 m) ; roue avant 0,24 (= tremplin) ; guidon 0,41 en retrait (z), sans collision.
+        P("velo : pneu arriere", 62.95, 63.20, 0.14), P("velo : cadre", 63.20, 64.05, 0.27),
+        P("velo : roue avant (tremplin)", 64.05, 64.40, 0.24, "lanceur"),
         P("cagette", 67.65, 68.05, 0.36), P("composteur", 68.15, 68.60, 0.70),
         P("poubelle verte", 68.72, 69.28, 1.02), P("poubelle noire", 69.32, 69.88, 1.06),
-        P("carton des DONS", 70.00, 70.80, 0.80), P("benne bleue", 71.26, 72.54, 1.22),
+        # 10/12/2026 : le carton (x1 = 70,80) et la benne (x0 = 71,26) etaient separes par un trou de 0,46 m (puits de 0,5 m, parois
+        # 0,80 / 1,22) et une montee de +0,42 m, au-dela du double saut (0,26 + 0,21 = 0,47 m au mieux) : impossible a passer.
+        # Correctif sans plateforme invisible : une pile de journaux ficeles (volume VISIBLE, cree par Proto25DReworkBuilder, sorte
+        # "caisse") comble le trou. Carton -> pile : +0,18 ; pile -> benne : +0,24.
+        P("carton des DONS", 70.00, 70.80, 0.80),
+        # 11/12/2026 : entre le carton et la benne, le creux n'est plus comble par une pile : un FILET-TREMPLIN au sol rattrape le joueur qui tombe
+        # et le renvoie sur la pile de journaux du bord de la benne (cible = nom apres « > »). On saute du carton dans le creux, on rebondit, on ressort sur la benne.
+        P("filet trampoline du creux > pile de journaux sur la benne", 70.84, 71.26, 0.08, "trampoline"), P("benne bleue", 71.26, 72.54, 1.22),
+        # 11/12/2026 : benne (1,22) -> etagere du nichoir (1,55) = +0,33 m en double saut sur 0,15 m seulement : tolerance quasi nulle.
+        # Une 2e pile de journaux (volume visible, sorte "caisse") sur le bord gauche de la benne coupe le saut : +0,16 puis +0,17.
+        P("pile de journaux sur la benne", 71.30, 71.64, 1.38, "caisse"),
+        # 11/12/2026 : bout de l'allee (cle K2, x = 74,9) = cul-de-sac : on y descend de la benne (1,22 m) sans pouvoir remonter (soft-lock).
+        # Filet-trampoline (volume visible) apres la cle : on y arrive en marchant, il renvoie sur la benne (cible = nom apres « > »).
+        P("filet trampoline > benne bleue", 73.00, 73.45, 0.12, "trampoline"),
         P("tablette du nichoir", 70.55, 71.15, 1.55), P("tablette haute", 69.55, 70.15, 1.85),
         P("corniche", 66.78, 69.10, 2.10), P("rebord de la fenetre", 66.90, 68.77, 2.75),
     ],
     blocs=[
-        B("", 60.73, 60.97, 0, 0.18), B("", 61.08, 61.42, 0, 0.36), B("", 61.78, 62.02, 0, 0.30),
+        B("", 60.73, 60.97, 0, 0.18), B("", 61.08, 61.42, 0, 0.36), B("", 61.78, 62.02, 0, 0.30), B("filet trampoline", 73.00, 73.45, 0, 0.12), B("velo : pneu arriere", 62.95, 63.20, 0, 0.14), B("velo : cadre", 63.20, 64.05, 0, 0.27),
         B("", 67.65, 68.05, 0, 0.36), B("", 68.15, 68.60, 0, 0.70), B("", 68.75, 69.25, 0, 1.02),
-        B("", 69.35, 69.85, 0, 1.06), B("", 70.00, 70.80, 0, 0.80), B("", 71.30, 72.50, 0, 1.22),
+        B("", 69.35, 69.85, 0, 1.06), B("", 70.00, 70.80, 0, 0.80), B("filet trampoline du creux", 70.84, 71.26, 0, 0.08), B("", 71.30, 72.50, 0, 1.22), B("pile de journaux sur la benne", 71.30, 71.64, 1.22, 1.38),
         B("tablette du nichoir", 70.55, 71.15, 1.515, 1.55, "plafond"),
         B("tablette haute", 69.55, 70.15, 1.815, 1.85, "plafond"),
         B("corniche", 66.78, 69.10, 2.06, 2.10, "plafond"),
         B("rebord de la fenetre", 66.90, 68.77, 2.70, 2.75, "plafond"),
     ],
-    grappins=[("G1 crochet de la gouttiere", 66.72, 2.45)],
+    grappins=[("G1 crochet de la gouttiere", 66.72, 2.45),
+              ("G2 entre la tablette et la corniche", 69.30, 2.42)],   # 10/12/2026 : le saut tablette haute -> corniche (trou 0,45 m) est remplace par un grappin
     leviers=[],
     cles=[("K1 sous la gouttiere", 66.4, 0.05), ("K2 au bout de l'allee", 74.9, 0.05)],
     dangers=[("jet de l'arroseur", 65.10, 65.40, 0.15)],
     chemins={
         "1. Principal (boucle)": ((255, 205, 40), [
             (59.7, 0.0, "m"), (60.65, 0.0, "m"), (60.85, 0.18, "s"), (61.2, 0.36, "s"), (61.55, 0.0, "c"),
-            (61.68, 0.0, "m"), (61.9, 0.30, "s"), (62.3, 0.0, "c"), (63.95, 0.0, "m"), (64.2, 0.24, "s"),
-            (64.75, 0.0, "l"), (65.0, 0.0, "m"), (65.5, 0.0, "s"), (67.55, 0.0, "m"), (67.8, 0.36, "s"),
-            (68.3, 0.70, "s"), (68.55, 0.70, "m"), (68.9, 1.02, "s"), (69.2, 1.02, "m"), (69.5, 1.06, "s"), (70.2, 0.80, "c"), (70.78, 0.80, "m"),
-            (71.3, 1.22, "s"), (71.4, 1.22, "m"), (71.05, 1.55, "s"), (70.58, 1.55, "m"), (70.1, 1.85, "s"),
-            (69.58, 1.85, "m"), (69.08, 2.10, "s"), (66.9, 2.10, "m"),
+            (61.68, 0.0, "m"), (61.9, 0.30, "s"), (62.3, 0.0, "c"), (62.8, 0.0, "m"), (63.05, 0.14, "s"), (63.3, 0.27, "s"), (63.8, 0.27, "m"), (64.2, 0.24, "m"),
+            # le tremplin pose a x1 + 1,9 = 66,3 (verifie en Play le 10/12/2026), pas 64,75
+            (66.3, 0.0, "l"), (67.55, 0.0, "m"), (67.8, 0.36, "s"),
+            (68.3, 0.70, "s"), (68.55, 0.70, "m"), (68.9, 1.02, "s"), (69.2, 1.02, "m"), (69.5, 1.06, "s"), (70.2, 0.80, "c"), (70.75, 0.80, "m"),
+            (70.95, 0.08, "c"), (71.47, 1.38, "l"), (71.40, 1.38, "m"), (71.05, 1.55, "s"), (70.58, 1.55, "m"), (70.1, 1.85, "s"),
+            (69.58, 1.85, "m"), (69.30, 2.42, "g"), (68.95, 2.10, "c"), (66.9, 2.10, "m"),
             (66.72, 2.45, "g"), (67.0, 2.75, "l"), (67.9, 2.75, "m")]),
+        "2. Allee (cle K2 et retour par le trampoline)": ((60, 200, 255), [
+            (72.3, 1.22, "m"), (72.7, 0.0, "c"), (72.95, 0.0, "m"), (73.2, 0.12, "s"), (74.9, 0.0, "m"), (73.2, 0.12, "m"), (72.0, 1.22, "l")]),
     },
 )
 
-PIECES = [COULOIR, CUISINE, SALON]
+PIECES = [COULOIR, CUISINE, SALON, JARDIN]
 
 # ============================================================================ verification
 def plafond_a(piece, x):
@@ -367,7 +387,7 @@ def dessiner(piece, rapport, fichier):
         if pl["sorte"] == "sol":
             continue
         col = {"plat": (80, 230, 120), "instable": (255, 150, 30), "lanceur": (255, 60, 220), "levier": (255, 60, 220),
-               "piege": (60, 200, 255), "danger": (255, 60, 60)}[pl["sorte"]]
+               "piege": (60, 200, 255), "danger": (255, 60, 60), "caisse": (200, 170, 120), "trampoline": (255, 60, 220)}[pl["sorte"]]
         d.line([p(pl["x0"], pl["h"]), p(pl["x1"], pl["h"])], fill=col, width=5)
     # dangers
     for (n, a, b, h) in piece["dangers"]:
@@ -424,4 +444,4 @@ if __name__ == "__main__":
         for l in rapport:
             print("  ", l)
         dessiner(piece, rapport, os.path.join(out, "%02d-blockout-%s.png" % (k + 2, ["couloir-inferieur", "cuisine",
-                                                                                     "salon"][k])))
+                                                                                     "salon", "jardin"][k])))
