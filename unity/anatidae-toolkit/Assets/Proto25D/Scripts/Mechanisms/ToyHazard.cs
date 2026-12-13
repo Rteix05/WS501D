@@ -90,6 +90,8 @@ public class ToyHazard : MonoBehaviour
         lastHit[p] = Time.time; ToyPartyManager.HurtByDanger(p, label);
     }
     public void Init(Kind k, string l) { kind = k; label = l; }
+    /// Un jouet vient d'être touché par ce danger (les boss marquent une pause).
+    public event System.Action<Proto25DPlayer> OnHit;
 
     void OnTriggerEnter(Collider other)
     {
@@ -99,6 +101,7 @@ public class ToyHazard : MonoBehaviour
         if (pulse && spray) return;                     // arroseur : seules les gouttes qui touchent le jouet font mal
         if (pulse) { if (!inside.Contains(p)) inside.Add(p); if (!pulseActive) return; }
         ToyPartyManager.HurtByDanger(p, label);
+        OnHit?.Invoke(p);
     }
     void OnTriggerExit(Collider other)
     {

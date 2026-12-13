@@ -1,0 +1,140 @@
+{
+ "clips": {
+  "ClimbMantle": {
+   "frames": [
+    1,
+    25
+   ],
+   "fps": 24
+  },
+  "Cry": {
+   "frames": [
+    1,
+    49
+   ],
+   "fps": 24
+  },
+  "Death": {
+   "frames": [
+    1,
+    63
+   ],
+   "fps": 24
+  },
+  "DoubleJump": {
+   "frames": [
+    1,
+    32
+   ],
+   "fps": 24
+  },
+  "Falling": {
+   "frames": [
+    1,
+    20
+   ],
+   "fps": 24
+  },
+  "Grapple": {
+   "frames": [
+    1,
+    39
+   ],
+   "fps": 24
+  },
+  "Idle": {
+   "frames": [
+    1,
+    49
+   ],
+   "fps": 24
+  },
+  "Jump": {
+   "frames": [
+    1,
+    13
+   ],
+   "fps": 24
+  },
+  "Landing": {
+   "frames": [
+    1,
+    17
+   ],
+   "fps": 24
+  },
+  "LosingBalance": {
+   "frames": [
+    1,
+    25
+   ],
+   "fps": 24
+  },
+  "MaxSpeedSprint": {
+   "frames": [
+    1,
+    10
+   ],
+   "fps": 24
+  },
+  "NormalRun": {
+   "frames": [
+    1,
+    15
+   ],
+   "fps": 24
+  },
+  "PanickedLookBack": {
+   "frames": [
+    1,
+    58
+   ],
+   "fps": 24
+  },
+  "Radouan": {
+   "frames": [
+    1,
+    13
+   ],
+   "fps": 24
+  },
+  "SixSeven": {
+   "frames": [
+    1,
+    20
+   ],
+   "fps": 24
+  },
+  "Slide": {
+   "frames": [
+    1,
+    25
+   ],
+   "fps": 24
+  },
+  "SuddenBoost": {
+   "frames": [
+    1,
+    20
+   ],
+   "fps": 24
+  },
+  "WallClimb": {
+   "frames": [
+    1,
+    29
+   ],
+   "fps": 24
+  }
+ },
+ "bounds_min": [
+  -1.539081335067749,
+  -1.2635798454284668,
+  -0.01235923171043396
+ ],
+ "bounds_max": [
+  1.539081335067749,
+  1.4377435445785522,
+  6.064929008483887
+ ]
+}

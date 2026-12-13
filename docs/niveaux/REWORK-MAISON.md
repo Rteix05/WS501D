@@ -197,6 +197,42 @@ Les trois boucles suivent le même principe : on monte vers la droite, on revien
 - **Hauteur libre** : sous T4, il reste 0,435 m au-dessus de T3. Le saut fait 0,41 m, tête comprise : on ne se cogne pas.
 - **Décor** : des lettres aimantées « OUT! » entre les tablettes. Les dessins et les cartes postales sont conservés.
 
+## Retours de test du 11/12/2026 (Rafael) : à faire par Rahman
+Notés pendant les tests du proto Unity (vue 3/4, saut flottant sans double saut). Coordonnées Blender : X le long du couloir, Z = hauteur absolue (sol du rez-de-chaussée à Z −2,60).
+
+1. **Couloir inférieur : couper le bout gauche de la cimaise** (`CI_Cimaise_Haute` X 18,60–27,40, Z −0,40, et ses consoles `CI_Cimaise_Haute_Consoles` X 18,80–27,22).
+   - Le bout gauche, juste sous et à droite de la lampe-grappin G1 (`CI_G1_Lampe`, X 18,50), gêne la montée : on se cogne dessous en se balançant depuis l'étagère à chapeaux.
+   - À couper sur ≈ 0,3–0,4 m, donc faire démarrer la cimaise vers X 18,95–19,00 (la console de gauche suit). À vérifier en jeu : on doit pouvoir monter de G1 sur la cimaise sans se cogner.
+2. **Cuisine : supprimer complètement les tablettes du mur du frigo** (`N3_Mur_Tablette_T1` à `T6`, avec leurs supports et `T2_Bois`, X 41,60–42,60, Z −2,41 à −1,02).
+3. **Cuisine : ajouter un point d'ancrage au-dessus de la poêle** (`N3_Poele_G2`, X 36,44–36,68, Z −0,89 à −0,65) pour faciliter la montée sur l'étagère la plus haute (`N3_Etagere_Ouverte_Haute`, X 36,80–42,60, dessus Z −0,40).
+   - Zone proposée : à gauche du début de l'étagère haute, au-dessus de la poêle, vers X ≈ 36,3–36,5 et Z ≈ −0,10 à 0,00 (≈ 0,3–0,4 m au-dessus de l'étagère haute).
+   - Un objet de cuisine à accrocher (crochet de plafond, suspension, louche pendue…), nommé avec `Grappin` pour l'export.
+   - Le proto Unity cadre automatiquement les points de grappin à portée.
+
+4. **Chambre : coller les deux piles de briques** pour supprimer l'écart de 10 cm entre elles.
+   - Pile 1 : `BRIQUE_B1_Rouge` (X 0,66–0,80, dessus 0,12) et sa dalle `GP_P03_Brique_B1`.
+   - Pile 2 : `BRIQUE_B2a_Jaune` + `BRIQUE_B2b_Bleue` (X 0,90–1,06, dessus 0,22) et `GP_P04_Brique_B2`.
+   - Le plus simple : avancer la pile 1 de +0,10 en X (X 0,76–0,90), tenons et dalle GP compris, pour qu'elle touche la pile 2.
+5. **Couloir de l'étage : le tabouret est trop bas pour monter sur la commode** (saut flottant 0,36 m, plus de double saut).
+   - `N2_Tabouret_*` : X 8,76–9,00, assise à 0,34. `N2_Commode_Caisson` juste après : X 9,00–10,20, dessus à 0,76. La marche est de **0,42 m**, plus haute que le saut.
+   - Au choix : **agrandir le tabouret** (assise vers 0,45–0,50, ce qui donne une marche de 0,26–0,31 m ; un peu plus large aussi, pour prendre l'élan dessus), et/ou **réduire la commode** (dessus vers 0,62–0,65). Mettre à jour les dalles GP correspondantes (`N2_GP_P04_Tabouret`…).
+
+6. **Cuisine : les plaques chaudes ne s'esquivent que par le grille-pain.**
+   - La zone de danger (`Danger_N3_plaques encore chaudes` et `Col_N3_danger_cuisinière (plaques chaudes)_Zone`, scène Niveau, `Gameplay_N3`) couvre **tout le dessus de la cuisinière** : X 36,24–37,04, soit **0,80 m**, au ras du plan de travail.
+   - Un saut en courant ne franchit qu'environ 0,50 m depuis la suppression du double saut, donc on se brûle forcément si on rate le grille-pain lanceur (X 35,42–35,70).
+   - Proposition, la plus lisible : **mettre le danger seulement sur les plaques** (`N3_Cuisiniere_Plaque_0` à `_3`, deux colonnes X 36,36–36,52 et 36,76–36,92). On peut alors sautiller entre elles (bords de 12 cm, milieu de 24 cm) : c'est risqué mais faisable, et ça se lit tout de suite.
+   - Autres solutions : un dessous-de-plat, une planche ou une cuillère en bois posé au milieu, qui fait une marche sûre ; ou une zone de danger réduite à 0,40 m maximum.
+
+**Fait le 13/12/2026 (Rafael)**, dans la scène Niveau Unity et à la source. Collisions du rez-de-chaussée : `rework_layout.py` et `Rework_Gameplay.json`. Décor et dalles GP : script `blender/niveaux/corrections_ld_13-12.py`, à lancer une fois dans `derniereversionpourraf.blend` ; il est rejouable sans risque.
+1. Cimaise : démarre à X 19,00 (consoles à 19,20), collisions comprises.
+2. Tablettes T1 à T6 du mur du frigo supprimées, décor et collisions.
+3. Point de grappin `Grappin_N3_Ajout_Crochet au-dessus de la poêle` à X 36,40, Z −0,05 (19 points en tout).
+4. Pile de briques 1 avancée de +0,10 (X 0,76–0,90), collée à la pile 2.
+5. Tabouret : assise à 0,49 et plus large (X 8,68–9,00). Testé : on monte sur la commode d'un saut sans élan.
+6. Danger limité aux deux colonnes de plaques (X 36,36–36,52 et 36,76–36,92). Testé : le milieu et les bords ne brûlent pas.
+Aussi : couloir du bas, deux comblements pour ne pas rester coincé entre les blocs pleins (banc → radiateur, sous le tabouret d'entrée, X 19,60–20,10 ; console → cartons, X 22,45–22,60).
+
+Côté jeu (Rafael), sans toucher à la map : la caméra se retourne désormais sur les portions « retour » de la cuisine et du salon (zones de parcours `ToyCourseZone` dans la scène Jeu, comme dans le couloir inférieur). Si une étagère « retour » change de hauteur ou de longueur, prévenir Rafael pour recaler sa zone.
 #### Aspirateur-robot du couloir inférieur (11/12/2026)
 - **Modèle** : `blender/RobotVacuumv2.glb` → `Assets/Proto25D/Personnage/Aspirateur/RobotVacuum.fbx` (31 cm de large, pose statique) et matériaux `Vac_*.mat`. Le balai du modèle est caché (il traîne au sol au repos).
 - **Station** : le robot attend dans sa station (x 26,5) et sort quand un joueur approche (6 m). Mécanisme `ToyHazard.patrolParked` / `wakeDistance`.

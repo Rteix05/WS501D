@@ -32,13 +32,29 @@ public class ToyTuning : ScriptableObject
     [Tooltip("Plaquage au sol : vitesse verticale mini au sol (m/s, valeur positive)")] public float groundStick = 0.5f;
 
     [Header("3. Saut")]
-    public float jumpHeight = 0.26f;
+    [Tooltip("Hauteur du saut (m)")] public float jumpHeight = 0.26f;
+    [Header("3b. Saut flottant (11/12/2026) : gravité du vol libre (saut, chute d'un rebord ; pas les lanceurs ni le grappin)")]
+    [Tooltip("Gravité en montée (m/s²). 0 = gravité générale (section 2)")] public float jumpGravity = 0f;
+    [Tooltip("Gravité en descente = gravité en montée × … (fall multiplier du vol libre)")] public float jumpFallMultiplier = 1.6f;
+    [Tooltip("Durée de montée du saut (s). Si > 0, la gravité en montée est calculée pour atteindre « hauteur du saut » en ce temps (remplace « gravité en montée »)")] public float jumpRiseTime = 0f;
+    [Tooltip("(lecture seule) Durée de montée calculée (s)")] public float infoMontee;
+    [Tooltip("(lecture seule) Durée de descente calculée (s), sans le plané du sommet")] public float infoDescente;
+    [Tooltip("(lecture seule) Temps en l'air d'un saut complet (s)")] public float infoTempsEnLAir;
+    [Tooltip("(lecture seule) Distance d'un saut en course (m)")] public float infoDistanceCourse;
+    /// Gravité de montée du vol libre (saut).
+    public float JumpRiseGravity => jumpRiseTime > 0f ? 2f * jumpHeight / (jumpRiseTime * jumpRiseTime) : (jumpGravity > 0f ? jumpGravity : gravity);
+    void OnValidate()
+    {
+        float g = JumpRiseGravity, gf = g * Mathf.Max(0.01f, jumpFallMultiplier);
+        infoMontee = Mathf.Sqrt(2f * jumpHeight / g); infoDescente = Mathf.Sqrt(2f * jumpHeight / gf);
+        infoTempsEnLAir = infoMontee + infoDescente; infoDistanceCourse = infoTempsEnLAir * runSpeed;
+    }
     [Tooltip("Gravité ×… en montée quand on relâche le saut (saut court)")] public float jumpCutMultiplier = 2.2f;
     public float apexThreshold = 0.22f;
     public float apexGravityMul = 0.5f;
     public float coyoteTime = 0.12f;
     public float jumpBuffer = 0.14f;
-    public bool doubleJump = true;
+    [Tooltip("Double saut en l'air (11/12/2026 : retiré, un seul saut depuis le sol ; coyote time et saut mural gardés)")] public bool doubleJump = true;
     [Tooltip("Hauteur du double saut / hauteur du saut")] public float doubleJumpRatio = 0.8f;
 
     [Header("4. Grappin")]

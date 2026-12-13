@@ -280,3 +280,81 @@ Touches de debug :
 - **Dans `ToyPartyManager`** : l'ancien affichage de débogage ne s'affiche plus quand `ToyHud.Active` ; la bannière centrale est conservée. `ModeName` est devenu public et `IsOut(p)` a été ajouté.
 - **Pas encore dans le jeu** : jauge « vide / ok / surcharge » (mécanique à définir), compteur de pièces (remplacé par les clés), les portraits sont ceux de la maquette (à remplacer par des rendus des vrais modèles), message « VITE !! ».
 
+
+## Boss et cinématiques d'apparition (11/12/2026)
+Modèles de l'équipe (`blender/RobotVacuum.glb`, `Ginger.glb`, `WheyPot.glb`), convertis en un FBX par animation par `unity/anatidae-toolkit/Proto25D_Outils/export_glb_clips.py` (Blender en arrière-plan), rangés dans `Assets/Proto25D/Boss/<Modèle>/`. Menu **Anatidae > Proto 2,5D > 8. Boss** : import Generic, un Animator par modèle, placement dans la **scène Jeu** sous `OUT_BOSS` (seule la scène Jeu est enregistrée).
+
+| Boss | Où | Comportement |
+|---|---|---|
+| **Aspirateur-robot** | couloir du bas | **c'est celui de Rahman** (branche `feat/aspirateur`, scène Niveau : modèle RobotVacuumv2, sort de sa station, bornes, 4 attaques `ToyBossAttacks`). Notre version `ToyBoss` (cinématique d'apparition, poursuite) est retirée le 11/12/2026 à la demande de Rafael |
+| **Ginger** (chat) | cuisine, X 29,2–42,55 | sort du **pot de whey** posé sur le plan de travail près du frigo (X 40,6, à la place de l'ébauche grise `N3_PotWhey` de la scène Niveau, masquée au lancement). Spawn et PotSpawn durent 5,17 s, joués ensemble ; le pot tombe ensuite au sol (simple décor). Il poursuit les jouets, saute jusqu'à 0,6 m (pas jusqu'aux étagères depuis le plan de travail : on lui échappe par le haut). **Coup de griffe** = −1 PV si le jouet bouge, puis il fait sa toilette 2,5 s. **Jouet arrêté au sol = Ginger l'attrape : GAME OVER**, la partie recommence du début (scène rechargée). En versus OUT! : griffe seulement |
+
+- **Cinématique** (`ToyBoss`) : un jouet passe le déclencheur de la pièce (Ginger X 38,8) → jouets figés (`Proto25DPlayer.Frozen`), caméra qui glisse vers le boss (`ToyCameraBlender34.CineWeight`), bandes noires, nom et sous-titre. Pas de défilement ni d'élimination hors cadre pendant ce temps. Une fois par session : après une réapparition, le boss reprend directement.
+- Contact = zone `ToyHazard` « Danger » : −1 PV et fil de remontage (OUT! en versus) ; le boss fait ensuite une pause de 2 s.
+- Réglages dans l'Inspector de `Boss_Ginger` : pièce, déclencheur, vitesses (marche 0,20–0,25, poursuite 0,42, sprint 0,52–0,62 m/s ; la course du jouet est à 0,60), saut, attaque, cadrage et durée de la cinématique.
+
+## Persos jouables et passages entre pièces (11/12/2026)
+
+Menu **Anatidae > Proto 2,5D > 9. Persos jouables et passages entre pièces** (enregistre seulement la scène Jeu).
+
+- **4 persos** : Cosmo, Clic (`blender/CLIC-v2.glb`), Banane Agent (prefab et animations d'Adam, non modifiés) et DuckBot (`blender/DuckBot.glb`).
+  - Clic et DuckBot sont convertis en un FBX par animation (`Proto25D_Outils/export_glb_clips.py`) dans `Personnage/Clic/` et `Personnage/DuckBot/`.
+  - Chaque perso a un `AnimatorOverrideController` du contrôleur de Cosmo (`Personnage/Persos/`) : mêmes états et paramètres, avec ses animations. Si une animation manque, une autre la remplace : DoubleJump → Jump, Climb → WallClimb, Cry et Death → LosingBalance, Gangnam → SixSeven ou Idle.
+  - La liste est dans `Resources/ToySkins.asset`.
+- **En jeu** : **F4** change le perso du J1, **F5** celui du J2. Le choix est gardé d'une partie à l'autre. Le J2 (F2) prend par défaut un autre perso que le J1.
+  - `ToySkin` remplace le modèle sous le Pivot : même hauteur (0,15 m), pieds au même endroit.
+  - Les ressorts, le regard et l'IK des bras sont rebranchés sur les os du perso.
+  - La physique est la même pour tous.
+- **Passages entre pièces** (`ToyRoomTransition`, objet `OUT_TRANSITIONS` de la scène Jeu) :
+  - quand le premier jouet passe une porte, une courte cinématique se joue (≈ 2,6 s, bandes noires, nom de la pièce) : la caméra l'attend de côté devant le passage, le regarde franchir le seuil et l'accompagne dans la pièce suivante ;
+  - passages : chambre > couloir de l'étage (démarre **dès le toboggan**, la piste de voitures de X 6,45 : on voit le jouet glisser, aller à la porte puis s'enfoncer dans le couloir par `ToyLaneDoor`, la caméra passe derrière lui ; testé), pied de l'escalier > couloir du bas (X 15,05), couloir du bas > cuisine (X 29,05), cuisine > salon (X 43,6), salon > jardin (X 59,7) ;
+  - le joueur garde la main, et une petite poussée l'aide à avancer s'il ne touche à rien ;
+  - personne n'est éliminé pendant ce temps ;
+  - chaque passage se joue une fois par session, et jamais en mode OUT! ;
+  - réglages dans l'Inspector : X de la porte, hauteurs, cadrage de début et de fin, durée.
+- Le rail de caméra « Maison » (menu 3) va maintenant jusqu'au bout du jardin (`JD_Jardin_info.json`), comme demandé par Rahman.
+
+## Écrans, démo et manettes téléphone (11/12/2026)
+Tout est dessiné en IMGUI dans le style du HUD de Rahman (cartes violettes, bande d'accent, texte détouré, 1920×1080). Ces objets se créent tout seuls au lancement, donc aucune scène n'est modifiée.
+
+| Script | Rôle |
+|---|---|
+| `Scripts/UI/ToyScreens.cs` | **Écran titre** (logo OUT!, menu SOLO / À DEUX / OUT! VERSUS / DÉMO / SCORES) ; **choix du jouet** (gauche / droite, on voit le jouet changer dans la chambre derrière, B1 = prêt) ; **pause** (Start, Entrée ou P : reprendre, recommencer, écran titre) ; **fin** (« DEHORS ! » au bout du jardin, X 75, ou « L'AUBE EST LÀ… » quand le compte à rebours est fini) ; **nom de 3 caractères** façon arcade, envoyé à la borne (`Anatidae.HighscoreManager`) ; **top 10**. Bouton blanc (Échap) ou 60 s sans rien toucher : retour au menu de la borne en WebGL, à l'écran titre dans l'éditeur |
+| `Scripts/UI/ToyDemo.cs` | **Niveau démo** : on choisit d'abord son jouet, puis la chambre avec 9 bulles d'explication accrochées au décor (courir, sauter et double saut, glisser, deux chemins, saut de mur, grappin, clés et vies, boost, toboggan), plus « AÏE ! −1 ♥ » au premier coup. Le temps est arrêté. Après la porte : « TU SAIS TOUT ! », puis retour au titre. Les textes et positions (X Blender) sont dans le tableau `panneaux` |
+| `Scripts/UI/ToyPhones.cs` | **Manettes téléphone** : reprend le serveur d'OUT! lite (`serveur-manettes/`, `npm start`) et son client `OutPhones`. 1er téléphone = J1, 2e = J2 (ajouté tout seul). Les commandes passent par les entrées de la borne (`P1_Horizontal`, `P1_B1`…), donc par `Proto25DPlayer` et les écrans. QR code en bas à droite tant qu'une place est libre. Le téléphone vibre quand son jouet perd un ♥ |
+
+- **Score** = 10 points par seconde restante avant l'aube + 250 par clé + 1 000 si on sort de la maison. Le compte à rebours (`ToyHud.Remaining`) ne tourne qu'en jeu, hors démo et hors cinématiques.
+- Test sans mobile : `node serveur-manettes/faux-telephone.js TST 6` (rejoint, court à droite en sautant pendant 6 s).
+
+- **Map (11 au 13/12/2026, Rafael)** : la scène Niveau est **celle de Rahman** (jardin, aspirateur, dernier export de `derniereversionpourraf.blend`). La version locale de Rafael (`derniereversionrafael.blend`) a été essayée puis abandonnée, parce qu'elle était trop buguée. Les corrections ci-dessous ont été reportées par-dessus.
+  - **Reprises du commit `7cf5cda` (10/12)** :
+    - 6 points de grappin ajoutés (3 dans la chambre, 3 dans le couloir) ;
+    - collisions de l'accoudoir gauche de la chaise retirées ;
+    - pente de l'escalier `N2_GP_P13` épaissie de 25 cm et prolongée de 40 cm ;
+    - 3 cartons de repli devant la barrière bébé (`N2_LD_Carton_Repli_1..3`).
+  - **11/12** :
+    - mur décoratif `ARCHI_MurGauche` de la chambre retiré ;
+    - blocs pleins dans `Gameplay_CI`, parce qu'on passait au travers : carton C sous l'escalier, carton couché, banc, console d'entrée.
+  - **13/12**, les 6 retours de test qui étaient pour Rahman (détail dans `docs/niveaux/REWORK-MAISON.md`) :
+    - cimaise du couloir du bas raccourcie (X 19,00) ;
+    - tablettes du frigo supprimées ;
+    - crochet G3 au-dessus de la poêle ;
+    - briques de la chambre collées ;
+    - tabouret de l'étage remonté à 0,49 ;
+    - danger réduit aux deux rangées de plaques.
+  - **Pièges trouvés en test et corrigés (13/12)** : en rendant le banc et la console pleins, on créait deux fentes dont on ne ressortait plus (sous le tabouret d'entrée, et entre la console et les cartons). Elles sont comblées. Le bas du couloir forme maintenant un escalier : banc, tabouret, radiateur, console, puis on redescend sur les cartons.
+  - **Où sont les corrections** :
+    - **Scène Niveau** : tout y est déjà, posé à la main (19 points de grappin).
+    - **Collisions du rez-de-chaussée** : à la source dans `blender/niveaux/rework_layout.py`. `Rework_Gameplay.json` est régénéré (`python export_rework_json.py <dossier Map>`).
+    - **Décor et dalles GP de la chambre et de l'étage** : script `blender/niveaux/corrections_ld_13-12.py`. **Rahman doit le lancer une fois** dans `derniereversionpourraf.blend` avec sa Blender 5.2 (Scripting > Exécuter, puis sauver). Le fichier est en 5.2 : l'enregistrer avec la 5.1 risquerait de perdre des données. Le script est rejouable sans risque.
+    - **Proto25DBuilder (`LevelFixes`)** : les reprises du 10/12 y sont aussi en code, donc un « 2. Construire la scène » les refait.
+  - **Avant de reconstruire** : un « 2. Construire la scène » écrase les retouches faites à la main dans la scène Niveau (aspirateur de Rahman, etc.). Le crochet doré de la poêle n'apparaîtra dans Unity qu'après réexport et reconstruction. D'ici là, le point de grappin est marqué par une petite sphère dorée.
+- **Persos** : DuckBot, Banane et Clic sont exportés face à l'arrière, ils couraient et glissaient à reculons. Ils ont un nouveau champ `rotationY = 180` dans `Resources/ToySkins.asset` (`ToySkinList`, appliqué par `ToySkin` ; le menu 9 le remet). Vérifié à l'image le 13/12 pour DuckBot et Banane ; Clic était en partie caché par un mur. Clic est « EN TRAVAUX » : on ne peut pas le choisir (`ToySkin.EnTravaux`, ruban jaune sur le titre et le choix du jouet). J2 commence avec DuckBot.
+- **Tests en Play du 13/12/2026** (pilote automatique en mode banc, `Proto25DAutopilot.Bench`) :
+  - tabouret → commode d'un saut sans élan : OK ;
+  - plaques : −1 ♥ sur une plaque, rien au milieu ni sur les bords ;
+  - couloir du bas : on franchit banc, tabouret, radiateur, console et cartons ;
+  - les 5 cinématiques de passage se lancent (porte de la chambre, couloir du bas, cuisine, salon, jardin), une fois la porte à levier ouverte ;
+  - Ginger est en place, le pot gris caché ;
+  - console : 0 erreur ;
+  - manettes téléphone testées par Rafael sur un vrai téléphone.

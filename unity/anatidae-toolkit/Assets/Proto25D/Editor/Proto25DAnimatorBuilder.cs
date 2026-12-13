@@ -1,7 +1,7 @@
 /*
  Anatidae > Proto 2,5D > 7. Animator de Cosmo (Blend Trees)
  Passe les animations intégrées de Cosmo (Cosmo@*.fbx : Idle, NormalRun, MaxSpeedSprint, Jump, DoubleJump, Falling,
- Landing, Slide, Grapple, SuddenBoost, Gangnam, Cry, LosingBalance…) du système Legacy à un Animator (Mecanim, Generic) :
+ Landing, Slide, Grapple, Climb, SuddenBoost, Gangnam, Cry, LosingBalance…) du système Legacy à un Animator (Mecanim, Generic) :
    • Sol    : Blend Tree 1D sur Speed (m/s) — Idle 0 / NormalRun 0,6 / MaxSpeedSprint 1,0 — vitesse de lecture × RunRate ;
    • Air    : Jump (décollage) -> Falling en fondu long quand on redescend ; DoubleJump par-dessus ;
    • Landing seulement après une vraie chute (Impact), sinon fondu direct vers le Sol ;
@@ -20,7 +20,7 @@ public static class Proto25DAnimatorBuilder
 {
     const string CharDir = "Assets/Proto25D/Personnage";
     const string ControllerPath = CharDir + "/Cosmo.controller";
-    static readonly string[] Looping = { "Idle", "NormalRun", "MaxSpeedSprint", "Falling", "Slide", "Grapple", "Gangnam", "Cry" };
+    static readonly string[] Looping = { "Idle", "NormalRun", "MaxSpeedSprint", "Falling", "Slide", "Grapple", "Gangnam", "Cry", "Climb" };
 
     [MenuItem("Anatidae/Proto 2,5D/7. Animator de Cosmo (Blend Trees)")]
     public static void Build()
@@ -69,7 +69,7 @@ public static class Proto25DAnimatorBuilder
                                        ("Impact", AnimatorControllerParameterType.Float),
                                        ("Grounded", AnimatorControllerParameterType.Bool), ("Sliding", AnimatorControllerParameterType.Bool),
                                        ("Grappling", AnimatorControllerParameterType.Bool), ("Emote", AnimatorControllerParameterType.Bool),
-                                       ("KO", AnimatorControllerParameterType.Bool),
+                                       ("KO", AnimatorControllerParameterType.Bool), ("Climbing", AnimatorControllerParameterType.Bool),
                                        ("Jump", AnimatorControllerParameterType.Trigger), ("DoubleJump", AnimatorControllerParameterType.Trigger),
                                        ("Land", AnimatorControllerParameterType.Trigger), ("Boost", AnimatorControllerParameterType.Trigger),
                                        ("Hurt", AnimatorControllerParameterType.Trigger) })
@@ -107,6 +107,7 @@ public static class Proto25DAnimatorBuilder
         var emote = S("Emote", "Gangnam", 0.9f, 50, 140);
         var hurt = S("Desequilibre", "LosingBalance", 0.9f, 100, 320);
         var ko = S("KO", "Cry", 0.8f, 350, 380);
+        var climb = Clip("Climb") ? S("Grimper", "Climb", 0.9f, 850, 260) : null;   // course murale et rebords (11/12/2026)
         sm.defaultState = sol;
 
         AnimatorStateTransition T(AnimatorState a, AnimatorState b, float dur, float exit = -1f)
@@ -145,6 +146,13 @@ public static class Proto25DAnimatorBuilder
         // grappin : accroche, balancement, décrochage aérien vers la chute
         A(grap, 0.15f).AddCondition(If, 0, "Grappling");
         T(grap, fall, 0.28f).AddCondition(Not, 0, "Grappling");
+        // grimper : course murale vers le haut et hissage sur un rebord, puis chute ou retour au sol
+        if (climb)
+        {
+            A(climb, 0.10f).AddCondition(If, 0, "Climbing");
+            var cf = T(climb, fall, 0.22f); cf.AddCondition(Not, 0, "Climbing"); cf.AddCondition(Not, 0, "Grounded");
+            var cs = T(climb, sol, 0.18f); cs.AddCondition(Not, 0, "Climbing"); cs.AddCondition(If, 0, "Grounded");
+        }
         // élan (boost)
         T(sol, boost, 0.12f).AddCondition(If, 0, "Boost");
         T(boost, sol, 0.30f, 0.75f);

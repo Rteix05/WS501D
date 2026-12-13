@@ -55,6 +55,6 @@ public class ToyLaneDoor : MonoBehaviour
         p.TeleportTo(end, true);                 // point de reprise + contrainte de profondeur sur le nouveau couloir
         p.controllable = true;
         busy.Remove(p);
-        ToyPartyManager.Notify(label);
+        if (!ToyRoomTransition.Playing) ToyPartyManager.Notify(label);   // la cinématique de passage affiche déjà le nom
     }
 }

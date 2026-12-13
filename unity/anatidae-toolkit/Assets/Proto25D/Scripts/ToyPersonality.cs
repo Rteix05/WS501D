@@ -49,12 +49,17 @@ public class ToyPersonality : MonoBehaviour
     {
         if (!player) player = GetComponent<Proto25DPlayer>();
         proc = GetComponent<ToyProcedural>(); juice = GetComponent<ToyJuice>();
+        FindBones();
+        nextFidget = Random.Range(fidgetMin, fidgetMax); nextGlance = Random.Range(5f, 9f);
+    }
+    /// Recherche les os par leur nom (rappelé par ToySkin quand on change de personnage).
+    public void FindBones()
+    {
         Transform F(string n) { foreach (var x in GetComponentsInChildren<Transform>(true)) if (x.name == n) return x; return null; }
         head = F("Head"); torso = F("Torso"); hips = F("Hips");
         uaL = F("UpperArmL"); laL = F("LowerArmL"); uaR = F("UpperArmR"); laR = F("LowerArmR"); hdL = F("HandL"); hdR = F("HandR");
         ulL = F("UpperLegL"); llL = F("LowerLegL"); ftL = F("FootL");
         ulR = F("UpperLegR"); llR = F("LowerLegR"); ftR = F("FootR");
-        nextFidget = Random.Range(fidgetMin, fidgetMax); nextGlance = Random.Range(5f, 9f);
     }
     void OnEnable() { if (player) { player.Jumped += OnJump; player.Landed += OnLand; player.Hurt += OnHurt; player.Boosted += OnBoost; } }
     void OnDisable() { if (player) { player.Jumped -= OnJump; player.Landed -= OnLand; player.Hurt -= OnHurt; player.Boosted -= OnBoost; } }

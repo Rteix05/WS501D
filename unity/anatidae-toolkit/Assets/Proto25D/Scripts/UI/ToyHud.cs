@@ -20,14 +20,22 @@ public class ToyHud : MonoBehaviour
     readonly System.Collections.Generic.Dictionary<string, GUIStyle> styles = new System.Collections.Generic.Dictionary<string, GUIStyle>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Boot() { if (FindFirstObjectByType<ToyHud>() == null) new GameObject("ToyHud").AddComponent<ToyHud>(); }
+    static void Boot()
+    {
+        if (FindFirstObjectByType<ToyHud>() != null) return;
+        var h = new GameObject("ToyHud").AddComponent<ToyHud>(); DontDestroyOnLoad(h.gameObject);              // survit au rechargement (recommencer, game over)
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => { if (h && m == UnityEngine.SceneManagement.LoadSceneMode.Single) { h.t = 0; h.lastHp.Clear(); h.hitAt.Clear(); } };
+    }
 
-    void Update() { t += Time.deltaTime; }
+    /// Secondes restantes avant l'aube (fin de partie, score). Le temps ne passe qu'en jeu, et pas dans la démo.
+    public static float Remaining = 600f;
+    void Update() { if (ToyScreens.InGame && !ToyDemo.Active && !ToyBoss.CinematicPlaying) t += Time.deltaTime; Remaining = Mathf.Max(0, totalSeconds - t); }
 
     /// Personnage joué : 0 Clic, 1 Kwak, 2 Cosmo, 3 Banane Agent (d'après le nom de l'objet ; Cosmo par défaut).
     static int CharIndex(Proto25DPlayer p)
     {
-        string n = p.name.ToLowerInvariant();
+        var sk = p.GetComponent<ToySkin>();                                   // perso choisi (F4 / F5), sinon nom de l'objet
+        string n = (sk && sk.index >= 0 ? sk.Nom : p.name).ToLowerInvariant();
         if (n.Contains("clic")) return 0;
         if (n.Contains("kwak") || n.Contains("duck")) return 1;
         if (n.Contains("banane") || n.Contains("banana")) return 3;
@@ -94,6 +102,8 @@ public class ToyHud : MonoBehaviour
     {
         if (Proto25DPlayer.All.Count == 0) { Active = false; return; }
         Active = true;
+        var scr = ToyScreens.Current;                                        // écrans plein cadre (titre, fin, scores) : pas de HUD
+        if (scr == ToyScreens.Screen.Titre || scr == ToyScreens.Screen.Persos || scr == ToyScreens.Screen.Fin || scr == ToyScreens.Screen.Nom || scr == ToyScreens.Screen.Scores) return;
         scale = Screen.height / 1080f; var m = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
         float W = Screen.width / scale;
         float lead = LeadX(); int room = RoomOf(lead);

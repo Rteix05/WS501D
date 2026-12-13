@@ -57,13 +57,20 @@ MonoBehaviour:
   fallMultiplier: 1.6
   airAccel: 3.2
   groundStick: 0.5
-  jumpHeight: 0.26
+  jumpHeight: 0.36
+  jumpGravity: 3.2
+  jumpFallMultiplier: 1.25
+  jumpRiseTime: 0
+  infoMontee: 0.47434166
+  infoDescente: 0.42426407
+  infoTempsEnLAir: 0.8986057
+  infoDistanceCourse: 0.49423316
   jumpCutMultiplier: 2.2
   apexThreshold: 0.22
   apexGravityMul: 0.7
   coyoteTime: 0.12
   jumpBuffer: 0.14
-  doubleJump: 1
+  doubleJump: 0
   doubleJumpRatio: 0.8
   grappleRange: 1.15
   zipSpeed: 1.6

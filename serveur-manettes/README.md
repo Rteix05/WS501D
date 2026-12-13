@@ -33,4 +33,6 @@ npm start          # port 8080 (ou PORT=xxxx npm start)
 
 Côté Unity, le code se trouve dans `Assets/OUT/Scripts/OutPhones.cs` et `Assets/Plugin/OutPhones.jslib`.
 
+**Proto 2,5D (11/12/2026)** : `Assets/Proto25D/Scripts/UI/ToyPhones.cs` branche le même serveur sur le proto. Le 1er téléphone pilote J1 et le 2e J2. Le QR code s'affiche sur l'écran titre et le choix du jouet. Pour tester sans mobile : `node faux-telephone.js TST 6`.
+
 > Rappel du cahier des charges : sur la **borne MMI**, le jeu doit se jouer à 1 ou 2. Les manettes téléphone servent pour la **télé du hall**.

@@ -865,3 +865,26 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Corrections** : modèle couché (rotation −90°), pivot au centre (robot enfoncé de 10 cm), anse blanche (le bord « Rim » se dressait à 92° dans les clips), balai trop grand, animations du FBX inutilisables (yeux et sourcils rentrent dans le corps).
 - **Choix** : attaques codées dans Unity (pose statique + mouvement du robot entier + particules + balai en primitives) plutôt que les clips du modèle. Zones de dégâts par attaque.
 - **Message préparé pour Claude Design** : demander un export avec squelette, quaternions, pose de repos = première image d'Idle, pivot au sol, 9 animations séparées.
+
+## Écrans, démo, manettes téléphone et corrections de la map (Rafael, 11 au 13/12/2026)
+- **Outils** : Claude Code (Unity MCP pour les tests en Play et les captures, Blender 5.1 en ligne de commande pour tester le script de corrections).
+- **Demandes** :
+  - serveur de manettes téléphone, niveau démo expliqué, écrans manquants dans le style du HUD ;
+  - choix du perso dans la démo ;
+  - Clic « en travaux » ;
+  - persos qui couraient à l'envers ;
+  - reprendre la map de Rahman avec les corrections de Rafael ;
+  - blocs pleins dans le couloir du bas ;
+  - faire les 6 retours de level design prévus pour Rahman, puis les reporter dans Blender ;
+  - tout documenter.
+- **Corrections par l'utilisateur** :
+  - la map fusionnée était buguée : retour à sa version, puis finalement à celle de Rahman, avec ses corrections reportées ;
+  - Clic avait le même défaut d'orientation que les autres persos ;
+  - faire les corrections « depuis Blender » plutôt qu'à la main dans Unity.
+- **Pièges notés** :
+  - un `git merge` avec `Ma_session.blend` modifié a vidé le dossier de travail (récupéré par l'autostash) ;
+  - modifier un script pendant le Play recharge le domaine et remet les statiques à zéro ;
+  - rendre un meuble plein peut créer une fente dont on ne ressort pas : à tester en jeu ;
+  - le `.blend` de Rahman est en Blender 5.2 : ne pas l'enregistrer avec la 5.1 (on lui laisse un script à lancer) ;
+  - un objet d'une collection exclue du calque de vue garde un `matrix_world` périmé dans Blender : utiliser `matrix_basis`.
+

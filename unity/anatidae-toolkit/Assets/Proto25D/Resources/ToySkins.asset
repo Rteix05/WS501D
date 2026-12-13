@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9564a9b0cbca78b41b5fc88299a1e5d4, type: 3}
+  m_Name: ToySkins
+  m_EditorClassIdentifier: 
+  persos:
+  - nom: Cosmo
+    modele: {fileID: 9181590296117773337, guid: 150a95096ba4e7f44bcb3ed8f747518a, type: 3}
+    controleur: {fileID: 9100000, guid: 35b181f70ee835046b1181198f55c6b6, type: 2}
+    avatar: {fileID: 9000000, guid: e008aba1e05338942bdd19b4b38547f6, type: 3}
+    echelle: 1
+    rotationY: 0
+  - nom: Clic
+    modele: {fileID: 5090704756512917282, guid: 9ebf14d667b525d45a13b65c02457afa, type: 3}
+    controleur: {fileID: 22100000, guid: 65caf1dcc707734448e2d6d5b6240fa4, type: 2}
+    avatar: {fileID: 9000000, guid: 85ac9316918079844aa9910446e56f22, type: 3}
+    echelle: 1
+    rotationY: 180
+  - nom: Banane Agent
+    modele: {fileID: 7348689922905937398, guid: a4fe66028b2b5fa468f7497162da8dff, type: 3}
+    controleur: {fileID: 22100000, guid: 667be15a7a0559444ad2622c38d73dcb, type: 2}
+    avatar: {fileID: 0}
+    echelle: 1
+    rotationY: 180
+  - nom: DuckBot
+    modele: {fileID: 3501497471140278598, guid: 51d8a752ffe1b7346a9ceb229f6dd863, type: 3}
+    controleur: {fileID: 22100000, guid: 1a88bb50d410fcf41a43c31ce0f3e0ed, type: 2}
+    avatar: {fileID: 9000000, guid: bc3b8e7b7a887b149b881e3a916e6b8b, type: 3}
+    echelle: 1
+    rotationY: 180

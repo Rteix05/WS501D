@@ -29,6 +29,8 @@ public class Proto25DPlayer : MonoBehaviour
     public AnimationCurve accelCurve => T.accelCurve;
     public float airAccel => T.airAccel;            public float gravity => T.gravity;
     public float fallMultiplier => T.fallMultiplier;
+    /// Gravité de montée du vol libre (saut flottant, section 3b du réglage).
+    float FreeG => T.JumpRiseGravity;
     public float jumpHeight => T.jumpHeight;        public float coyoteTime => T.coyoteTime;
     public float jumpBuffer => T.jumpBuffer;        public bool doubleJump => T.doubleJump;
     public float apexThreshold => T.apexThreshold;  public float apexGravityMul => T.apexGravityMul;
@@ -54,7 +56,9 @@ public class Proto25DPlayer : MonoBehaviour
         HSlide = Animator.StringToHash("Sliding"), HGrapple = Animator.StringToHash("Grappling"), HEmote = Animator.StringToHash("Emote"),
         HSwing = Animator.StringToHash("SwingRate"), HRunRate = Animator.StringToHash("RunRate"), HJump = Animator.StringToHash("Jump"),
         HDouble = Animator.StringToHash("DoubleJump"), HLand = Animator.StringToHash("Land"), HImpact = Animator.StringToHash("Impact"),
-        HBoost = Animator.StringToHash("Boost"), HHurt = Animator.StringToHash("Hurt"), HKo = Animator.StringToHash("KO");
+        HBoost = Animator.StringToHash("Boost"), HHurt = Animator.StringToHash("Hurt"), HKo = Animator.StringToHash("KO"),
+        HClimb = Animator.StringToHash("Climbing");
+    float climbAnimT; bool hasClimbParam, climbParamChecked;   // animation « Climb » : course murale + hissage (11/12/2026)
     /// Réactions jouées par le gestionnaire de partie (rappel par le fil, K.O.).
     public void AnimHurt() { if (animator) animator.SetTrigger(HHurt); Hurt?.Invoke(); }
     /// Effets (ToyJuice) : coup reçu, boost déclenché.
@@ -92,6 +96,7 @@ public class Proto25DPlayer : MonoBehaviour
         gameObject.layer = 2; // Ignore Raycast : les tests de sol ne touchent pas le perso
         if (spawn == Vector3.zero) spawn = transform.position;
         hp = maxHp; GroundY = transform.position.y;
+        if (!GetComponent<ToyDepthAlign>()) gameObject.AddComponent<ToyDepthAlign>();   // modèle aligné au milieu des étagères (11/12/2026)
         if (!GetComponent<ToyGrappleFx>()) gameObject.AddComponent<ToyGrappleFx>().player = this;   // visuel du grappin v2
         if (!GetComponent<ToyJuice>()) gameObject.AddComponent<ToyJuice>().player = this;           // poussière, étincelles, secousses
         if (!GetComponent<ToyPersonality>()) gameObject.AddComponent<ToyPersonality>().player = this; // caractère : panique, roulade, regards
@@ -110,7 +115,12 @@ public class Proto25DPlayer : MonoBehaviour
     public int maxHp = 3;
     [HideInInspector] public int hp = 3;
     /// Faux pendant un rappel par le fil de remontage ou après un OUT! : les entrées sont ignorées.
-    [HideInInspector] public bool controllable = true;
+    [HideInInspector, UnityEngine.Serialization.FormerlySerializedAs("controllable")] public bool controllableSelf = true;
+    /// Tous les jouets figés (cinématique d'apparition d'un boss).
+    public static bool Frozen;
+    /// Cinématique de passage entre deux pièces : petite poussée vers l'avant si le joueur ne touche à rien (−1 / 0 / +1).
+    public static float CineAssist;
+    public bool controllable { get => controllableSelf && !Frozen && ToyScreens.InGame; set => controllableSelf = value; }   // menus (titre, choix, pause, fin) : jouets à l'arrêt
     public static readonly System.Collections.Generic.List<Proto25DPlayer> All = new System.Collections.Generic.List<Proto25DPlayer>();
     void OnEnable() { if (!All.Contains(this)) All.Add(this); All.Sort((a, b) => a.playerIndex.CompareTo(b.playerIndex)); }
     void OnDisable() { All.Remove(this); }
@@ -125,9 +135,10 @@ public class Proto25DPlayer : MonoBehaviour
     public bool HasMoveInput { get; private set; }      // un input de mouvement ce frame (annule l'emote et sa caméra)
 
     // ---------- entrées (clavier + borne si configurée) ----------
-    static float Axis(string a) { try { return Input.GetAxisRaw(a); } catch { return 0; } }
-    static bool Btn(string b) { try { return Input.GetButton(b); } catch { return false; } }
-    static bool BtnDown(string b) { try { return Input.GetButtonDown(b); } catch { return false; } }
+    // borne (axes P1_/P2_) + manette téléphone du même joueur (ToyPhones)
+    static float Axis(string a) { float v; try { v = Input.GetAxisRaw(a); } catch { v = 0; } float ph = ToyPhones.Axis(a); return Mathf.Abs(ph) > Mathf.Abs(v) ? ph : v; }
+    static bool Btn(string b) { bool v; try { v = Input.GetButton(b); } catch { v = false; } return v || ToyPhones.Button(b); }
+    static bool BtnDown(string b) { bool v; try { v = Input.GetButtonDown(b); } catch { v = false; } return v || ToyPhones.ButtonDown(b); }
     bool Solo => All.Count <= 1;
     bool Auto => Proto25DAutopilot.Active && playerIndex == 0;
     string P => "P" + (playerIndex + 1);
@@ -144,6 +155,7 @@ public class Proto25DPlayer : MonoBehaviour
         if (UseSet(0)) { if (K(KeyCode.D)) x += 1; if (K(KeyCode.Q) || K(KeyCode.A)) x -= 1; }
         if (UseSet(1)) { if (K(KeyCode.RightArrow)) x += 1; if (K(KeyCode.LeftArrow)) x -= 1; }
         float b = Axis(P + "_Horizontal"); if (Mathf.Abs(b) > 0.3f) x = Mathf.Sign(b);
+        if (CineAssist != 0f && Mathf.Abs(x) < 0.1f) x = CineAssist;
         return Mathf.Clamp(x, -1, 1);
     }
     bool InDown() => controllable && (Auto ? Proto25DAutopilot.Down : (UseSet(0) && K(KeyCode.S)) || (UseSet(1) && K(KeyCode.DownArrow)) || Axis(P + "_Vertical") < -0.5f);
@@ -298,9 +310,9 @@ public class Proto25DPlayer : MonoBehaviour
             float dir = Mathf.Abs(x) > 0.1f ? Mathf.Sign(x) : (Mathf.Abs(vx) > 0.1f ? Mathf.Sign(vx) : 0f);
             if (dir != 0f && TryMantle(dir, out float rise))
             {
-                vy = Mathf.Max(vy, Mathf.Sqrt(2f * gravity * (rise + 0.015f)));
+                vy = Mathf.Max(vy, Mathf.Sqrt(2f * FreeG * (rise + 0.015f)));
                 vx = dir * Mathf.Max(Mathf.Abs(vx), runSpeed * 0.6f);
-                mantleCd = 0.3f; Mantled?.Invoke();
+                mantleCd = 0.3f; Mantled?.Invoke(); climbAnimT = 0.35f;
             }
         }
         onWall = T.wallSlide && pushWall && vy < 0f && !InDown();
@@ -311,7 +323,7 @@ public class Proto25DPlayer : MonoBehaviour
         {
             if (coyote > 0)
             {
-                vy = Mathf.Sqrt(2f * gravity * jumpHeight); buffer = 0; coyote = 0;
+                vy = Mathf.Sqrt(2f * FreeG * jumpHeight); buffer = 0; coyote = 0;
                 bool fromSlide = sliding || Time.time - slideEndT < 0.12f;    // tolérance : on lâche souvent ↓ en appuyant sur saut
                 if (fromSlide)
                 {   // saut glissé : saut long qui garde l'élan
@@ -324,15 +336,18 @@ public class Proto25DPlayer : MonoBehaviour
             {   // saut mural : on repart à l'opposé du mur, double saut rendu
                 if (wallSide == 0f) wallSide = lastWallSide;                    // coyote : le mur vient d'être quitté
                 wallCoyoteT = 0f; wallRunT = 0f;
-                vy = Mathf.Sqrt(2f * gravity * jumpHeight * T.wallJumpHeightMul);
+                vy = Mathf.Sqrt(2f * FreeG * jumpHeight * T.wallJumpHeightMul);
                 vx = -wallSide * T.wallJumpPush; facing = -wallSide;
                 wallLock = T.wallJumpLock; usedDouble = false; buffer = 0; onWall = false; carry = false;
                 Jumped?.Invoke(false); WallJumped?.Invoke(-wallSide); if (animator) animator.SetTrigger(HJump);
             }
-            else if (doubleJump && !usedDouble && !grappling) { vy = Mathf.Sqrt(2f * gravity * jumpHeight * T.doubleJumpRatio); usedDouble = true; buffer = 0; PlayOneShot("DoubleJump", 0.9f); Jumped?.Invoke(true); if (animator) animator.SetTrigger(HDouble); }
+            else if (doubleJump && !usedDouble && !grappling) { vy = Mathf.Sqrt(2f * FreeG * jumpHeight * T.doubleJumpRatio); usedDouble = true; buffer = 0; PlayOneShot("DoubleJump", 0.9f); Jumped?.Invoke(true); if (animator) animator.SetTrigger(HDouble); }
         }
         if (flung && (vy <= 0f || grounded)) flung = false;                     // projeté par le grappin : vol complet jusqu'au sommet
-        float g = gravity * (vy < 0 ? fallMultiplier : (jumpHeld || launched || flung ? 1f : T.jumpCutMultiplier));
+        // vol libre (saut, chute d'un rebord) : gravité flottante de la section 3b ; lanceurs et projection du grappin : gravité générale
+        bool freeFlight = !launched && !flung;
+        float g = freeFlight ? FreeG * (vy < 0 ? T.jumpFallMultiplier : (jumpHeld ? 1f : T.jumpCutMultiplier))
+                             : gravity * (vy < 0 ? fallMultiplier : 1f);
         // sommet du saut légèrement flottant (saut maintenu) : transition douce entre montée et chute
         if (!grounded && jumpHeld && Mathf.Abs(vy) < apexThreshold) g *= apexGravityMul;
         // chute rapide : ↓ maintenu en l'air (on choisit où retomber)
@@ -357,7 +372,7 @@ public class Proto25DPlayer : MonoBehaviour
     }
     // ---------- mouvements avancés (04/12/2026) : mur, saut mural, rattrapage de rebord, saut glissé ----------
     // • Contre un mur en l'air, en poussant vers lui : Cosmo glisse lentement (agrippé).
-    // • Saut près d'un mur en l'air : saut mural (repart à l'opposé, double saut rendu).
+    // • Saut près d'un mur en l'air : saut mural (repart à l'opposé ; rend le double saut s'il est activé).
     // • Un rebord qui arrive juste sous la hanche est « rattrapé » : petit coup de reins pour monter dessus.
     // • Sauter pendant une glissade : saut long qui garde l'élan de la glissade jusqu'à l'atterrissage.
     bool onWall, carry; float wallSide, wallLock, mantleCd;
@@ -417,6 +432,12 @@ public class Proto25DPlayer : MonoBehaviour
         for (int i = 0; i < n; i++) if (overlap[i].attachedRigidbody != rb) return false;
         return true;
     }
+    /// Rien juste au-dessus de la tête (sonde étroite : le mur contre lequel on est collé ne compte pas).
+    bool HeadFree(Vector3 feet, float d)
+    {
+        Vector3 head = feet + Vector3.up * (colH - radius);
+        return !Physics.SphereCast(head, radius * 0.5f, Vector3.up, out _, radius * 0.5f + d, SolidMask, QueryTriggerInteraction.Ignore);
+    }
     void Flow(float x, ref float vx, ref float vy, bool pushWall, float dt)
     {
         Vector3 p = rb.position;
@@ -443,7 +464,7 @@ public class Proto25DPlayer : MonoBehaviour
         if (grounded && !sliding && canAct && dir != 0f && T.vaultHeight > T.stepHeight && speedIn >= T.vaultMinSpeed
             && Mathf.Abs(x) > 0.1f && Mathf.Sign(x) == dir && TryLedge(dir, T.vaultHeight, out float vr) && vr > T.stepHeight)
         {
-            vy = Mathf.Sqrt(2f * gravity * (vr + 0.03f)); vx = dir * speedIn * T.vaultSpeedKeep; prevVx = vx;
+            vy = Mathf.Sqrt(2f * FreeG * (vr + 0.03f)); vx = dir * speedIn * T.vaultSpeedKeep; prevVx = vx;
             coyote = 0f; buffer = 0f; carry = true; mantleCd = 0.25f;
             Vaulted?.Invoke(); Mantled?.Invoke(); if (animator) animator.SetTrigger(HJump);
             return;
@@ -469,7 +490,8 @@ public class Proto25DPlayer : MonoBehaviour
         float wallAhead = WallAhead(dir != 0f ? dir : facing);
         bool upWall = wallAhead != 0f && InUpAny();
         bool fastWall = !grounded && pushWall && vy > -0.2f && Mathf.Abs(vxBefore) >= T.wallRunMinSpeed;
-        if (canAct && T.wallRunTime > 0f && !wallRunUsed && wallRunT <= 0f && (upWall || fastWall))
+        bool headroom = HeadFree(p, 0.04f);                          // pas de course murale sous un plafond (sinon elle se relance en boucle)
+        if (canAct && T.wallRunTime > 0f && !wallRunUsed && wallRunT <= 0f && (upWall || fastWall) && headroom)
         {
             wallRunUsed = true; wallRunT = T.wallRunTime; wallRunDir = upWall ? wallAhead : wallSide;
             coyote = 0f; buffer = 0f;                                // (↑ est aussi une touche de saut : pas de saut en plus)
@@ -478,7 +500,7 @@ public class Proto25DPlayer : MonoBehaviour
         if (wallRunT > 0f)
         {
             bool still = WallAhead(wallRunDir) != 0f && (InUpAny() || (Mathf.Abs(x) > 0.1f && Mathf.Sign(x) == wallRunDir));
-            if (!still) wallRunT = 0f;
+            if (!still || !HeadFree(rb.position, 0.015f)) wallRunT = 0f;   // tête contre un plafond : on arrête
             else { wallRunT -= dt; vy = Mathf.Max(vy, T.wallRunSpeed); vx = 0f; onWall = false; }
         }
         // 5. coyote du saut mural
@@ -653,7 +675,7 @@ public class Proto25DPlayer : MonoBehaviour
         if (T.grappleZoya)
         {   // Zoya : on garde exactement la vitesse du balancement ; le saut ajoute un vrai saut vers le haut
             Vector3 zv = v;
-            if (withJump) zv.y = Mathf.Max(zv.y, 0f) + Mathf.Sqrt(2f * gravity * jumpHeight) * T.jumpReleaseMul;
+            if (withJump) zv.y = Mathf.Max(zv.y, 0f) + Mathf.Sqrt(2f * FreeG * jumpHeight) * T.jumpReleaseMul;
             rb.linearVelocity = zv;
             usedDouble = false; buffer = 0f;
             lastAnchor = anchor; regrabT = T.regrabCooldown;
@@ -672,7 +694,7 @@ public class Proto25DPlayer : MonoBehaviour
         Vector3 nv = v * releaseFling + fwd * T.releaseForward;
         // « pop » vers le haut au lâcher (plus fort si on lâche en remontant), comme Spider-Man
         nv.y = Mathf.Max(nv.y, 0f) + releaseBoost * (0.6f + 0.4f * rising);
-        if (withJump) nv.y += Mathf.Sqrt(2f * gravity * jumpHeight) * T.jumpReleaseMul;
+        if (withJump) nv.y += Mathf.Sqrt(2f * FreeG * jumpHeight) * T.jumpReleaseMul;
         nv = Vector3.ClampMagnitude(nv, swingMaxSpeed * 1.6f);
         rb.linearVelocity = nv;
         usedDouble = false; buffer = 0f;    // comme Spidey : on peut encore faire un saut en l'air après le lâcher
@@ -932,6 +954,9 @@ public class Proto25DPlayer : MonoBehaviour
         animator.SetBool(HSlide, sliding);
         animator.SetBool(HGrapple, grappling);
         animator.SetBool(HEmote, emoting);
+        if (!climbParamChecked) { climbParamChecked = true; foreach (var prm in animator.parameters) if (prm.nameHash == HClimb) hasClimbParam = true; }
+        climbAnimT -= dt;
+        if (hasClimbParam) animator.SetBool(HClimb, !grounded && !grappling && (wallRunT > 0f || climbAnimT > 0f));
         animator.SetFloat(HSwing, 0.5f + Mathf.Abs(swingSpeed) * 0.3f, 0.1f, dt);
         // cadence : les pieds suivent la vitesse réelle (pas de patinage), bornée pour rester lisible
         animator.SetFloat(HRunRate, Mathf.Clamp(vx / Mathf.Max(0.01f, runSpeed), 0.55f, 1.25f), 0.15f, dt);
@@ -943,7 +968,8 @@ public class Proto25DPlayer : MonoBehaviour
         var e = Event.current;
         if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F1) { debugHud = !debugHud; e.Use(); }
         GUI.color = new Color(1, 1, 1, 0.85f);
-        GUI.Label(new Rect(16, 12, 1400, 24), "PROTO 2,5D   |   ← → / Q D : courir   ↑ / Espace / F : sauter (2× = double saut)   ↓ / S : glisser (saut pendant la glissade = saut long ; en l'air = chute rapide)   saut contre un mur = saut mural   G / Maj : grappin (maintenir = lancer sur le point visé ; ↑ grimper, ↓ descendre ; saut = lâcher + saut ; lâcher = projection)   H : boost   R : reprise   F1 : debug");
+        if (!debugHud && (!ToyScreens.InGame || ToyHud.Active)) return;   // aide clavier : cachée sous les menus et quand le HUD est là (F1 la remontre)
+        GUI.Label(new Rect(16, 12, 1400, 24), "PROTO 2,5D   |   ← → / Q D : courir   ↑ / Espace / F : sauter (↑ face à un mur = course murale)   ↓ / S : glisser (saut pendant la glissade = saut long ; en l'air = chute rapide)   saut contre un mur = saut mural   G / Maj : grappin (maintenir = lancer sur le point visé ; ↑ grimper, ↓ descendre ; saut = lâcher + saut ; lâcher = projection)   H : boost   R : reprise   F1 : debug");
         if (debugHud)
         {
             var v = rb ? rb.linearVelocity : Vector3.zero;

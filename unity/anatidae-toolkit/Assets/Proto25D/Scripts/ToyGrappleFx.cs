@@ -132,7 +132,7 @@ public class ToyGrappleFx : MonoBehaviour
         hook = root; hook.gameObject.SetActive(false);
     }
 
-    void FindBones()
+    public void FindBones()
     {
         Transform F(string n) { foreach (var t in GetComponentsInChildren<Transform>(true)) if (t.name == n) return t; return null; }
         upperL = F("UpperArmL"); lowerL = F("LowerArmL"); handL = F("HandL");
