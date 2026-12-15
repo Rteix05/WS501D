@@ -167,6 +167,7 @@ CUISINE = dict(
 )
 
 # ============================================================================ 5. SALON (deplace, agrandi)
+# 15/12/2026 : rebord de fenetre abaisse de 1,10 a 1,07 (saut coussins -> rebord +0,24 trop serre : +0,21, decor Blender SAL_Fenetre_Fond_Rebord et objets du rebord abaisses de 3 cm).
 # Positions = mobilier du salon apres deplacement (X +41,5 ; +44,45 a partir du panier et de la bibliotheque).
 SALON = dict(
     titre="5. Salon (déplacé, agrandi, boucle forcée)", x0=43.5, x1=59.5,
@@ -178,7 +179,7 @@ SALON = dict(
         P("coffre à jouets", 45.12, 45.72, 0.35), P("table basse", 45.80, 46.72, 0.44),
         P("tablette de la table basse", 45.83, 46.69, 0.12), P("pouf", 46.80, 47.22, 0.42),
         P("accoudoir", 47.40, 47.58, 0.64), P("coussins du dossier (instables)", 47.58, 49.52, 0.86, "instable"),
-        P("accoudoir", 49.52, 49.70, 0.64), P("rebord de fenêtre", 47.80, 49.30, 1.10),
+        P("accoudoir", 49.52, 49.70, 0.64), P("rebord de fenêtre", 47.80, 49.30, 1.07),
         P("guéridon", 49.77, 50.19, 0.56), P("meuble TV", 50.27, 51.56, 0.50),
         P("étagère au-dessus de la TV", 50.30, 52.20, 1.52),
         P("âtre", 52.30, 54.45, 0.08), P("manteau de la cheminée", 52.30, 54.45, 1.15),
@@ -198,7 +199,7 @@ SALON = dict(
         B("", 45.12, 45.72, 0, 0.35), B("dessous table", 45.80, 46.72, 0.405, 0.44, "plafond"),
         B("", 46.80, 47.22, 0, 0.42),
         B("canapé", 47.40, 49.70, 0.18, 0.64), B("coussins", 47.58, 49.52, 0.64, 0.86),
-        B("dessous du rebord", 47.80, 49.30, 1.06, 1.10, "plafond"),
+        B("dessous du rebord", 47.80, 49.30, 1.03, 1.07, "plafond"),
         B("", 49.77, 50.19, 0.53, 0.56), B("meuble TV suspendu", 50.27, 51.56, 0.10, 0.50),
         B("dessous de l'étagère", 50.30, 52.20, 1.49, 1.52, "plafond"),
         # jambages : décor en arrière-plan (27/11/2026), on traverse l'âtre DEVANT la cheminée (ils bloquaient la route)
@@ -229,7 +230,7 @@ SALON = dict(
             (47.70, 2.45, "g"), (48.0, 2.75, "l"), (57.55, 2.75, "m"), (58.5, 1.30, "c"), (59.0, 1.30, "m"),
             (59.40, 1.05, "v"), (59.40, 0.0, "c"), (59.6, 0.0, "m")]),
         "2. Haut : fenêtre, G1, étagère, manteau": ((255, 130, 30), [
-            (47.62, 0.86, "m"), (47.9, 1.10, "s"), (49.25, 1.10, "m"), (49.65, 1.62, "g"), (50.4, 1.52, "c"),
+            (47.62, 0.86, "m"), (47.9, 1.07, "s"), (49.25, 1.07, "m"), (49.65, 1.62, "g"), (50.4, 1.52, "c"),
             (52.15, 1.52, "m"), (52.4, 1.15, "c"), (54.40, 1.15, "m"), (54.97, 0.76, "c")]),
         "3. Bas : sous le canapé, glissade, foyer": ((60, 220, 255), [
             (47.3, 0.0, "c"), (49.7, 0.0, "m"), (50.27, 0.0, "m"), (51.56, 0.0, "gl"), (52.2, 0.0, "m"),
