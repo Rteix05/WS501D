@@ -22,7 +22,8 @@ public static class Proto25DReworkBuilder
     [System.Serializable] public class Block { public string name, kind; public float x0, x1, h0, h1; }
     [System.Serializable] public class Pt { public string name; public float x, h; }
     [System.Serializable] public class Danger { public string name; public float x0, x1, h; }
-    [System.Serializable] public class Room { public string key, title; public float x0, x1; public Plat[] platforms; public Block[] blocks; public Pt[] grapples, levers, keys; public Danger[] dangers; }
+    [System.Serializable] public class Climb { public string name; public float x0, x1, h0, h1, exit_x, exit_h; }
+    [System.Serializable] public class Room { public string key, title; public float x0, x1; public Plat[] platforms; public Block[] blocks; public Pt[] grapples, levers, keys; public Danger[] dangers; public Climb[] climbs; }
     [System.Serializable] public class Data { public float floor, lane_y; public Room[] rooms; }
 
     public static bool Available => File.Exists(JsonPath);
@@ -115,6 +116,12 @@ public static class Proto25DReworkBuilder
                     case "danger":
                         Box(n + "_Zone", p.x0 + 0.02f, p.x1 - 0.02f, p.h, p.h + 0.05f, true).gameObject.AddComponent<ToyHazard>().Init(ToyHazard.Kind.Danger, p.name); break;
                 }
+            }
+            // ---- zones de grimpe (treillis du jardin) : on s'accroche au mur et on monte, sans sauter (ToyClimbZone)
+            if (room.climbs != null) foreach (var c in room.climbs)
+            {
+                var cz = Box("Grimpe_" + c.name, c.x0, c.x1, c.h0, c.h1, true);
+                var zone = cz.gameObject.AddComponent<ToyClimbZone>(); zone.label = c.name; zone.exitTarget = P(c.exit_x, c.exit_h);
             }
             // ---- blocs
             foreach (var b in room.blocks)

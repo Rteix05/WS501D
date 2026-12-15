@@ -21,6 +21,7 @@ for key, name in (("CI", "COULOIR"), ("N3", "CUISINE"), ("SAL", "SALON"), ("JD",
         levers=[dict(name=n, x=x, h=h) for (n, x, h) in r["leviers"]],
         keys=[dict(name=n, x=x, h=h) for (n, x, h) in r["cles"]],
         dangers=[dict(name=n, x0=a, x1=b, h=h) for (n, a, b, h) in r["dangers"]],
+        climbs=[dict(name=n, x0=a, x1=b, h0=c, h1=d, exit_x=ex, exit_h=eh) for (n, a, b, c, d, ex, eh) in r.get("grimpes", [])],
         ceiling=[list(c) for c in r["plafond"]],
     ))
 dst = sys.argv[1] if len(sys.argv) > 1 else HERE
