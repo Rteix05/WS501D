@@ -280,6 +280,9 @@ JARDIN = dict(
     ],
     grappins=[("G1 crochet de la gouttiere", 66.72, 2.45),
               ("G2 entre la tablette et la corniche", 69.30, 2.42)],   # 10/12/2026 : le saut tablette haute -> corniche (trou 0,45 m) est remplace par un grappin
+    # 15/12/2026 : CHEMIN B « grimper les fleurs » : on grimpe au mur (ToyClimbZone, comme on grimpe sur les murs, sans sauter) le long du treillis de rosiers,
+    # du sol jusqu'a la corniche (h 2,10). (nom, x0, x1, h0, h1, x du rebord ou on se retablit, h du rebord). Zone a gauche de x = 66,30 (atterrissage du tremplin) a droite.
+    grimpes=[("treillis de rosiers", 65.74, 66.58, 0.0, 2.16, 66.95, 2.10)],
     leviers=[],
     cles=[("K1 sous la gouttiere", 66.4, 0.05), ("K2 au bout de l'allee", 74.9, 0.05)],
     dangers=[("jet de l'arroseur", 65.10, 65.40, 0.15)],
@@ -293,6 +296,8 @@ JARDIN = dict(
             (70.95, 0.08, "c"), (71.47, 1.38, "l"), (71.40, 1.38, "m"), (71.05, 1.55, "s"), (70.58, 1.55, "m"), (70.1, 1.85, "s"),
             (69.58, 1.85, "m"), (69.30, 2.42, "g"), (68.95, 2.10, "c"), (66.9, 2.10, "m"),
             (66.72, 2.45, "g"), (67.0, 2.75, "l"), (67.9, 2.75, "m")]),
+        "3. Treillis (grimper les fleurs)": ((255, 90, 150), [
+            (65.5, 0.0, "m"), (66.15, 0.0, "m"), (66.15, 2.10, "v"), (66.85, 2.10, "m"), (67.4, 2.10, "m")]),
         "2. Allee (cle K2 et retour par le trampoline)": ((60, 200, 255), [
             (72.3, 1.22, "m"), (72.7, 0.0, "c"), (72.95, 0.0, "m"), (73.2, 0.12, "s"), (74.9, 0.0, "m"), (73.2, 0.12, "m"), (72.0, 1.22, "l")]),
     },

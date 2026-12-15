@@ -132,6 +132,7 @@ public class Proto25DPlayer : MonoBehaviour
     public float GroundY { get; private set; }          // hauteur du dernier sol touché (la caméra ne suit pas les sauts)
     public float Facing => facing;
     public Vector3 Velocity => rb ? rb.linearVelocity : Vector3.zero;
+    public ToyClimbZone climbZone;                      // zone de grimpe en cours (posée par ToyClimbZone)
     public bool HasMoveInput { get; private set; }      // un input de mouvement ce frame (annule l'emote et sa caméra)
 
     // ---------- entrées (clavier + borne si configurée) ----------
@@ -246,6 +247,7 @@ public class Proto25DPlayer : MonoBehaviour
 
         if (firing) UpdateHook(dt);
         if (grappling) { Swing(x, dt); return; }
+        if (climbZone && climbZone.Drive(this, rb, x, InUp(), InDown(), JumpDown(), dt)) return;   // grimpe au mur (ToyClimbZone, treillis du jardin)
 
         // glissade
         bool ceiling = CeilingAbove();
