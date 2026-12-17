@@ -614,7 +614,7 @@ MonoBehaviour:
   - nom: "Couloir de l'\xE9tage (lampes chaudes, aube qui pointe)"
     decor: Map_N2_Couloir
     soleil: {r: 1, g: 0.66, b: 0.62, a: 1}
-    soleilForce: 1.4
+    soleilForce: 1.2
     soleilHauteur: 40
     soleilCap: 30
     ciel: {r: 0.38, g: 0.34, b: 0.44, a: 1}
@@ -623,13 +623,13 @@ MonoBehaviour:
     brouillard: {r: 0.26, g: 0.2, b: 0.3, a: 1}
     brouillardDebut: 3
     brouillardFin: 24
-    exposition: 0.5
+    exposition: 0.25
     contraste: 10
     saturation: 12
     ombres: {r: 0.45, g: 0.48, b: 0.72, a: 1}
     hautesLumieres: {r: 0.82, g: 0.64, b: 0.5, a: 1}
     temperature: 3
-    halo: 0.4
+    halo: 0.3
   - nom: Couloir du bas (aube bleue et rose)
     decor: Map_CI_CouloirInf
     soleil: {r: 1, g: 0.72, b: 0.66, a: 1}
@@ -1949,7 +1949,7 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
-  m_Intensity: 0.12
+  m_Intensity: 0.08
   m_Range: 2.2
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -3476,7 +3476,7 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
-  m_Intensity: 0.12
+  m_Intensity: 0.08
   m_Range: 2.2
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -5374,8 +5374,8 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 0.9720054, g: 0.67800546, b: 0.46800545, a: 1.12}
-  m_Intensity: 0.6
-  m_Range: 4.0856853
+  m_Intensity: 0.22
+  m_Range: 2.6
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize: 10
@@ -6756,7 +6756,7 @@ Light:
   serializedVersion: 11
   m_Type: 2
   m_Color: {r: 0.97861964, g: 0.6986196, b: 0.48861963, a: 1.12}
-  m_Intensity: 0.12
+  m_Intensity: 0.08
   m_Range: 2.2
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208

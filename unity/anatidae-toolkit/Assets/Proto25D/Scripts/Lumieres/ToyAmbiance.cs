@@ -93,10 +93,10 @@ public class ToyAmbiance : MonoBehaviour
             brouillard = new Color(0.3f, 0.3f, 0.48f), brouillardDebut = 3f, brouillardFin = 24f,
             exposition = 0.85f, contraste = 10f, saturation = 8f, ombres = new Color(0.42f, 0.48f, 0.75f), hautesLumieres = new Color(0.78f, 0.62f, 0.75f), temperature = 6f, halo = 0.45f },
         new Piece { nom = "Couloir de l'étage (lampes chaudes, aube qui pointe)", decor = "Map_N2_Couloir",
-            soleil = new Color(1f, 0.66f, 0.62f), soleilForce = 1.4f, soleilHauteur = 40f, soleilCap = 30f,
+            soleil = new Color(1f, 0.66f, 0.62f), soleilForce = 1.2f, soleilHauteur = 40f, soleilCap = 30f,   // 17/12/2026 : 1,4 -> 1,2, expo 0,5 -> 0,25, halo 0,4 -> 0,3 (couloir trop lumineux)
             ciel = new Color(0.38f, 0.34f, 0.44f), horizon = new Color(0.26f, 0.2f, 0.26f), sol = new Color(0.18f, 0.14f, 0.18f),
             brouillard = new Color(0.26f, 0.2f, 0.3f), brouillardDebut = 3f, brouillardFin = 24f,
-            exposition = 0.5f, contraste = 10f, saturation = 12f, ombres = new Color(0.45f, 0.48f, 0.72f), hautesLumieres = new Color(0.82f, 0.64f, 0.5f), temperature = 3f, halo = 0.4f },
+            exposition = 0.25f, contraste = 10f, saturation = 12f, ombres = new Color(0.45f, 0.48f, 0.72f), hautesLumieres = new Color(0.82f, 0.64f, 0.5f), temperature = 3f, halo = 0.3f },
         new Piece { nom = "Couloir du bas (aube bleue et rose)", decor = "Map_CI_CouloirInf",
             soleil = new Color(1f, 0.72f, 0.66f), soleilForce = 1.37f, soleilHauteur = 38f, soleilCap = -30f,
             ciel = new Color(0.31f, 0.36f, 0.5f), horizon = new Color(0.28f, 0.25f, 0.32f), sol = new Color(0.18f, 0.16f, 0.2f),

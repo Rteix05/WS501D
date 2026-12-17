@@ -967,3 +967,14 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - faux téléphone contre le jeu dans l'éditeur : choix de Clic, prêt → jeu, pause, reprendre, quitter → titre ;
   - captures des 8 écrans au format iPhone paysage.
 - **À tester** : sur un vrai téléphone, et à deux.
+
+## Lumières : couloir de l'étage trop lumineux (Adam, 17/12/2026)
+- **Demande** : « dans des endroits il y a trop de lumière, comme le couloir ». Outils : Claude Code, CLI Unity (tour de la maison en jeu, une capture par pièce, luminosité mesurée sur chaque image avec Pillow).
+- **Mesure avant** (centre de l'image, sur 255) : dans la chambre, 10 % des pixels dépassent 100 et aucun n'est brûlé. Sur la commode du couloir de l'étage, 10 % dépassent 176 et 3,6 % sont brûlés : grosse tache blanche sur le meuble où l'on joue.
+- **Cause** : la lampe de la commode (`N2_LUM_Lampe_Commode`, intensité 0,6, portée 4 m) est posée juste au-dessus du plateau, et le couloir avait l'exposition la plus forte de l'intérieur (+0,5).
+- **Réglages** (scène `Proto25D_Couloir_Lumieres` et valeurs par défaut de `ToyAmbiance`) :
+  - lampe de la commode : 0,22, portée 2,6 m ;
+  - appliques du couloir : 0,12 → 0,08 ;
+  - couloir : exposition 0,5 → 0,25, soleil 1,4 → 1,2, halo 0,4 → 0,3.
+- **Mesure après** : 10 % des pixels dépassent 128 sur la commode, et 1 % sont brûlés (ce sont l'abat-jour et l'ampoule, qui doivent briller). La chambre et les autres pièces sont inchangées.
+- **Reste** : dans le couloir du bas, les cadres photo sont blancs uni et éblouissent (images non encore posées, voir `blender/niveaux/tableaux_salon.py` et les textures de `docs/niveaux/rework/textures/`).
