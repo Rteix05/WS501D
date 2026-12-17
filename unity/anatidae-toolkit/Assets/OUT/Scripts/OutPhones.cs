@@ -103,7 +103,7 @@ public class OutPhones : MonoBehaviour
     [Serializable]
     public class Msg
     {
-        public string t, code, url, name, color, text, msg;
+        public string t, code, url, name, color, text, msg, c, v;   // c, v : commande d'un écran de la manette (proto 2,5D)
         public int id, b, player, ms;
         public float x, y;
     }
@@ -115,6 +115,8 @@ public class OutPhones : MonoBehaviour
     public static bool Online => Instance != null && Instance.IsOpen();
     public readonly Dictionary<int, PhoneController> Phones = new();
     public event Action<PhoneController> Joined, Left;
+    /// Commande d'un écran de la manette (choix du jouet, prêt, pause…) : id du téléphone, commande, valeur.
+    public event Action<int, string, string> Command;
 
     float retryAt;
 
@@ -164,6 +166,8 @@ public class OutPhones : MonoBehaviour
     void Awake() => Instance = this;
 
     public static void Send(Msg m) { if (Instance != null) Instance.RawSend(JsonUtility.ToJson(m)); }
+    /// Message JSON déjà prêt (ex. l'état du jeu envoyé au téléphone par ToyPhones).
+    public static void SendJson(string json) { if (Instance != null) Instance.RawSend(json); }
 
     void Update()
     {
@@ -198,6 +202,9 @@ public class OutPhones : MonoBehaviour
                 break;
             case "in":
                 if (Phones.TryGetValue(m.id, out var c)) c.Receive(m.x, m.y, m.b);
+                break;
+            case "cmd":
+                Command?.Invoke(m.id, m.c, m.v);
                 break;
             case "leave":
                 if (Phones.TryGetValue(m.id, out var l)) { l.Connected = false; l.Release(); Phones.Remove(m.id); Left?.Invoke(l); }

@@ -941,3 +941,29 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - barre des pièces plus fine, qui cache moins le jeu ;
   - étiquette J1 / J2 sur le portrait ; les pastilles en double du bas à gauche sont retirées.
 - **Jouet dessiné hors de la map** (sous le lit, contre le mur du fond) : `ToyDepthAlign` décalait le modèle jusqu'à 25 cm en profondeur pour le « centrer » sur l'étagère visible, et se trompait de meuble, même sur des sols (palier de la cuisine, couloir du bas). Il est désactivé (`actif = false`). Le jouet est dessiné sur le couloir de jeu, là où sont ses collisions (décalage mesuré : 0 sur le parcours).
+
+## Manette téléphone aux écrans de Mathis (Rafael, 17/12/2026)
+- **Demande** : intégrer les nouvelles interfaces de manette de la page Figma « Manette Téléphone - Mathis ».
+- **Outils** :
+  - Claude Code ;
+  - plugin Talk To Figma, avec un relais local sur le port 3055, parce que le fichier appartient à une autre équipe ;
+  - Python (Pillow) pour ranger et détourer les images ;
+  - Chrome sans interface pour les captures ;
+  - MCP Unity pour compiler et lancer le jeu.
+- **Ce qui a été fait** :
+  - les 8 écrans (rejoindre, choix du jouet, attente, manette, panique, touché, pause, classement) sont refaits en HTML/CSS dans `serveur-manettes/public/index.html` ;
+    - images exportées du Figma : fonds, portraits, têtes, icônes, cœurs, lune et soleil ;
+    - police Bungee (licence OFL) ;
+  - deux nouveaux messages, `cmd` (téléphone → jeu) et `state` (jeu → téléphone). Ils passent par `server.js`, `OutPhones` (événement `Command`, `SendJson`) et `ToyPhones` ;
+  - `ToyScreens.Phone` applique les commandes aux écrans du jeu.
+- **Corrections** :
+  - pour extraire les fonds, les cadres ont été clonés hors de la page, puis les calques des clones retirés. Le fichier de Mathis est revenu à son état d'origine ;
+  - les soleils sont nettoyés des restes de la barre du chrono (masque rond) ;
+  - texte d'aide du grappin : « JOYSTICK : VISE, LÂCHE » devient « MAINTIENS : VISE, LÂCHE », puisque la manette n'a plus de joystick ;
+  - la ligne du score passe sous les héros, car elle chevauchait le classement ;
+  - « prêt » est remis à zéro au retour au titre. Sinon, après « quitter », le téléphone restait sur l'écran d'attente.
+- **Vérifié** :
+  - compilation Unity sans erreur ;
+  - faux téléphone contre le jeu dans l'éditeur : choix de Clic, prêt → jeu, pause, reprendre, quitter → titre ;
+  - captures des 8 écrans au format iPhone paysage.
+- **À tester** : sur un vrai téléphone, et à deux.

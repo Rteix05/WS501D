@@ -13,10 +13,23 @@ npm start          # port 8080 (ou PORT=xxxx npm start)
 4. Les joueurs scannent le QR code. Leur téléphone doit être sur le **même Wi-Fi** que le PC.
 5. Chacun entre un pseudo de 3 lettres puis appuie sur un bouton pour rejoindre.
 
-## La manette
-- **À gauche :** un joystick qui apparaît là où on pose le pouce. Bas = glissade.
-- **À droite :** SAUT (B1), GRAPPIN (B2, à maintenir), BOOST / OBJET (B3), GLISSE (à maintenir, comme le joystick vers le bas).
-- Le téléphone vibre quand on rejoint, quand on prend un coup, quand on est éliminé (« OUT! ») et quand on gagne.
+## La manette (maquettes de Mathis, 17/12/2026)
+La page reprend les 8 écrans de la page Figma « Manette Téléphone - Mathis ». Format paysage 844 × 390, police Bungee. Les images sont dans `public/img/`, la police dans `public/fonts/` (licence OFL).
+
+| Écran | Quand | Ce qu'on fait |
+|---|---|---|
+| Rejoindre | à l'ouverture | code de la télé à 4 lettres (pré-rempli par le QR code `?r=`) |
+| Choisis ton jouet | jeu sur le titre ou le choix du jouet | Clic, Kwak, Banane, Cosmo, puis PRÊT ! |
+| Sors avant l'aube | prêt, en attente des autres | toucher l'écran pour partir |
+| Manette | en jeu | ◀ ▶, GLISSE (bit 8), SAUT (B1), GRAPPIN (B2, à maintenir), GRIMPER (`y` = 1) ; cœurs, chrono lune → soleil, clés, pause |
+| Panique | moins de 60 s ou 1 seul ♥ | même manette, bord rouge, chrono rouge |
+| Touché ! | un ♥ de perdu | s'affiche 1,6 s |
+| Pause | jeu en pause | reprendre, vibration et son, quitter |
+| Le classement | fin, nom, scores | classement, nom de 3 lettres, manche suivante |
+
+- Le téléphone vibre quand on rejoint et quand on prend un coup (réglable dans la pause).
+- Aperçu d'un écran sans jeu : `/?demo={"s":"jeu","me":{"hp":2}}` (`"hit":1` pour l'écran Touché, `"panic":1` pour la panique).
+- Si le jeu n'envoie pas de message `state` dans les 1,5 s (cas d'OUT! lite), la page passe directement à la manette. Le téléphone n'a plus de bouton BOOST (B3).
 
 ## Fonctionnement
 - `server.js` sert la page `public/index.html` et le QR code (`/qr.png?r=CODE`).
@@ -25,8 +38,19 @@ npm start          # port 8080 (ou PORT=xxxx npm start)
 
 | Sens | Message |
 |---|---|
-| serveur → jeu | `{t:"room", code, url}`, `{t:"join", id, name}`, `{t:"in", id, x, y, b}`, `{t:"leave", id}` |
-| jeu → téléphone (via le serveur) | `{t:"slot", id, player, color, text}`, `{t:"buzz", id, ms, text}` |
+| serveur → jeu | `{t:"room", code, url}`, `{t:"join", id, name}`, `{t:"in", id, x, y, b}`, `{t:"cmd", id, c, v}`, `{t:"leave", id}` |
+| jeu → téléphone (via le serveur) | `{t:"slot", id, player, color, text}`, `{t:"buzz", id, ms, text}`, `{t:"state", id, …}` |
+
+- `cmd` est une commande d'un écran du téléphone. `c` vaut :
+  - `pick`, avec `v` = nom du perso dans le jeu ;
+  - `ready`, `go`, `pause`, `resume`, `quit` ou `next` ;
+  - `name`, avec `v` = 3 lettres ;
+  - `son`, avec `v` = 0 ou 1.
+- `state` est envoyé 5 fois par seconde par `ToyPhones`. La page en déduit l'écran à montrer. Champs :
+  - `s` : `titre`, `persos`, `jeu`, `pause`, `fin`, `nom` ou `scores` ;
+  - `me` : `{perso, hp, max, ready}` ;
+  - `time`, `total`, `keys`, `keysTotal`, `panic`, `score`, `win` ;
+  - `players` : `[{j, perso, ready, hp, out}]`.
 
 - `b` est un masque de bits : 1 = B1, 2 = B2, 4 = B3, 8 = glissade. `x` et `y` vont de -1 à 1 (haut = positif), avec une zone morte de 20 %.
 - `PUBLIC_URL=https://…` force l'adresse mise dans le QR code, par exemple quand le serveur tournera sur le site du jeu.

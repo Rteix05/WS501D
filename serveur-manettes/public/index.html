@@ -3,289 +3,557 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#FFE600">
+<meta name="theme-color" content="#0d0a22">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="OUT!">
 <link rel="manifest" href="/manifest.json">
 <title>OUT! — Manette</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Archivo+Black&display=swap" rel="stylesheet">
+<!--
+  Manette téléphone d'OUT! — maquettes de Mathis (Figma, page « Manette téléphone - Mathis », 17/12/2026).
+  La page est dessinée à la taille de la maquette (844 × 390, iPhone en paysage) puis mise à l'échelle de l'écran :
+  #stage garde 390 unités de haut et s'élargit si l'écran est plus large (les éléments sont ancrés à gauche ou à droite).
+  Écrans : 01 rejoindre · 02 choisis ton jouet · 03 en attente · 04 en jeu (05 panique) · 06 touché · 07 pause · 08 arrivée.
+  C'est le jeu qui dit quel écran montrer (message « state ») ; sans réponse du jeu, on passe directement à la manette.
+-->
 <style>
-  :root {
-    --yellow: #FFE600; --red: #E63946; --black: #111111; --white: #F5F5F5; --blue: #3A86FF;
-    --me: #111111;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
-  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--yellow); color: var(--black); font-family: 'Archivo Black', system-ui, sans-serif; }
-  body {
-    background-color: var(--yellow);
-    background-image: radial-gradient(var(--red) 22%, transparent 24%);
-    background-size: 22px 22px;
-    background-position: 0 0;
-  }
-  .bangers { font-family: 'Bangers', 'Impact', sans-serif; letter-spacing: .02em; }
-  .screen { position: fixed; left: 0; top: 0; width: 100vw; height: 100dvh; display: none;
-             padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  .screen.on { display: flex; }
+  @font-face { font-family: 'Bungee'; src: url('/fonts/Bungee-Regular.ttf') format('truetype'); font-display: block; }
+  :root { --me: #ff4d6a; --cream: #fff8ec; --ink: #2a2147; --brown: #4a2600; --night: #0d0a22; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+               background: var(--night); color: var(--cream); font-family: 'Bungee', Impact, sans-serif; }
+  img { display: block; pointer-events: none; -webkit-user-drag: none; }
 
-  /* Cases BD */
-  .panel { background: var(--white); border: 5px solid var(--black); box-shadow: 9px 9px 0 var(--black); }
+  /* fond plein écran (l'image de l'écran affiché) + la scène à l'échelle de la maquette */
+  #bg { position: fixed; inset: 0; background: var(--night) center / cover no-repeat; }
+  #stage { position: fixed; left: 0; top: 0; width: 844px; height: 390px; transform-origin: 0 0; }
+  .screen { position: absolute; inset: 0; display: none; }
+  .screen.on { display: block; }
+  .abs { position: absolute; }
+  .veil { position: absolute; inset: 0; pointer-events: none; }
 
-  /* Écran pseudo */
-  #join { align-items: center; justify-content: center; padding: 16px; }
-  #join .panel { padding: 20px 24px; width: min(440px, 100%); text-align: center; transform: rotate(-1.5deg); }
-  .logo { font-size: 84px; line-height: .9; color: var(--white); -webkit-text-stroke: 3px var(--black); text-shadow: 5px 5px 0 var(--red), 9px 9px 0 var(--black); margin: 0 0 6px; }
-  #join p { margin: 6px 0 14px; font-size: 14px; }
-  #name { width: 100%; font: 56px 'Bangers', Impact, sans-serif; text-align: center; letter-spacing: .3em; text-transform: uppercase;
-          border: 5px solid var(--black); background: var(--yellow); padding: 4px 0 0 .3em; outline: none; touch-action: auto; user-select: text; -webkit-user-select: text; }
-  .btn { margin-top: 16px; width: 100%; font: 40px 'Bangers', Impact, sans-serif; color: var(--white); background: var(--red); border: 5px solid var(--black);
-         box-shadow: 7px 7px 0 var(--black); padding: 6px 0 2px; cursor: pointer; }
-  .btn:active { transform: translate(4px, 4px); box-shadow: 3px 3px 0 var(--black); }
-  .err { color: var(--red); min-height: 1.2em; font-size: 14px; margin-top: 10px; }
+  /* blocs communs */
+  .glass { background: rgba(20, 15, 46, .45); border: 1.5px solid rgba(255, 255, 255, .22); }
+  .btn { position: absolute; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255, 255, 255, .4);
+         box-shadow: 0 5px 0 rgba(13, 8, 33, .45), inset 0 -5px 0 rgba(0, 0, 0, .12), inset 0 3px 0 rgba(255, 255, 255, .35);
+         transition: transform .06s, filter .06s; cursor: pointer; }
+  .btn.down, .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(13, 8, 33, .45), inset 0 -3px 0 rgba(0, 0, 0, .12); filter: brightness(1.08); }
+  .gold  { background: linear-gradient(#ffe27a, #ffb21f); color: var(--brown); }
+  .white { background: linear-gradient(#ffffff, #e8dfd2); color: var(--ink); }
+  .teal  { background: linear-gradient(#6fe3d0, #1f9f98); color: var(--cream); }
+  .orange{ background: linear-gradient(#ffb36b, #ff7a1f); color: #4a2200; }
+  .lilac { background: linear-gradient(#c9b6ff, #7a5be0); color: var(--cream); }
+  .red   { background: linear-gradient(#ff8a9c, #ff3d5e); color: var(--cream); }
+  .title { position: absolute; left: 0; right: 0; text-align: center; }
 
-  /* Manette : tout est proportionnel à la hauteur visible (100dvh), pour tenir sous la barre de Safari */
-  #pad { flex-direction: column; }
-  #top { height: 15dvh; display: flex; align-items: center; justify-content: space-between; padding: 0 3vw; }
-  #tag { font-size: 7dvh; padding: .6dvh 2.4dvh 0; background: var(--me); color: var(--white); border: 3px solid var(--black); box-shadow: 4px 4px 0 var(--black); transform: rotate(-2deg); }
-  #status { font-size: 3.4dvh; background: var(--black); color: var(--yellow); padding: 1.4dvh 2dvh; max-width: 55vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #zones { flex: 1; display: flex; }
-  #stickZone { flex: 1; position: relative; }
-  #stickHint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 6dvh; opacity: .55; text-align: center; pointer-events: none; }
-  #base, #knob { position: absolute; border-radius: 50%; pointer-events: none; display: none; }
-  #base { width: 34dvh; height: 34dvh; margin: -17dvh 0 0 -17dvh; border: 4px solid var(--black); background: rgba(245,245,245,.6); }
-  #knob { width: 16dvh; height: 16dvh; margin: -8dvh 0 0 -8dvh; background: var(--me); border: 4px solid var(--black); box-shadow: 3px 3px 0 var(--black); }
-  #buttons { flex: 1; position: relative; }
-  .b { position: absolute; border-radius: 50%; border: 4px solid var(--black); box-shadow: 5px 5px 0 var(--black); display: flex; align-items: center; justify-content: center;
-       text-align: center; color: var(--white); -webkit-text-stroke: 1px var(--black); font-family: 'Bangers', Impact, sans-serif; line-height: .95; }
-  .b.down { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--black); filter: brightness(1.15); }
-  #b1 { width: 34dvh; height: 34dvh; right: 4vw; bottom: 5dvh; background: var(--red); font-size: 9dvh; }
-  #b2 { width: 32dvh; height: 32dvh; right: calc(4vw + 37dvh); bottom: 4dvh; background: var(--black); color: var(--yellow); -webkit-text-stroke: 0; font-size: 7.5dvh; }
-  #b3 { width: 26dvh; height: 26dvh; right: calc(4vw + 6dvh); bottom: 44dvh; background: var(--blue); font-size: 5.5dvh; }
-  #b4 { width: 32dvh; height: 32dvh; right: calc(4vw + 37dvh); bottom: 40dvh; background: var(--white); color: var(--black); -webkit-text-stroke: 0; font-size: 7.5dvh; }
+  /* ---------- 01 · Rejoindre ---------- */
+  #s-join .veil { background: linear-gradient(90deg, rgba(13,10,34,.35), rgba(13,10,34,.1) 45%, rgba(13,10,34,.8)); }
+  #logo { left: 42px; top: 88px; width: 340px; }
+  #joinPanel { right: 20px; top: 20px; width: 384px; height: 350px; border-radius: 36px; background: rgba(20, 15, 46, .5); }
+  #joinPanel .lbl { top: 22px; font-size: 17px; }
+  #cases { position: absolute; left: 37px; top: 60px; display: flex; gap: 10px; }
+  .case { width: 70px; height: 82px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 42px; color: var(--ink);
+          background: linear-gradient(#ffffff, #e8dfd2); border: 1.5px solid rgba(255,255,255,.4); position: relative; }
+  .case.empty { background: rgba(255, 255, 255, .12); border: 2px solid transparent; }
+  .case.cur { border-color: #ffd25a; }
+  .case.cur::after { content: ''; position: absolute; left: 20px; bottom: 17px; width: 30px; height: 7px; border-radius: 4px; background: #ffd25a; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #code { position: absolute; left: 37px; top: 60px; width: 310px; height: 82px; opacity: 0; font-size: 16px; touch-action: auto; user-select: text; -webkit-user-select: text; }
+  #bJoin { left: 36px; top: 174px; width: 312px; height: 82px; border-radius: 34px; font-size: 30px; }
+  #bScan { left: 72px; top: 280px; width: 240px; height: 50px; border-radius: 25px; font-size: 15px; }
+  #joinMsg { position: absolute; left: 20px; right: 20px; top: 334px; text-align: center; font-size: 11px; line-height: 1.25; color: #ffd25a; }
+  #joinMsg.err { color: #ff8aa0; }
 
-  #rotate { align-items: center; justify-content: center; background: var(--yellow); z-index: 10; text-align: center; font-size: 44px; padding: 20px; }
-  @media (orientation: portrait) { body.playing #rotate { display: flex; } }
+  /* ---------- 02 · Choisis ton jouet ---------- */
+  #s-pick .veil { background: rgba(13, 10, 34, .55); }
+  #s-pick .title { top: 19px; font-size: 28px; }
+  #cards { position: absolute; left: 0; right: 0; top: 66px; display: flex; justify-content: center; gap: 16px; }
+  .card { position: relative; width: 184px; height: 236px; border-radius: 30px; background: rgba(20, 15, 46, .55); border: 1.5px solid rgba(255, 255, 255, .22);
+          margin-top: 10px; transition: margin-top .15s, border-color .15s; }
+  .card.sel { margin-top: 0; border: 2.5px solid #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.12); }
+  .card.lock { filter: grayscale(.8) brightness(.6); }
+  .card .halo { position: absolute; left: 22px; top: 30px; width: 140px; height: 140px; border-radius: 50%; opacity: .75; }
+  .card .port { position: absolute; left: 29px; top: 4px; width: 126px; height: 178px; object-fit: contain; }
+  .card .name { position: absolute; left: 14px; top: 184px; width: 156px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+  #bReady { left: calc(50% - 120px); top: 320px; width: 240px; height: 56px; border-radius: 28px; font-size: 28px; }
 
-  #flash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
-  #flash span { font-size: 120px; color: var(--white); -webkit-text-stroke: 4px var(--black); text-shadow: 6px 6px 0 var(--red), 11px 11px 0 var(--black); transform: rotate(-6deg) scale(0); transition: transform .15s; }
-  #flash.on span { transform: rotate(-6deg) scale(1); }
+  /* ---------- 03 · En attente ---------- */
+  #s-wait .veil { background: linear-gradient(rgba(13,10,34,.85), rgba(13,10,34,0) 35%, rgba(13,10,34,0) 62%, rgba(13,10,34,.92)); }
+  #s-wait .t1 { top: 23px; font-size: 34px; color: #ffd25a; }
+  #s-wait .t2 { top: 72px; font-size: 13px; }
+  #waitHint { top: 275px; font-size: 12px; }
+  #pills { position: absolute; left: 0; right: 0; top: 300px; display: flex; justify-content: center; gap: 16px; }
+  .pill { position: relative; width: 164px; height: 66px; border-radius: 33px; background: rgba(20, 15, 46, .55); border: 1.5px solid rgba(255, 255, 255, .22); }
+  .pill.me { border-color: rgba(255, 255, 255, .7); }
+  .pill .ring { position: absolute; left: 5px; top: 5px; width: 56px; height: 56px; border-radius: 50%; background: #17142f; border: 2px solid; overflow: hidden; }
+  .pill .ring img { width: 46px; height: 46px; margin: 3px; border-radius: 50%; }
+  .pill .n { position: absolute; left: 72px; right: 8px; top: 15px; font-size: 14px; text-align: center; }
+  .pill .st { position: absolute; left: 72px; right: 8px; top: 37px; font-size: 13px; text-align: center; color: #b9b3d0; }
+  .pill .st.ok { color: #6fe3a0; }
+
+  /* ---------- 04 · En jeu / 05 · Panique ---------- */
+  #s-pad .veil.v1 { background: linear-gradient(rgba(13,10,34,.55), rgba(13,10,34,0) 28%, rgba(13,10,34,0) 62%, rgba(13,10,34,.82)); }
+  #s-pad .veil.v2 { top: 190px; background: linear-gradient(rgba(13,8,33,0), rgba(13,8,33,.6)); }
+  #meRing { left: 18px; top: 11px; width: 52px; height: 52px; border-radius: 50%; background: rgba(20, 15, 46, .6); border: 2px solid var(--me); }
+  #meRing img { width: 46px; height: 46px; margin: 1px; border-radius: 50%; }
+  #lives { left: 82px; top: 14px; width: 138px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  #lives img { width: 34px; height: 34px; object-fit: contain; }
+  #lives.many img { width: 24px; height: 24px; }
+  #timer { left: calc(50% - 130px); top: 12px; width: 260px; height: 56px; border-radius: 22px; }
+  #timer .moon { position: absolute; left: 13px; top: 8px; width: 23px; }
+  #timer .sun { position: absolute; right: 8px; top: 4px; width: 34px; }
+  #timer .clock { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font-size: 24px; }
+  #timer .track { position: absolute; left: 20px; right: 84px; top: 42px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .14); }
+  #timer .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #ffc94a; }
+  #timer .fill::after { content: ''; position: absolute; right: -7px; top: -4px; width: 15px; height: 15px; border-radius: 50%; background: #fff; border: 3px solid #ffc94a; box-sizing: border-box; }
+  #keys { right: 72px; top: 14px; width: 134px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; }
+  #keys img { width: 32px; height: 32px; }
+  #keys img.off { filter: grayscale(1) brightness(.75); opacity: .7; }
+  #bPause { right: 16px; top: 14px; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  #bPause img { height: 20px; }
+  #socle { left: 16px; top: 262px; width: 268px; height: 114px; border-radius: 44px; }
+  #bLeft  { left: 28px;  top: 271px; width: 118px; height: 92px; border-radius: 34px; }
+  #bRight { left: 154px; top: 271px; width: 118px; height: 92px; border-radius: 34px; }
+  #bLeft img, #bRight img { width: 42px; }
+  #bSlide { left: 28px; top: 196px; width: 152px; height: 58px; border-radius: 26px; justify-content: flex-start; padding-left: 14px; gap: 10px; font-size: 18px; }
+  #bSlide img { width: 34px; }
+  #bClimb { right: 22px; top: 160px; width: 146px; height: 70px; border-radius: 28px; justify-content: flex-start; padding-left: 16px; gap: 8px; font-size: 17px; }
+  #bClimb img { height: 44px; }
+  #bHook { right: 192px; top: 268px; width: 100px; height: 100px; border-radius: 50%; flex-direction: column; gap: 3px; font-size: 12px; padding-top: 4px; }
+  #bHook img { height: 40px; }
+  #bJump { right: 22px; top: 242px; width: 146px; height: 126px; border-radius: 52px; flex-direction: column; line-height: 1; }
+  #bJump img { width: 60px; margin-bottom: 2px; }
+  #bJump .big { font-size: 34px; }
+  #bJump .small { font-size: 11px; margin-top: 3px; }
+  #alarm { position: absolute; inset: 0; border: 6px solid #ff3d5e; border-radius: 0; pointer-events: none; display: none; animation: pulse .8s ease-in-out infinite alternate; }
+  @keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
+  body.panic #alarm { display: block; }
+  body.panic #timer .clock { color: #ff8aa0; }
+  body.panic #timer .fill { background: #ff4d6a; }
+  body.panic #timer .fill::after { border-color: #ff4d6a; }
+  body.panic #bRight { background: linear-gradient(#ff8a9c, #ff3d5e); }
+
+  /* ---------- 06 · Touché ! ---------- */
+  #s-hit .v1 { background: linear-gradient(rgba(58,4,24,.85), rgba(255,31,74,.12) 40%, rgba(58,4,24,.9)); }
+  #s-hit .v2 { background: linear-gradient(90deg, rgba(26,5,16,0) 20%, rgba(26,5,16,.55) 55%, rgba(26,5,16,.75)); }
+  #s-hit .alarm { position: absolute; inset: 0; border: 6px solid #ff3d5e; }
+  #hitTitle { right: 20px; top: 34px; width: 394px; text-align: center; font-size: 60px; color: #ff6a85; -webkit-text-stroke: 3px #3a0418; paint-order: stroke fill; transform: rotate(-4deg); }
+  #hitHearts { right: 154px; top: 132px; width: 260px; height: 84px; border-radius: 42px; background: rgba(20, 15, 46, .5); border: 1.5px solid rgba(255,255,255,.22);
+               display: flex; align-items: center; justify-content: center; gap: 14px; }
+  #hitHearts img { height: 58px; }
+  #hitHearts img.gone { animation: shake .4s 2; }
+  @keyframes shake { 25% { transform: translateX(-4px) rotate(-6deg); } 75% { transform: translateX(4px) rotate(6deg); } }
+  #bAgain { right: 154px; top: 270px; width: 260px; height: 66px; border-radius: 31px; font-size: 28px; }
+
+  /* ---------- 07 · Pause ---------- */
+  #s-pause .veil { background: rgba(13, 10, 34, .45); }
+  #help { left: 28px; top: 24px; width: 370px; height: 342px; border-radius: 36px; background: rgba(20, 15, 46, .6); }
+  #help .title { top: 18px; font-size: 38px; }
+  .row { position: absolute; left: 20px; display: flex; align-items: center; gap: 14px; font-size: 12px; }
+  .chip { width: 118px; height: 34px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 13px; border: 1.5px solid rgba(255,255,255,.4); }
+  #bResume { right: 36px; top: 42px; width: 372px; height: 88px; border-radius: 34px; font-size: 32px; }
+  .set { position: absolute; right: 36px; width: 372px; height: 54px; border-radius: 27px; background: rgba(20, 15, 46, .55); border: 1.5px solid rgba(255,255,255,.22);
+         display: flex; align-items: center; padding: 0 16px 0 26px; font-size: 17px; justify-content: space-between; }
+  .sw { width: 72px; height: 34px; border-radius: 17px; position: relative; border: 1.5px solid rgba(255,255,255,.4); background: rgba(255,255,255,.15); transition: background .15s; }
+  .sw::after { content: ''; position: absolute; left: 3px; top: 2px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw.on { background: linear-gradient(#6fe3d0, #1f9f98); }
+  .sw.on::after { left: 38px; }
+  #bQuit { right: 112px; top: 304px; width: 220px; height: 48px; border-radius: 24px; font-size: 18px; }
+
+  /* ---------- 08 · Arrivée ---------- */
+  #s-end .veil { background: rgba(26, 15, 51, .4); }
+  #heroes { left: 0; top: 0; width: 340px; height: 390px; object-fit: cover; object-position: center 30%; }
+  #heroFade { left: 240px; top: 0; width: 100px; height: 390px; background: linear-gradient(90deg, rgba(26,15,51,0), rgba(26,15,51,.75)); }
+  #logoSmall { left: 94px; top: 6px; width: 152px; }
+  #rank { right: 20px; top: 18px; width: 460px; height: 292px; border-radius: 34px; background: rgba(20, 15, 46, .55); }
+  #rank .title { top: 17px; font-size: 18px; }
+  #rows { position: absolute; left: 16px; top: 50px; width: 428px; }
+  .rrow { position: relative; height: 50px; border-radius: 25px; background: rgba(255, 255, 255, .1); margin-bottom: 8px; color: var(--cream); }
+  .rrow.first { background: linear-gradient(#ffe27a, #ffb21f); color: var(--brown); border: 1.5px solid rgba(255,255,255,.4); }
+  .rrow .n { position: absolute; left: 21px; top: 13px; font-size: 20px; }
+  .rrow .ring { position: absolute; left: 52px; top: 5px; width: 40px; height: 40px; border-radius: 50%; background: #17142f; border: 2px solid; }
+  .rrow .ring img { width: 32px; height: 32px; margin: 2px; border-radius: 50%; }
+  .rrow .who { position: absolute; left: 106px; top: 15px; font-size: 17px; }
+  .rrow .time { position: absolute; left: 236px; width: 80px; top: 16px; font-size: 14px; text-align: center; }
+  .rrow .time.out { color: #ff6a85; }
+  .rrow .k { position: absolute; right: 22px; top: 18px; font-size: 12px; }
+  #score { left: 10px; top: 352px; width: 320px; text-align: center; font-size: 12px; color: #ffd25a; text-shadow: 0 2px 4px rgba(0,0,0,.6); }
+  #bNext { right: 72px; top: 322px; width: 356px; height: 52px; border-radius: 26px; font-size: 20px; }
+  #nameBox { right: 72px; top: 318px; width: 356px; height: 60px; display: none; gap: 8px; align-items: center; }
+  #nameBox input { width: 170px; height: 52px; border-radius: 20px; border: 2px solid #ffd25a; background: rgba(255,255,255,.12); color: var(--cream);
+                   font: 30px 'Bungee', Impact, sans-serif; text-align: center; letter-spacing: .2em; outline: none; touch-action: auto; user-select: text; -webkit-user-select: text; text-transform: uppercase; }
+  #nameBox .btn { position: relative; width: 178px; height: 52px; border-radius: 26px; font-size: 18px; }
+  body.naming #nameBox { display: flex; }
+  body.naming #bNext { display: none; }
+
+  /* bandeau d'information (pause d'un autre joueur, partie complète…) */
+  #toast { position: fixed; left: 50%; top: 12px; transform: translate(-50%, -200%); visibility: hidden; transition: transform .2s; z-index: 20; max-width: 90vw;
+           background: rgba(20, 15, 46, .92); border: 1.5px solid rgba(255,255,255,.3); border-radius: 18px; padding: 8px 18px; font-size: 13px; text-align: center; pointer-events: none; }
+  #toast.on { transform: translate(-50%, 0); visibility: visible; }
+  #rotate { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; z-index: 30; background: var(--night); font-size: 26px; padding: 30px; line-height: 1.3; }
+  @media (orientation: portrait) { #rotate { display: flex; } }
 </style>
 </head>
 <body>
+<div id="bg"></div>
+<div id="stage">
 
-<!-- 1. Pseudo -->
-<section id="join" class="screen on">
-  <div class="panel">
-    <h1 class="logo bangers">OUT!</h1>
-    <p>Ton pseudo (3 lettres) pour le tableau des scores</p>
-    <input id="name" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC">
-    <button id="go" class="btn">JE JOUE !</button>
-    <div id="joinErr" class="err"></div>
-    <p id="iosTip" style="display:none; font-size:12px; margin:12px 0 0">iPhone : pour jouer en plein écran, touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b>, et lance OUT! depuis l'icône.</p>
-  </div>
-</section>
-
-<!-- 2. Manette -->
-<section id="pad" class="screen">
-  <div id="top">
-    <div id="tag" class="bangers">CONNEXION…</div>
-    <div id="status">Appuie sur un bouton pour rejoindre</div>
-  </div>
-  <div id="zones">
-    <div id="stickZone"><div id="stickHint" class="bangers">POSE TON POUCE<br>ICI POUR BOUGER</div><div id="base"></div><div id="knob"></div></div>
-    <div id="buttons">
-      <div id="b3" class="b" data-bit="4">BOOST<br>OBJET</div>
-      <div id="b4" class="b" data-bit="8">GLISSE</div>
-      <div id="b2" class="b" data-bit="2">GRAP-<br>PIN</div>
-      <div id="b1" class="b" data-bit="1">SAUT</div>
+  <!-- 01 · Rejoindre -->
+  <section id="s-join" class="screen on">
+    <div class="veil"></div>
+    <img id="logo" class="abs" src="/img/logo.png" alt="OUT!">
+    <div id="joinPanel" class="abs glass">
+      <div class="title lbl">CODE DE LA TÉLÉ</div>
+      <div id="cases"><div class="case"></div><div class="case"></div><div class="case"></div><div class="case"></div></div>
+      <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" aria-label="Code de la télé">
+      <div id="bJoin" class="btn gold">REJOINDRE</div>
+      <div id="bScan" class="btn white">SCANNER LE QR</div>
+      <div id="joinMsg"></div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="rotate" class="screen bangers">TOURNE TON TÉLÉPHONE<br>EN PAYSAGE ↻</section>
-<div id="flash"><span class="bangers" id="flashText">OUT!</span></div>
+  <!-- 02 · Choisis ton jouet -->
+  <section id="s-pick" class="screen">
+    <div class="veil"></div>
+    <div class="title">CHOISIS TON JOUET</div>
+    <div id="cards"></div>
+    <div id="bReady" class="btn gold">PRÊT !</div>
+  </section>
+
+  <!-- 03 · En attente -->
+  <section id="s-wait" class="screen">
+    <div class="veil"></div>
+    <div class="title t1">SORS AVANT L’AUBE !</div>
+    <div class="title t2">CHAMBRE › COULOIR › CUISINE › JARDIN</div>
+    <div id="waitHint" class="title">TOUCHE POUR PARTIR</div>
+    <div id="pills"></div>
+  </section>
+
+  <!-- 04 · En jeu (05 · Panique : body.panic) -->
+  <section id="s-pad" class="screen">
+    <div class="veil v1"></div><div class="veil v2"></div>
+    <div id="meRing" class="abs"><img id="meHead" src="/img/tete-cosmo.png" alt=""></div>
+    <div id="lives" class="abs glass"></div>
+    <div id="timer" class="abs glass">
+      <img class="moon" src="/img/lune.png" alt=""><img class="sun" id="sun" src="/img/soleil.png" alt="">
+      <div class="clock" id="clock">--:--</div>
+      <div class="track"><div class="fill" id="fill" style="width:100%"></div></div>
+    </div>
+    <div id="keys" class="abs glass"></div>
+    <div id="bPause" class="btn glass" data-cmd="pause"><img src="/img/ico-pause.png" alt="Pause"></div>
+    <div id="socle" class="abs glass"></div>
+    <div id="bLeft"  class="btn white" data-act="left"><img src="/img/ico-gauche.png" alt="Gauche"></div>
+    <div id="bRight" class="btn white" data-act="right"><img id="icoRight" src="/img/ico-droite.png" alt="Droite"></div>
+    <div id="bSlide" class="btn teal" data-act="slide"><img src="/img/ico-glisse.png" alt="">GLISSE</div>
+    <div id="bClimb" class="btn orange" data-act="up"><img src="/img/ico-grimper.png" alt="">GRIMPER</div>
+    <div id="bHook"  class="btn lilac" data-act="hook"><img src="/img/ico-grappin.png" alt="">GRAPPIN</div>
+    <div id="bJump"  class="btn gold" data-act="jump"><img src="/img/ico-saut.png" alt=""><span class="big">SAUT</span><span class="small">×2 DOUBLE</span></div>
+    <div id="alarm"></div>
+  </section>
+
+  <!-- 06 · Touché ! -->
+  <section id="s-hit" class="screen">
+    <div class="veil v1"></div><div class="veil v2"></div><div class="alarm"></div>
+    <div id="hitTitle" class="abs">TOUCHÉ !</div>
+    <div id="hitHearts" class="abs"></div>
+    <div id="bAgain" class="btn gold">REPARTIR !</div>
+  </section>
+
+  <!-- 07 · Pause -->
+  <section id="s-pause" class="screen">
+    <div class="veil"></div>
+    <div id="help" class="abs glass">
+      <div class="title">PAUSE</div>
+      <div class="row" style="top:70px"><div class="chip white">◀ ▶</div>COURIR</div>
+      <div class="row" style="top:114px"><div class="chip gold">SAUT</div>×2 = DOUBLE SAUT</div>
+      <div class="row" style="top:158px"><div class="chip teal">GLISSE</div>SOUS LES MEUBLES</div>
+      <div class="row" style="top:202px"><div class="chip orange">GRIMPER</div>MURS ET RIDEAUX</div>
+      <div class="row" style="top:246px"><div class="chip lilac">GRAPPIN</div>MAINTIENS : VISE, LÂCHE</div>
+    </div>
+    <div id="bResume" class="btn gold">REPRENDRE</div>
+    <div class="set" style="top:160px">VIBRATION<div class="sw" id="swVib"></div></div>
+    <div class="set" style="top:226px">SON<div class="sw" id="swSnd"></div></div>
+    <div id="bQuit" class="btn red">QUITTER</div>
+  </section>
+
+  <!-- 08 · Arrivée -->
+  <section id="s-end" class="screen">
+    <div class="veil"></div>
+    <img id="heroes" class="abs" src="/img/heros.jpg" alt="">
+    <div id="heroFade" class="abs"></div>
+    <img id="logoSmall" class="abs" src="/img/logo.png" alt="OUT!">
+    <div id="rank" class="abs glass"><div class="title">LE CLASSEMENT</div><div id="rows"></div></div>
+    <div id="score" class="abs"></div>
+    <div id="bNext" class="btn white">MANCHE SUIVANTE</div>
+    <div id="nameBox" class="abs"><input id="nameIn" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC"><div id="bName" class="btn gold">VALIDER</div></div>
+  </section>
+</div>
+
+<div id="toast"></div>
+<div id="rotate">TOURNE TON TÉLÉPHONE<br>EN PAYSAGE ↻</div>
 
 <script>
 const $ = s => document.querySelector(s);
+const TOYS = [   // ordre et couleurs de la maquette ; « skin » = nom du perso dans le jeu (ToySkins.asset)
+  { id: 'clic',   nom: 'CLIC',   skin: 'Clic',         col: '#ff4d6a' },
+  { id: 'kwak',   nom: 'KWAK',   skin: 'DuckBot',      col: '#4f8df5' },
+  { id: 'banane', nom: 'BANANE', skin: 'Banane Agent', col: '#45c06a' },
+  { id: 'cosmo',  nom: 'COSMO',  skin: 'Cosmo',        col: '#ff8a3d' },
+];
+const toyOf = id => TOYS.find(t => t.id === id) || TOYS[3];
+const BG = { join: 'rejoindre', pick: 'jouet', wait: 'attente', pad: 'jeu', hit: 'jeu', pause: 'pause', end: 'arrivee' };
+const pad2 = n => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+const clock = s => pad2(s / 60) + ':' + pad2(s % 60);
 
-// Safari iOS ignore user-scalable=no : on bloque nous-mêmes le zoom (pincement) et le défilement.
-// Le double-tap est bloqué par le preventDefault du touchstart de la manette (plus bas) : surtout pas sur touchend,
-// sinon iOS peut « perdre » le relâchement d'un bouton et l'appui suivant ne compte plus.
+// ---------- mise à l'échelle de la maquette (844 × 390) ----------
+const stage = $('#stage');
+function fit() {
+  const w = innerWidth, h = innerHeight;
+  let k = h / 390; if (w / k < 844) k = w / 844;
+  stage.style.width = (w / k) + 'px'; stage.style.height = (h / k) + 'px';
+  stage.style.transform = `scale(${k})`;
+}
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();
+
+// Safari iOS ignore user-scalable=no : on bloque nous-mêmes le zoom et le défilement
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
-document.addEventListener('touchmove', e => { if (e.touches.length > 1 || e.target.id !== 'name') e.preventDefault(); }, { passive: false });
-document.addEventListener('selectstart', e => { if (e.target.id !== 'name') e.preventDefault(); });
-const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-if (/iPhone|iPod/.test(navigator.userAgent) && !standalone) document.getElementById('iosTip').style.display = 'block';
-const room = new URLSearchParams(location.search).get('r') || '';
-let ws = null, state = { x: 0, y: 0, b: 0 }, sent = '', lastSend = 0;
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || e.target.tagName !== 'INPUT') e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', e => e.preventDefault());
 
-// ---------- Pseudo ----------
-try { $('#name').value = localStorage.getItem('out-name') || ''; } catch {}
-$('#name').addEventListener('input', e => e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3));
-$('#go').addEventListener('click', start);
-// sans code (ex. lancé depuis l'icône de l'écran d'accueil), le serveur rejoint la partie ouverte
+// ---------- écrans ----------
+let cur = 'join';
+function show(id) {
+  if (cur === id) return;
+  cur = id;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+  $('#bg').style.backgroundImage = `url(/img/fond-${BG[id]}.jpg)`;
+  if (id !== 'pad') releaseAll();
+}
+$('#bg').style.backgroundImage = 'url(/img/fond-rejoindre.jpg)';
+let toastT;
+function toast(text, ms = 2200) { $('#toast').textContent = text; $('#toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('on'), ms); }
+
+// ---------- réglages du téléphone ----------
+const prefs = { vib: true, snd: true };
+try { Object.assign(prefs, JSON.parse(localStorage.getItem('out-prefs') || '{}')); } catch {}
+const savePrefs = () => { try { localStorage.setItem('out-prefs', JSON.stringify(prefs)); } catch {} };
+const vibrate = ms => { if (prefs.vib) navigator.vibrate?.(ms); };
+function paintSwitches() { $('#swVib').classList.toggle('on', prefs.vib); $('#swSnd').classList.toggle('on', prefs.snd); }
+paintSwitches();
+
+// ---------- 01 · Rejoindre ----------
+const params = new URLSearchParams(location.search);
+const codeIn = $('#code');
+codeIn.value = (params.get('r') || '').toUpperCase().slice(0, 4);
+function paintCode() {
+  const v = codeIn.value, cases = [...document.querySelectorAll('.case')];
+  cases.forEach((c, i) => { c.textContent = v[i] || ''; c.classList.toggle('empty', !v[i]); c.classList.toggle('cur', i === Math.min(v.length, 3) && !v[i]); });
+}
+codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); paintCode(); });
+paintCode();
+tap($('#cases'), () => codeIn.focus());
+tap($('#bJoin'), () => { codeIn.blur(); start(); });
+tap($('#bScan'), () => joinMsg('Ouvre l’appareil photo du téléphone et vise le QR code affiché sur la télé.'));
+function joinMsg(t, err) { $('#joinMsg').textContent = t; $('#joinMsg').classList.toggle('err', !!err); }
 
 function start() {
-  const name = ($('#name').value || '').padEnd(3, '_');
-  try { localStorage.setItem('out-name', $('#name').value); } catch {}
-  // plein écran + paysage quand le navigateur le permet (Android)
-  const el = document.documentElement;
+  const el = document.documentElement;   // plein écran + paysage quand le navigateur le permet (Android)
   (el.requestFullscreen ? el.requestFullscreen() : Promise.resolve()).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
-  connect(name);
+  connect();
 }
 
-// ---------- Connexion ----------
-function connect(name) {
+// ---------- connexion au jeu ----------
+let ws = null, myId = 0, slot = -1, gotState = false, last = null, lastHp = -1, hitUntil = 0;
+function connect() {
+  joinMsg('Connexion…');
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}/ws?role=phone&r=${encodeURIComponent(room)}&name=${encodeURIComponent(name)}`);
-  ws.onopen = () => { show('pad'); document.body.classList.add('playing'); };
+  ws = new WebSocket(`${proto}://${location.host}/ws?role=phone&r=${encodeURIComponent(codeIn.value)}&name=`);
+  ws.onopen = () => { gotState = false; setTimeout(() => { if (!gotState && ws?.readyState === 1) show('pad'); }, 1500); };   // jeu sans « state » : manette directe
   ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.t === 'slot') setSlot(m);
-    else if (m.t === 'buzz') { navigator.vibrate?.(m.ms || 200); if (m.text) flash(m.text); }
-    else if (m.t === 'msg') $('#status').textContent = m.text;
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.t === 'hello') myId = m.id;
+    else if (m.t === 'slot') setSlot(m);
+    else if (m.t === 'state') onState(m);
+    else if (m.t === 'buzz') vibrate(m.ms || 200);
     else if (m.t === 'error') fail(m.msg);
   };
-  ws.onclose = () => { if ($('#pad').classList.contains('on')) fail('Connexion perdue. Rescanne le QR code ou recharge la page.'); };
-  ws.onerror = () => fail('Impossible de joindre le jeu. Es-tu sur le même Wi-Fi ?');
+  ws.onclose = () => { if (cur !== 'join') fail('Connexion perdue. Rescanne le QR code ou touche REJOINDRE.'); };
+  ws.onerror = () => fail('Impossible de joindre le jeu. Es-tu sur le même Wi-Fi que la télé ?');
 }
-
-function fail(msg) {
-  document.body.classList.remove('playing');
-  show('join');
-  $('#joinErr').textContent = msg;
-}
-
-function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function fail(msg) { ws = null; show('join'); joinMsg(msg, true); document.body.classList.remove('panic'); }
+function cmd(c, v = '') { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'cmd', c, v: String(v) })); }
 
 function setSlot(m) {
-  if (m.player > 0) {
-    document.documentElement.style.setProperty('--me', m.color);
-    $('#tag').textContent = 'JOUEUR ' + m.player;
-    $('#status').textContent = m.text || 'Prêt !';
-    navigator.vibrate?.(60);
-  } else {
-    document.documentElement.style.setProperty('--me', '#111111');
-    $('#tag').textContent = 'EN ATTENTE';
-    $('#status').textContent = m.text || 'Appuie sur un bouton pour rejoindre';
+  slot = m.player > 0 ? m.player - 1 : -1;
+  if (m.color) document.documentElement.style.setProperty('--me', m.color);
+  if (slot < 0) toast(m.text || 'La partie est complète : regarde la télé !', 4000);
+  else { vibrate(60); toast(m.text || ('Tu es J' + (slot + 1) + ' !')); }
+}
+
+// ---------- état envoyé par le jeu ----------
+// { t:'state', s:'titre|persos|jeu|pause|fin|nom|scores', me:{perso,hp,max,ready}, time, total, keys, keysTotal, panic,
+//   players:[{j,perso,ready,hp,out}], score, win }
+function onState(m) {
+  gotState = true; last = m;
+  const me = m.me || {};
+  if (me.perso) { const t = toyOf(me.perso); $('#meHead').src = `/img/tete-${t.id}.png`; if (!picked) pickLocal(t.id, false); }
+  let next = cur;
+  if (slot < 0) next = 'wait';
+  else if (m.s === 'titre' || m.s === 'persos') next = me.ready ? 'wait' : 'pick';
+  else if (m.s === 'jeu') next = Date.now() < hitUntil ? 'hit' : 'pad';
+  else if (m.s === 'pause') next = 'pause';
+  else if (m.s === 'fin' || m.s === 'nom' || m.s === 'scores') next = 'end';
+  // vies : un cœur de moins en jeu = écran « Touché ! »
+  if (m.s === 'jeu' && lastHp >= 0 && me.hp < lastHp && me.hp > 0) { hitUntil = Date.now() + 1600; next = 'hit'; vibrate(250); paintHit(me); }
+  lastHp = m.s === 'jeu' ? me.hp : -1;
+  show(next);
+  document.body.classList.toggle('panic', m.s === 'jeu' && !!m.panic);
+  document.body.classList.toggle('naming', m.s === 'nom');
+  if (next === 'pad' || next === 'hit') paintHud(m);
+  if (next === 'wait') paintWait(m);
+  if (next === 'pick') paintCards();
+  if (next === 'end') paintEnd(m);
+}
+
+// ---------- 02 · Choisis ton jouet ----------
+let picked = null;
+function paintCards() {
+  const box = $('#cards');
+  if (!box.children.length) TOYS.forEach(t => {
+    const c = document.createElement('div'); c.className = 'card'; c.dataset.id = t.id;
+    c.innerHTML = `<div class="halo" style="background:${t.col}"></div><img class="port" src="/img/portrait-${t.id}.png" alt=""><div class="name" style="background:${t.col}">${t.nom}</div>`;
+    tap(c, () => pickLocal(t.id, true));
+    box.appendChild(c);
+  });
+  [...box.children].forEach(c => c.classList.toggle('sel', c.dataset.id === (picked || 'cosmo')));
+}
+function pickLocal(id, send) { picked = id; paintCards(); if (send) { cmd('pick', toyOf(id).skin); vibrate(15); } }
+tap($('#bReady'), () => { if (!picked) pickLocal('cosmo', true); cmd('ready'); vibrate(40); show('wait'); });
+
+// ---------- 03 · En attente ----------
+function paintWait(m) {
+  const box = $('#pills'); box.innerHTML = '';
+  (m.players || []).forEach(p => {
+    const t = toyOf(p.perso), el = document.createElement('div');
+    el.className = 'pill' + (p.j === slot ? ' me' : '');
+    el.innerHTML = `<div class="ring" style="border-color:${t.col}"><img src="/img/tete-${t.id}.png" alt=""></div><div class="n">${t.nom}</div><div class="st ${p.ready ? 'ok' : ''}">${p.ready ? 'PRÊT' : '…'}</div>`;
+    box.appendChild(el);
+  });
+  $('#waitHint').textContent = slot < 0 ? 'PARTIE COMPLÈTE : REGARDE LA TÉLÉ' : 'TOUCHE POUR PARTIR';
+}
+tap($('#s-wait'), () => { if (slot >= 0) { cmd('go'); vibrate(30); } });
+
+// ---------- 04 / 05 · HUD du téléphone ----------
+function hearts(box, hp, max, broken) {
+  box.innerHTML = '';
+  for (let i = 0; i < max; i++) {
+    const img = document.createElement('img');
+    img.src = i < hp ? '/img/coeur.png' : (broken && i === hp ? '/img/coeur-brise.png' : '/img/coeur-vide.png');
+    if (broken && i === hp) img.className = 'gone';
+    box.appendChild(img);
   }
 }
+function paintHud(m) {
+  const me = m.me || {}, max = Math.max(1, me.max || 3);
+  hearts($('#lives'), me.hp ?? max, max); $('#lives').classList.toggle('many', max > 3);
+  const total = m.total || 600, rest = Math.max(0, m.time ?? total);
+  $('#clock').textContent = clock(rest);
+  $('#fill').style.width = (100 * rest / total) + '%';
+  $('#sun').src = m.panic ? '/img/soleil-panique.png' : '/img/soleil.png';
+  $('#icoRight').src = m.panic ? '/img/ico-droite-panique.png' : '/img/ico-droite.png';
+  const k = $('#keys'), kt = m.keysTotal || 0, kg = m.keys || 0;
+  if (kt > 0 && kt <= 3) k.innerHTML = Array.from({ length: kt }, (_, i) => `<img src="/img/cle.png" class="${i < kg ? '' : 'off'}" alt="">`).join('');
+  else k.innerHTML = `<img src="/img/cle.png" alt="">${kg}/${kt}`;
+}
+function paintHit(me) { hearts($('#hitHearts'), me.hp, Math.max(1, me.max || 3), true); }
+tap($('#bAgain'), () => { hitUntil = 0; show('pad'); });
 
-function flash(text) {
-  $('#flashText').textContent = text;
-  $('#flash').classList.add('on');
-  setTimeout(() => $('#flash').classList.remove('on'), 900);
+// ---------- 07 · Pause ----------
+tap($('#bResume'), () => cmd('resume'));
+tap($('#bQuit'), () => cmd('quit'));
+tap($('#swVib'), () => { prefs.vib = !prefs.vib; savePrefs(); paintSwitches(); vibrate(40); });
+tap($('#swSnd'), () => { prefs.snd = !prefs.snd; savePrefs(); paintSwitches(); cmd('son', prefs.snd ? 1 : 0); });
+
+// ---------- 08 · Arrivée ----------
+function paintEnd(m) {
+  const rows = $('#rows'); rows.innerHTML = '';
+  const elapsed = Math.max(0, (m.total || 600) - (m.time || 0));
+  (m.players || []).forEach((p, i) => {
+    const t = toyOf(p.perso), el = document.createElement('div');
+    el.className = 'rrow' + (i === 0 ? ' first' : '');
+    el.innerHTML = `<div class="n">${i + 1}</div><div class="ring" style="border-color:${t.col}"><img src="/img/tete-${t.id}.png" alt=""></div>` +
+      `<div class="who">${t.nom}</div><div class="time ${p.out ? 'out' : ''}">${p.out ? 'ÉLIMINÉ' : clock(elapsed)}</div><div class="k">${m.keys || 0}/${m.keysTotal || 0} CLÉS</div>`;
+    rows.appendChild(el);
+  });
+  $('#score').textContent = m.score ? `${m.win ? 'LA MAISON EST DERRIÈRE TOI !' : 'L’AUBE EST LÀ…'}  ·  ${m.score} POINTS` : '';
+}
+tap($('#bNext'), () => cmd('next'));
+const nameIn = $('#nameIn');
+try { nameIn.value = localStorage.getItem('out-name') || ''; } catch {}
+nameIn.addEventListener('input', () => nameIn.value = nameIn.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3));
+tap($('#bName'), () => { const v = nameIn.value.padEnd(3, 'A'); try { localStorage.setItem('out-name', nameIn.value); } catch {} nameIn.blur(); cmd('name', v); });
+
+// ---------- boutons simples (un appui = une action) ----------
+function tap(el, fn) {
+  el.addEventListener('click', e => { e.preventDefault(); fn(e); });
+  el.addEventListener('touchend', e => { if (e.target.tagName === 'INPUT') return; e.preventDefault(); fn(e); }, { passive: false });
 }
 
-// ---------- Commandes tactiles ----------
-// Chaque doigt est suivi séparément (identifiant du touch) : un doigt sur le joystick, un ou plusieurs sur les boutons.
-// Sur téléphone on utilise les événements tactiles natifs (plus fiables que les « pointer events » sur iOS),
-// la souris (test sur PC) passe par les pointer events.
-const pad = $('#pad'), zone = $('#stickZone'), base = $('#base'), knob = $('#knob');
-const buttons = [...document.querySelectorAll('.b')];
-const pressed = new Map();      // identifiant du doigt → bit du bouton
-let stickId = null, cx = 0, cy = 0;
-const R = 60;
-
-function bitAt(x, y) {
-  const el = document.elementFromPoint(x, y);
-  const b = el && el.closest('.b');
-  return b ? +b.dataset.bit : 0;
+// ---------- 04 · commandes de jeu ----------
+// Chaque doigt est suivi séparément : on peut tenir ◀ ou ▶ et appuyer sur SAUT en même temps.
+// Envoi au jeu (même format qu'avant) : x, y de -1 à 1, b = masque (1 saut, 2 grappin, 4 boost, 8 glissade).
+const padEl = $('#s-pad');
+const ACTS = [...padEl.querySelectorAll('[data-act]')];
+const held = new Map();   // doigt → action
+let state = { x: 0, y: 0, b: 0 }, sent = '', lastSend = 0;
+function actAt(x, y) { const el = document.elementFromPoint(x, y); const b = el && el.closest('[data-act]'); return b ? b.dataset.act : null; }
+function refresh() {
+  const on = new Set(held.values());
+  const x = on.has('right') && !on.has('left') ? 1 : on.has('left') && !on.has('right') ? -1 : 0;
+  const s = { x, y: on.has('up') ? 1 : 0, b: (on.has('jump') ? 1 : 0) | (on.has('hook') ? 2 : 0) | (on.has('slide') ? 8 : 0) };
+  ACTS.forEach(el => el.classList.toggle('down', on.has(el.dataset.act)));
+  if (s.x === state.x && s.y === state.y && s.b === state.b) return;
+  state = s; push();
 }
-
-function refreshButtons() {
-  let b = 0;
-  for (const bit of pressed.values()) b |= bit;
-  if (b === state.b) return;
-  state.b = b;
-  buttons.forEach(el => el.classList.toggle('down', (b & +el.dataset.bit) !== 0));
-  push(true);
-}
-
-function stickStart(id, x, y) {
-  stickId = id;
-  const r = zone.getBoundingClientRect();
-  cx = x - r.left; cy = y - r.top;
-  base.style.left = knob.style.left = cx + 'px';
-  base.style.top = knob.style.top = cy + 'px';
-  base.style.display = knob.style.display = 'block';
-  $('#stickHint').style.display = 'none';
-}
-
-function stickMove(x, y) {
-  const r = zone.getBoundingClientRect();
-  let dx = x - r.left - cx, dy = y - r.top - cy;
-  const d = Math.hypot(dx, dy);
-  if (d > R) { dx *= R / d; dy *= R / d; }
-  knob.style.left = cx + dx + 'px'; knob.style.top = cy + dy + 'px';
-  // zone morte de 20 % : même règle que les joysticks de la borne
-  const nx = dx / R, ny = -dy / R;
-  state.x = Math.abs(nx) < .2 ? 0 : +nx.toFixed(2);
-  state.y = Math.abs(ny) < .2 ? 0 : +ny.toFixed(2);
-  push(false);
-}
-
-function stickEnd() {
-  stickId = null; state.x = state.y = 0;
-  base.style.display = knob.style.display = 'none';
-  push(true);
-}
-
-function pointerStart(id, x, y, target) {
-  if (zone.contains(target)) { if (stickId === null) stickStart(id, x, y); return; }
-  const bit = bitAt(x, y);
-  if (bit) { pressed.set(id, bit); navigator.vibrate?.(8); refreshButtons(); }
-}
-
-function pointerMove(id, x, y) {
-  if (id === stickId) { stickMove(x, y); return; }
-  // on peut glisser le doigt d'un bouton à l'autre ; en sortant d'un bouton, on le garde appuyé (plus tolérant)
-  if (pressed.has(id)) { const bit = bitAt(x, y); if (bit && bit !== pressed.get(id)) { pressed.set(id, bit); refreshButtons(); } }
-}
-
-function pointerEnd(id) {
-  if (id === stickId) stickEnd();
-  if (pressed.delete(id)) refreshButtons();
-}
-
-if ('ontouchstart' in window) {
-  pad.addEventListener('touchstart', e => {
-    e.preventDefault();   // pas de zoom au double-tap, pas de clic simulé
-    for (const t of e.changedTouches) pointerStart(t.identifier, t.clientX, t.clientY, t.target);
-  }, { passive: false });
-  pad.addEventListener('touchmove', e => {
-    e.preventDefault();
-    for (const t of e.changedTouches) pointerMove(t.identifier, t.clientX, t.clientY);
-  }, { passive: false });
-  const end = e => { for (const t of e.changedTouches) pointerEnd(t.identifier); };
-  pad.addEventListener('touchend', end);
-  pad.addEventListener('touchcancel', end);
-} else {
-  pad.addEventListener('pointerdown', e => { pad.setPointerCapture?.(e.pointerId); pointerStart(e.pointerId, e.clientX, e.clientY, e.target); });
-  pad.addEventListener('pointermove', e => pointerMove(e.pointerId, e.clientX, e.clientY));
-  pad.addEventListener('pointerup', e => pointerEnd(e.pointerId));
-  pad.addEventListener('pointercancel', e => pointerEnd(e.pointerId));
-}
-
-// Sécurité : si la page passe en arrière-plan (notification, appel…), on relâche tout
-function releaseAll() { pressed.clear(); if (stickId !== null) stickEnd(); refreshButtons(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
-window.addEventListener('blur', releaseAll);
-
-// ---------- Envoi (immédiat pour les boutons, max 30 fois/s pour le joystick) ----------
-function push(now) {
+function push() {
   const msg = JSON.stringify({ t: 'in', ...state });
-  if (msg === sent || !ws || ws.readyState !== 1) return;
-  const t = performance.now();
-  if (!now && t - lastSend < 33) return;
-  ws.send(msg); sent = msg; lastSend = t;
+  if (msg === sent || ws?.readyState !== 1) return;
+  ws.send(msg); sent = msg; lastSend = performance.now();
 }
-setInterval(() => push(true), 50);   // rattrape le dernier mouvement du joystick
+function down(id, x, y, target) {
+  if (target.closest('[data-cmd]')) { cmd(target.closest('[data-cmd]').dataset.cmd); vibrate(20); return; }
+  const a = actAt(x, y); if (a) { held.set(id, a); vibrate(8); refresh(); }
+}
+function move(id, x, y) { if (!held.has(id)) return; const a = actAt(x, y); if (a && a !== held.get(id)) { held.set(id, a); refresh(); } }   // glisser d'un bouton à l'autre
+function up(id) { if (held.delete(id)) refresh(); }
+function releaseAll() { held.clear(); refresh(); }
+if ('ontouchstart' in window) {
+  padEl.addEventListener('touchstart', e => { e.preventDefault(); for (const t of e.changedTouches) down(t.identifier, t.clientX, t.clientY, t.target); }, { passive: false });
+  padEl.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) move(t.identifier, t.clientX, t.clientY); }, { passive: false });
+  const end = e => { for (const t of e.changedTouches) up(t.identifier); };
+  padEl.addEventListener('touchend', end); padEl.addEventListener('touchcancel', end);
+} else {   // test à la souris sur PC
+  padEl.addEventListener('pointerdown', e => { padEl.setPointerCapture?.(e.pointerId); down(e.pointerId, e.clientX, e.clientY, e.target); });
+  padEl.addEventListener('pointermove', e => move(e.pointerId, e.clientX, e.clientY));
+  padEl.addEventListener('pointerup', e => up(e.pointerId)); padEl.addEventListener('pointercancel', e => up(e.pointerId));
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+addEventListener('blur', releaseAll);
 setInterval(() => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'in', ...state })); }, 1000);   // garde la connexion vivante
 
-document.addEventListener('contextmenu', e => e.preventDefault());
+// lancé depuis le QR code (code dans l'adresse) : on se connecte tout de suite si le navigateur le permet
+if (codeIn.value.length === 4) joinMsg('Touche REJOINDRE pour jouer !');
+if (params.has('auto')) connect();   // test sur PC (capture sans toucher l'écran) : /?r=CODE&auto
+// aperçu d'un écran sans jeu (captures, relecture de la maquette) : /?demo={"s":"jeu","me":{"hp":2}}  (« hit »:1 = écran Touché)
+if (params.has('demo')) {
+  const d = JSON.parse(params.get('demo') || '{}'), base = { s: 'jeu', time: 161, total: 600, keys: 2, keysTotal: 3,
+    players: [{ j: 0, perso: 'clic', ready: true, hp: 3 }, { j: 1, perso: 'kwak', ready: false, hp: 2 }, { j: 2, perso: 'banane', ready: true, hp: 3 }, { j: 3, perso: 'cosmo', ready: false, hp: 0, out: true }] };
+  const me = { perso: 'clic', hp: 3, max: 3, ...(d.me || {}) };
+  slot = 0;
+  if (d.hit) onState({ ...base, ...d, me: { ...me, hp: me.max } });
+  onState({ ...base, ...d, me });
+}
 </script>
 </body>
 </html>

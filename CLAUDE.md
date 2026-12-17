@@ -45,7 +45,7 @@ Rafael a modifié ta map et ta scène Niveau à sa demande, sur la branche `feat
 **Nouveautés du jeu à connaître** (détail dans `docs/PROTO25D-CAMERA-GAMEFEEL.md`)
 - **Écrans** : titre, choix du jouet, pause, fin avec score, nom en 3 lettres, top 10 de la borne. Le bouton blanc ou 60 s sans rien toucher ramènent au menu.
 - **Démo** expliquée dans la chambre.
-- **Manettes téléphone** : `npm start` dans `serveur-manettes/`, puis scanner le QR code de l'écran titre.
+- **Manettes téléphone** : `npm start` dans `serveur-manettes/`, puis scanner le QR code de l'écran titre. Depuis le 17/12, la page reprend les écrans de Mathis (Figma « Manette Téléphone - Mathis ») et suit le jeu : choix du jouet, attente, manette, panique, touché, pause, classement.
 - **Persos jouables** : Cosmo, DuckBot, Banane. Clic est « en travaux ».
 - **Boss Ginger** : il sort du pot de whey près du frigo.
 - **Cinématiques** de passage entre les pièces.
