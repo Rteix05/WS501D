@@ -95,25 +95,39 @@ public class ToyDepthAlign : MonoBehaviour
             var r = hits[k].collider.GetComponent<Renderer>();
             if (r && r.enabled && !hits[k].collider.GetComponentInParent<Proto25DPlayer>()) return true;
         }
-        // décor sans collision possible (maillage non lisible, ex. jardin) : sa boîte englobante sert de surface
-        if (boites == null) Boites();
-        for (int k = 0; k < boites.Count; k++)
+        // décor dont la collision ne répond pas (maillage non lisible au jardin, faces retournées comme le dessus du radiateur) :
+        // sa boîte englobante sert de surface. Seulement les boîtes à hauteur des pieds et sous le jouet (présélection).
+        Candidats(from.x, feetY);
+        for (int k = 0; k < cand.Count; k++)
         {
-            var b = boites[k];
-            if (from.x < b.min.x || from.x > b.max.x || from.z < b.min.z || from.z > b.max.z) continue;
-            if (Mathf.Abs(b.max.y - feetY) < 0.03f) return true;
+            var b = cand[k];
+            if (from.z >= b.min.z && from.z <= b.max.z) return true;
         }
         return false;
     }
     static System.Collections.Generic.List<Bounds> boites;
+    readonly System.Collections.Generic.List<Bounds> cand = new System.Collections.Generic.List<Bounds>();
+    float candX = float.NaN, candY;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Raz() { boites = null; }
+    void Candidats(float x, float feetY)
+    {
+        if (boites == null) Boites();
+        if (Mathf.Abs(x - candX) < 0.005f && Mathf.Abs(feetY - candY) < 0.005f) return;     // même sondage
+        candX = x; candY = feetY; cand.Clear();
+        for (int k = 0; k < boites.Count; k++)
+        {
+            var b = boites[k];
+            if (x < b.min.x || x > b.max.x || Mathf.Abs(b.max.y - feetY) >= 0.03f) continue;
+            cand.Add(b);
+        }
+    }
     static void Boites()
     {
         boites = new System.Collections.Generic.List<Bounds>();
         foreach (var mf in FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
         {
-            if (!mf.transform.root.name.StartsWith("Map_") || mf.GetComponent<Collider>()) continue;
-            var mr = mf.GetComponent<MeshRenderer>(); if (!mr || !mr.enabled || !mf.sharedMesh || mf.sharedMesh.isReadable) continue;
+            if (!mf.transform.root.name.StartsWith("Map_")) continue;
+            var mr = mf.GetComponent<MeshRenderer>(); if (!mr || !mr.enabled || !mf.sharedMesh) continue;
             var b = mr.bounds; if (b.size.y > 2f || Mathf.Max(b.size.x, b.size.z) < 0.08f) continue;    // murs, arbres ; miettes
             boites.Add(b);
         }
