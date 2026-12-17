@@ -41,18 +41,24 @@ COULOIR = dict(
         P("carton 3", 23.60, 24.10, 1.06), P("carton 4", 24.10, 24.60, 1.28),
         P("carton des DONS (ouvert)", 24.60, 25.20, 1.50),
         P("étagère à chapeaux", 18.40, 24.40, 1.72),
-        P("cimaise haute (cadres)", 18.60, 27.40, 2.20),
+        P("cimaise haute (cadres)", 19.00, 27.40, 2.20),
         P("armoire à chaussures", 27.75, 28.65, 1.30),
     ],
     blocs=[
         B("dessous du banc", 18.20, 19.60, 0.41, 0.44, "plafond"),
         B("dessous de la console", 21.05, 22.45, 0.77, 0.80, "plafond"),
-        B("carton couché (tunnel)", 22.60, 23.60, 0.30, 0.40),
+        # 13/12/2026 (retours de Rafael) : on passait au travers des meubles du bas -> blocs pleins, et les fentes entre eux
+        # (dont on ne ressortait pas) sont comblées : banc -> tabouret -> radiateur -> console -> cartons fait un escalier
+        B("carton couché (plein)", 22.60, 23.60, 0.0, 0.40),
+        B("banc (plein)", 18.20, 19.60, 0.0, 0.44), B("console d'entrée (pleine)", 21.05, 22.45, 0.0, 0.80),
+        B("comblement banc -> radiateur (sous le tabouret)", 19.60, 20.10, 0.0, 0.50),
+        B("comblement console -> cartons", 22.45, 22.60, 0.0, 0.62),
+        B("carton C sous l'escalier (plein)", 13.00, 13.35, 0.0, 0.28),
         B("cartons empilés", 22.60, 23.10, 0.40, 0.62), B("", 23.10, 23.60, 0.40, 0.84),
         B("", 23.60, 24.10, 0.0, 1.06), B("", 24.10, 24.60, 0.0, 1.28), B("", 24.60, 25.20, 0.0, 1.50),
         B("", 17.90, 18.15, 0.0, 0.22), B("assise du tabouret", 19.72, 20.02, 0.47, 0.50, "plafond"), B("radiateur (sur pieds)", 20.10, 20.90, 0.10, 0.62),
         B("étagère à chapeaux", 18.40, 24.40, 1.69, 1.72, "plafond"),
-        B("cimaise haute", 18.60, 27.40, 2.17, 2.20, "plafond"),
+        B("cimaise haute", 19.00, 27.40, 2.17, 2.20, "plafond"),
         B("", 27.75, 28.65, 0.0, 1.30),
         B("porte de la cuisine", 28.98, 29.02, 0.0, 2.10, "porte"),
         B("chapeau melon", 21.90, 22.10, 1.72, 1.84, "obstacle"), B("vase", 23.00, 23.12, 2.20, 2.36, "obstacle"),
@@ -70,8 +76,7 @@ COULOIR = dict(
             (27.90, 2.45, "g"), (28.2, 1.30, "c"), (28.6, 1.30, "m"), (28.95, 1.05, "v"), (28.95, 0.0, "c"),
             (29.1, 0.0, "m")]),
         "2. Bas (exploration)": ((60, 220, 255), [
-            (15.5, 0.0, "m"), (13.6, 0.0, "m"), (15.5, 0.0, "m"), (18.25, 0.0, "m"), (19.55, 0.0, "m"),
-            (20.05, 0.0, "m"), (20.95, 0.0, "gl"), (22.6, 0.0, "m"), (23.6, 0.0, "m"), (27.7, 0.0, "m")]),
+            (15.5, 0.0, "m"), (13.6, 0.0, "m"), (15.5, 0.0, "m"), (17.9, 0.0, "m")]),   # 13/12 : le dessous des meubles est plein
     },
 )
 
@@ -91,7 +96,7 @@ CUISINE = dict(
         P("marmite", 33.90, 34.16, 1.05),
         P("fond de l'évier", 34.30, 35.00, 0.70, "piege"),
         P("plan de travail B", 35.05, 36.24, 0.90), P("grille-pain (lanceur)", 35.42, 35.70, 1.11, "lanceur"),
-        P("cuisinière (plaques chaudes)", 36.24, 37.04, 0.90, "danger"),
+        P("cuisinière", 36.24, 37.04, 0.90),
         P("plan de travail C", 37.04, 41.60, 0.90), P("boîte à pain", 40.85, 41.20, 1.12),
         P("bocaux empilés", 41.28, 41.48, 1.34),
         P("étagère ouverte basse", 36.60, 41.10, 1.55), P("étagère ouverte haute", 36.80, 42.60, 2.20),
@@ -109,10 +114,7 @@ CUISINE = dict(
         P("pot (haute) 5", 38.343, 38.457, 2.38), P("livres (haute)", 40.204, 40.681, 2.435),
         P("plante (haute)", 40.89, 41.11, 2.40),
         P("pot (haute) 6", 41.543, 41.657, 2.38), P("pot (haute) 7", 42.043, 42.157, 2.38),
-        # mur d'escalade du coin du chat (03/12/2026) : tablettes en zigzag entre le frigo et la joue du meuble bas
-        P("tablette frigo T1", 42.34, 42.60, 0.22), P("tablette bois T2 (meuble bas)", 41.60, 41.95, 0.46),
-        P("tablette frigo T3", 42.12, 42.60, 0.68), P("tablette frigo T4", 42.10, 42.60, 1.14),
-        P("tablette frigo T5", 42.30, 42.60, 1.36), P("tablette frigo T6", 42.46, 42.60, 1.58),
+        # 13/12/2026 : les tablettes T1-T6 du mur du frigo (coin du chat) sont supprimées (retours de Rafael)
     ],
     blocs=[
         B("dessous de la table", 30.94, 31.89, 0.64, 0.66, "plafond"),
@@ -132,14 +134,12 @@ CUISINE = dict(
         B("", 37.543, 37.657, 2.20, 2.38), B("", 37.79, 38.19, 2.20, 2.42), B("", 38.343, 38.457, 2.20, 2.38),
         B("", 40.204, 40.681, 2.20, 2.435), B("", 40.89, 41.11, 2.20, 2.40),
         B("", 41.543, 41.657, 2.20, 2.38), B("", 42.043, 42.157, 2.20, 2.38),
-        B("", 42.34, 42.60, 0.195, 0.22, "plafond"), B("", 41.60, 41.95, 0.432, 0.46, "plafond"),
-        B("", 42.12, 42.60, 0.655, 0.68, "plafond"), B("", 42.10, 42.60, 1.115, 1.14, "plafond"),
-        B("", 42.30, 42.60, 1.335, 1.36, "plafond"), B("", 42.46, 42.60, 1.555, 1.58, "plafond"),
     ],
-    grappins=[("G1 poignée du placard", 34.39, 1.50), ("G2 poêle (barre à ustensiles)", 36.45, 1.95)],
+    grappins=[("G1 poignée du placard", 34.39, 1.50), ("G2 poêle (barre à ustensiles)", 36.45, 1.95),
+              ("G3 crochet au-dessus de la poêle", 36.40, 2.55)],   # 13/12 : pour monter sur l'étagère haute,
     leviers=[("cuillère (tiroir du milieu)", 32.215, 0.25), ("loquet de la barrière", 43.40, 1.00)],
     cles=[("K1 fond de l'évier", 34.70, 0.73), ("K2 bout de l'étagère haute", 42.45, 2.25), ("K3 gamelle du chat", 41.86, 0.11)],
-    dangers=[("plaques encore chaudes", 36.24, 37.04, 0.92)],
+    dangers=[("plaques chaudes (gauche)", 36.36, 36.52, 0.92), ("plaques chaudes (droite)", 36.76, 36.92, 0.92)],   # 13/12 : on peut sautiller entre les plaques,
     chemins={
         "1. Principal (boucle forcée)": ((255, 205, 40), [
             (29.2, 0.0, "m"), (29.75, 0.0, "m"), (29.92, 0.12, "s"), (30.25, 0.30, "s"), (30.62, 0.46, "s"),
@@ -167,6 +167,7 @@ CUISINE = dict(
 )
 
 # ============================================================================ 5. SALON (deplace, agrandi)
+# 15/12/2026 : rebord de fenetre abaisse de 1,10 a 1,07 (saut coussins -> rebord +0,24 trop serre : +0,21, decor Blender SAL_Fenetre_Fond_Rebord et objets du rebord abaisses de 3 cm).
 # Positions = mobilier du salon apres deplacement (X +41,5 ; +44,45 a partir du panier et de la bibliotheque).
 SALON = dict(
     titre="5. Salon (déplacé, agrandi, boucle forcée)", x0=43.5, x1=59.5,
@@ -178,7 +179,7 @@ SALON = dict(
         P("coffre à jouets", 45.12, 45.72, 0.35), P("table basse", 45.80, 46.72, 0.44),
         P("tablette de la table basse", 45.83, 46.69, 0.12), P("pouf", 46.80, 47.22, 0.42),
         P("accoudoir", 47.40, 47.58, 0.64), P("coussins du dossier (instables)", 47.58, 49.52, 0.86, "instable"),
-        P("accoudoir", 49.52, 49.70, 0.64), P("rebord de fenêtre", 47.80, 49.30, 1.10),
+        P("accoudoir", 49.52, 49.70, 0.64), P("rebord de fenêtre", 47.80, 49.30, 1.07),
         P("guéridon", 49.77, 50.19, 0.56), P("meuble TV", 50.27, 51.56, 0.50),
         P("étagère au-dessus de la TV", 50.30, 52.20, 1.52),
         P("âtre", 52.30, 54.45, 0.08), P("manteau de la cheminée", 52.30, 54.45, 1.15),
@@ -198,7 +199,7 @@ SALON = dict(
         B("", 45.12, 45.72, 0, 0.35), B("dessous table", 45.80, 46.72, 0.405, 0.44, "plafond"),
         B("", 46.80, 47.22, 0, 0.42),
         B("canapé", 47.40, 49.70, 0.18, 0.64), B("coussins", 47.58, 49.52, 0.64, 0.86),
-        B("dessous du rebord", 47.80, 49.30, 1.06, 1.10, "plafond"),
+        B("dessous du rebord", 47.80, 49.30, 1.03, 1.07, "plafond"),
         B("", 49.77, 50.19, 0.53, 0.56), B("meuble TV suspendu", 50.27, 51.56, 0.10, 0.50),
         B("dessous de l'étagère", 50.30, 52.20, 1.49, 1.52, "plafond"),
         # jambages : décor en arrière-plan (27/11/2026), on traverse l'âtre DEVANT la cheminée (ils bloquaient la route)
@@ -229,7 +230,7 @@ SALON = dict(
             (47.70, 2.45, "g"), (48.0, 2.75, "l"), (57.55, 2.75, "m"), (58.5, 1.30, "c"), (59.0, 1.30, "m"),
             (59.40, 1.05, "v"), (59.40, 0.0, "c"), (59.6, 0.0, "m")]),
         "2. Haut : fenêtre, G1, étagère, manteau": ((255, 130, 30), [
-            (47.62, 0.86, "m"), (47.9, 1.10, "s"), (49.25, 1.10, "m"), (49.65, 1.62, "g"), (50.4, 1.52, "c"),
+            (47.62, 0.86, "m"), (47.9, 1.07, "s"), (49.25, 1.07, "m"), (49.65, 1.62, "g"), (50.4, 1.52, "c"),
             (52.15, 1.52, "m"), (52.4, 1.15, "c"), (54.40, 1.15, "m"), (54.97, 0.76, "c")]),
         "3. Bas : sous le canapé, glissade, foyer": ((60, 220, 255), [
             (47.3, 0.0, "c"), (49.7, 0.0, "m"), (50.27, 0.0, "m"), (51.56, 0.0, "gl"), (52.2, 0.0, "m"),
@@ -280,6 +281,9 @@ JARDIN = dict(
     ],
     grappins=[("G1 crochet de la gouttiere", 66.72, 2.45),
               ("G2 entre la tablette et la corniche", 69.30, 2.42)],   # 10/12/2026 : le saut tablette haute -> corniche (trou 0,45 m) est remplace par un grappin
+    # 15/12/2026 : CHEMIN B « grimper les fleurs » : on grimpe au mur (ToyClimbZone, comme on grimpe sur les murs, sans sauter) le long du treillis de rosiers,
+    # du sol jusqu'a la corniche (h 2,10). (nom, x0, x1, h0, h1, x du rebord ou on se retablit, h du rebord). Zone a gauche de x = 66,30 (atterrissage du tremplin) a droite.
+    grimpes=[("treillis de rosiers", 65.74, 66.58, 0.0, 2.16, 66.95, 2.10)],
     leviers=[],
     cles=[("K1 sous la gouttiere", 66.4, 0.05), ("K2 au bout de l'allee", 74.9, 0.05)],
     dangers=[("jet de l'arroseur", 65.10, 65.40, 0.15)],
@@ -293,6 +297,8 @@ JARDIN = dict(
             (70.95, 0.08, "c"), (71.47, 1.38, "l"), (71.40, 1.38, "m"), (71.05, 1.55, "s"), (70.58, 1.55, "m"), (70.1, 1.85, "s"),
             (69.58, 1.85, "m"), (69.30, 2.42, "g"), (68.95, 2.10, "c"), (66.9, 2.10, "m"),
             (66.72, 2.45, "g"), (67.0, 2.75, "l"), (67.9, 2.75, "m")]),
+        "3. Treillis (grimper les fleurs)": ((255, 90, 150), [
+            (65.5, 0.0, "m"), (66.15, 0.0, "m"), (66.15, 2.10, "v"), (66.85, 2.10, "m"), (67.4, 2.10, "m")]),
         "2. Allee (cle K2 et retour par le trampoline)": ((60, 200, 255), [
             (72.3, 1.22, "m"), (72.7, 0.0, "c"), (72.95, 0.0, "m"), (73.2, 0.12, "s"), (74.9, 0.0, "m"), (73.2, 0.12, "m"), (72.0, 1.22, "l")]),
     },

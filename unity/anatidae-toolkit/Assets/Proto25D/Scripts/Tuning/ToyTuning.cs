@@ -32,13 +32,29 @@ public class ToyTuning : ScriptableObject
     [Tooltip("Plaquage au sol : vitesse verticale mini au sol (m/s, valeur positive)")] public float groundStick = 0.5f;
 
     [Header("3. Saut")]
-    public float jumpHeight = 0.26f;
+    [Tooltip("Hauteur du saut (m)")] public float jumpHeight = 0.26f;
+    [Header("3b. Saut flottant (11/12/2026) : gravité du vol libre (saut, chute d'un rebord ; pas les lanceurs ni le grappin)")]
+    [Tooltip("Gravité en montée (m/s²). 0 = gravité générale (section 2)")] public float jumpGravity = 0f;
+    [Tooltip("Gravité en descente = gravité en montée × … (fall multiplier du vol libre)")] public float jumpFallMultiplier = 1.6f;
+    [Tooltip("Durée de montée du saut (s). Si > 0, la gravité en montée est calculée pour atteindre « hauteur du saut » en ce temps (remplace « gravité en montée »)")] public float jumpRiseTime = 0f;
+    [Tooltip("(lecture seule) Durée de montée calculée (s)")] public float infoMontee;
+    [Tooltip("(lecture seule) Durée de descente calculée (s), sans le plané du sommet")] public float infoDescente;
+    [Tooltip("(lecture seule) Temps en l'air d'un saut complet (s)")] public float infoTempsEnLAir;
+    [Tooltip("(lecture seule) Distance d'un saut en course (m)")] public float infoDistanceCourse;
+    /// Gravité de montée du vol libre (saut).
+    public float JumpRiseGravity => jumpRiseTime > 0f ? 2f * jumpHeight / (jumpRiseTime * jumpRiseTime) : (jumpGravity > 0f ? jumpGravity : gravity);
+    void OnValidate()
+    {
+        float g = JumpRiseGravity, gf = g * Mathf.Max(0.01f, jumpFallMultiplier);
+        infoMontee = Mathf.Sqrt(2f * jumpHeight / g); infoDescente = Mathf.Sqrt(2f * jumpHeight / gf);
+        infoTempsEnLAir = infoMontee + infoDescente; infoDistanceCourse = infoTempsEnLAir * runSpeed;
+    }
     [Tooltip("Gravité ×… en montée quand on relâche le saut (saut court)")] public float jumpCutMultiplier = 2.2f;
     public float apexThreshold = 0.22f;
     public float apexGravityMul = 0.5f;
     public float coyoteTime = 0.12f;
     public float jumpBuffer = 0.14f;
-    public bool doubleJump = true;
+    [Tooltip("Double saut en l'air (11/12/2026 : retiré, un seul saut depuis le sol ; coyote time et saut mural gardés)")] public bool doubleJump = true;
     [Tooltip("Hauteur du double saut / hauteur du saut")] public float doubleJumpRatio = 0.8f;
 
     [Header("4. Grappin")]
@@ -76,6 +92,18 @@ public class ToyTuning : ScriptableObject
     [Tooltip("Saut pendant le balancement : lâcher + saut (× vitesse d'un saut normal)")] public float jumpReleaseMul = 0.75f;
     [Tooltip("Vitesse au lâcher au-delà de laquelle Cosmo fait une vrille (m/s)")] public float releaseFlipSpeed = 1.05f;
     [Tooltip("Contrôle en l'air quand la corde a du mou (× airAccel)")] public float slackAirControl = 0.5f;
+    [Header("4c. Grappin façon Zoya (10/12/2026)")]
+    [Tooltip("Coché : grappin « Zoya » (visée libre, pendule pur, inertie gardée). Décoché : grappin v2 (assisté, façon Spider-Man)")] public bool grappleZoya = false;
+    [Tooltip("Angle de visée par défaut au-dessus de l'horizontale, vers l'avant (°)")] public float zoyaAimAngle = 55f;
+    [Tooltip("Angle de visée en maintenant ↑ (°)")] public float zoyaAimAngleUp = 80f;
+    [Tooltip("Angle de visée en maintenant ↓ (°)")] public float zoyaAimAngleDown = 30f;
+    [Tooltip("Tolérance autour de la direction visée : un point accrochable dans ce cône est attrapé (°)")] public float zoyaAimCone = 14f;
+    [Tooltip("Poussée du joueur sur l'arc (gauche/droite, m/s²)")] public float zoyaPump = 2.6f;
+    [Tooltip("Gravité du balancement (× gravité du perso) : plus haut = pendule plus rapide et plus franc")] public float zoyaGravityMul = 1.8f;
+    [Tooltip("Corde rigide en l'air : longueur exacte à chaque pas, jamais de mou (décoché : corde souple qui peut se détendre)")] public bool zoyaRigid = true;
+    [Tooltip("Frottement de l'air pendant le balancement (1/s, petit = pendule libre)")] public float zoyaDamping = 0.05f;
+    [Tooltip("Vitesse max pendant le balancement (m/s, sécurité)")] public float zoyaMaxSpeed = 3f;
+    [Tooltip("Vitesse d'enroulement / déroulement de la corde (↑/↓, m/s)")] public float zoyaReelSpeed = 0.6f;
     [Header("2b. Air v2 (04/12/2026)")]
     [Tooltip("Gravité × … quand on maintient ↓ en l'air (chute rapide)")] public float fastFallMul = 1.6f;
     [Header("2c. Mouvements avancés (04/12/2026)")]
@@ -87,6 +115,26 @@ public class ToyTuning : ScriptableObject
     [Tooltip("Durée sans contrôle après un saut mural (s)")] public float wallJumpLock = 0.16f;
     [Tooltip("Rebord rattrapé s'il est à moins de … m au-dessus des pieds (0 = désactivé)")] public float mantleHeight = 0.06f;
     [Tooltip("Saut pendant une glissade = saut long : vitesse de glissade × … (élan gardé jusqu'à l'atterrissage)")] public float slideJumpBoost = 1.1f;
+
+    [Header("2d. Flow façon Mirror's Edge (10/12/2026)")]
+    [Tooltip("Coché : déplacement « flow » (élan conservé, arrêt glissé, marches, saut d'obstacle, course murale). Décoché : comportement d'avant")] public bool flowMovement = false;
+    [Tooltip("Relâcher la direction au sol : décélération (m/s²). Plus bas = petite glisse à l'arrêt")] public float groundStopDecel = 4.5f;
+    [Tooltip("Direction opposée au sol (demi-tour) : décélération (m/s²). Haut = demi-tour réactif")] public float groundTurnDecel = 4.5f;
+    [Tooltip("En l'air sans direction : décélération (m/s², petit = on garde l'élan)")] public float airStopDecel = 3.2f;
+    [Tooltip("Au sol, plus vite que la course (boost fini, sortie de grappin, glissade) : perte de vitesse (m/s²)")] public float overspeedDecelGround = 4.5f;
+    [Tooltip("En l'air, plus vite que la course : perte de vitesse (m/s²)")] public float overspeedDecelAir = 3.2f;
+    [Tooltip("Marche franchie automatiquement au sol, sans sauter (m ; 0 = désactivé)")] public float stepHeight = 0f;
+    [Tooltip("Obstacle sauté automatiquement en courant (vault) jusqu'à … m (0 = désactivé)")] public float vaultHeight = 0f;
+    [Tooltip("Vitesse mini pour le vault (m/s)")] public float vaultMinSpeed = 0.7f;
+    [Tooltip("Vitesse gardée pendant le vault (× vitesse d'entrée)")] public float vaultSpeedKeep = 1f;
+    [Tooltip("Tête contre un coin de plafond en montée : décalage latéral toléré (m ; 0 = désactivé)")] public float cornerCorrection = 0f;
+    [Tooltip("Atterrir avec ↓ maintenu : glissade dont la vitesse = élan + … × vitesse de chute (0 = désactivé)")] public float landSlideConvert = 0f;
+    [Tooltip("Glissade en descente : accélération (× gravité le long de la pente ; 0 = désactivé)")] public float slideSlopeAccel = 0f;
+    [Tooltip("Vitesse max de la glissade (m/s)")] public float slideMaxSpeed = 2f;
+    [Tooltip("Course murale : durée de montée le long d'un mur (s ; 0 = désactivé)")] public float wallRunTime = 0f;
+    [Tooltip("Course murale : vitesse de montée (m/s)")] public float wallRunSpeed = 0.8f;
+    [Tooltip("Course murale : vitesse horizontale mini à l'arrivée contre le mur (m/s)")] public float wallRunMinSpeed = 0.75f;
+    [Tooltip("Coyote time du saut mural : on peut encore sauter … s après avoir quitté le mur")] public float wallCoyote = 0f;
 
     [Header("5. Collisions et interactions")]
     public float groundCheckDistance = 0.04f;

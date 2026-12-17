@@ -98,7 +98,9 @@ public class ToyMenu : MonoBehaviour
     {
         // on attend que les 3 scènes soient là (le chargeur de scènes réveille le jeu)
         while (Proto25DPlayer.All.Count == 0 || !ToyPartyManager.Instance) yield return null;
-        if (Desactive || Proto25DAutopilot.Active || PlayerPrefs.GetInt("Proto25D_Autopilot", 0) == 1 || FindFirstObjectByType<ToyTuningBench>()) { Destroy(gameObject); yield break; }
+        if (Desactive || Proto25DAutopilot.Active || PlayerPrefs.GetInt("Proto25D_Autopilot", 0) == 1 || FindFirstObjectByType<ToyTuningBench>()
+            || FindFirstObjectByType<ToyScreens>())   // écrans de Rafael (titre, persos, démo, scores) présents : pas de 2e écran titre par-dessus
+        { Destroy(gameObject); yield break; }
         ToyGameSettings.Charger();
         yield return null;                                         // la caméra et l'ambiance ont fait leur Start
         ToyGameSettings.AppliquerConfort();

@@ -55,7 +55,9 @@ public static class Proto25DCameraRigBuilder
         Physics.SyncTransforms();
         var rails = new List<ToyCameraRail>();
         // chambre (couloir de jeu Y 0,38) ; puis UN rail continu de l'étage au bout du salon (Y 2,15 partout depuis le rework)
-        float maisonFin = File.Exists("Assets/Proto25D/Map/SAL_Salon_info.json") ? JsonUtility.FromJson<MapInfo>(File.ReadAllText("Assets/Proto25D/Map/SAL_Salon_info.json")).bounds_x[1] : -1f;
+        // rail « Maison » jusqu'au bout du jardin s'il existe (11/12/2026), sinon jusqu'au bout du salon
+        string finInfo = File.Exists("Assets/Proto25D/Map/JD_Jardin_info.json") ? "Assets/Proto25D/Map/JD_Jardin_info.json" : "Assets/Proto25D/Map/SAL_Salon_info.json";
+        float maisonFin = File.Exists(finInfo) ? JsonUtility.FromJson<MapInfo>(File.ReadAllText(finInfo)).bounds_x[1] : -1f;
         foreach (var lv in new[] { ("N1_Chambre", "Chambre", -1f), ("N2_Couloir", "Maison", maisonFin) })
         {
             var r = BuildRail(lv.Item1, lv.Item2, right, depth, fwd, root.transform, lv.Item3);
@@ -78,6 +80,8 @@ public static class Proto25DCameraRigBuilder
         camGo.AddComponent<AudioListener>();
         var urp = cam.GetUniversalAdditionalCameraData(); urp.renderPostProcessing = true;
         var brain = camGo.AddComponent<CinemachineBrain>();
+        camGo.AddComponent<ToyCameraBlender34>();     // vue 3/4 Blender + poursuite (10/12/2026) ; décocher « actif » = caméra diorama
+        ToyCourseZone.CreateDefaults(root.transform);  // zones de sens du parcours (couloir du bas : aller-retour)
         brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.8f);
         brain.CustomBlends = MakeBlends();
 

@@ -5,6 +5,51 @@ Projet de groupe d'étudiants MMI : un **jeu d'arcade sous Unity** (web + borne 
 ## ⚠️ Mise en place obligatoire (depuis le 10/12/2026)
 Avant tout travail sur Unity ou Blender, vérifie que la personne a fait la mise en place du travail en équipe : `git config --get merge.unityyamlmerge.driver` ne doit pas être vide, et `git lfs env` doit fonctionner. Sinon, guide-la pas à pas avec le **§ 0 de `docs/TRAVAIL-EN-EQUIPE.md`** (sauver son travail, `git pull`, script `outils/config-git-unity.ps1`, ouvrir `unity/anatidae-toolkit` dans Unity Hub, puis la partie propre à Rafael, Adam ou Rahman). Chacun a sa scène du proto : **Jeu = Rafael, Niveau = Rahman, Lumières = Adam (Adam fusionne aussi les PR dans `main`)**. Ne modifie pas la scène d'un autre sans que la personne l'ait demandé.
 
+## 📌 Pour Rahman : à faire et à savoir (13/12/2026)
+Rafael a modifié ta map et ta scène Niveau à sa demande, sur la branche `feat/saut-long-salon` (commit `2f5d82d`). Claude, si c'est Rahman qui travaille, commence par lui résumer cette section.
+
+**À faire (une fois)**
+1. `git pull` la branche `feat/saut-long-salon`. Elle contient déjà tes branches `feat/aspirateur` et `fix/cosmo-sans-silhouette`.
+2. Ouvre `blender/derniereversionpourraf.blend` dans **ta Blender 5.2**. Va dans **Scripting**, ouvre `blender/niveaux/corrections_ld_13-12.py`, clique sur **Exécuter**, puis **sauve** le fichier.
+   - Le script applique au décor les retours de test du 11/12 : cimaise du couloir du bas raccourcie (X 19,00), tablettes T1–T6 du frigo supprimées, crochet doré au-dessus de la poêle, pile de briques 1 avancée de +0,10, tabouret de l'étage remonté (assise 0,49, pieds 0,46, dalle GP comprise).
+   - Il est rejouable : une correction déjà faite est sautée.
+   - Ton fichier est en 5.2 et Rafael n'a que la 5.1 : il ne l'a pas enregistré lui-même, pour ne pas perdre de données.
+3. Commite ton `.blend` et pousse.
+
+**Ce qui a changé chez toi**
+- **`blender/niveaux/rework_layout.py`** (collisions du rez-de-chaussée) et `Map/Rework_Gameplay.json` :
+  - cimaise à X 19,00 ;
+  - tablettes du frigo retirées ;
+  - grappin `G3 crochet au-dessus de la poêle` (X 36,40, h 2,55) ;
+  - la cuisinière devient une plateforme normale, et le danger ne couvre plus que les deux rangées de plaques (36,36–36,52 et 36,76–36,92) ;
+  - couloir du bas : blocs **pleins** pour le banc, la console d'entrée, le carton couché (ce n'est plus un tunnel) et le carton C sous l'escalier, plus deux comblements : 19,60–20,10 sous le tabouret d'entrée et 22,45–22,60 entre la console et les cartons. Raison : on passait à travers ces meubles, et une fois pleins ils laissaient des fentes dont on ne ressortait pas ;
+  - le chemin « 2. Bas » s'arrête maintenant à X 17,9.
+- **Scène `Proto25D_Couloir_Niveau.unity`** : c'est ta version, avec en plus :
+  - les corrections ci-dessus, posées à la main ;
+  - les reprises de Rafael du 10/12 : 6 grappins chambre/couloir, collision de l'accoudoir de chaise retirée, pente d'escalier épaissie, 3 cartons de repli devant la barrière bébé ;
+  - le mur `ARCHI_MurGauche` de la chambre retiré.
+  - Il y a maintenant 19 points de grappin. Ton aspirateur et ton jardin sont gardés.
+- **Scripts** :
+  - `ToyHud` survit aux rechargements de scène (`DontDestroyOnLoad`) et se cache sur les écrans titre, choix du jouet et fin ;
+  - le compte à rebours s'arrête en démo et pendant les cinématiques. Il est exposé dans `ToyHud.Remaining`, qui sert au score ;
+  - `ToyHazard` : ta version (station, réveil, pauses) est gardée, avec l'événement `OnHit` ajouté par Rafael.
+
+**À ne pas faire**
+- **Ne relance pas « 2. Construire la scène »** sans prévenir Rafael : ça écrase les retouches faites à la main dans la scène Niveau (aspirateur placé, blocs, comblements). Les corrections de la chambre et de l'étage reviennent seules (`LevelFixes` dans `Proto25DBuilder`), celles du rez-de-chaussée aussi (`rework_layout.py`), mais il faudra revérifier l'aspirateur.
+- Si tu déplaces un meuble du couloir du bas ou de la cuisine :
+  1. mets à jour `rework_layout.py` ;
+  2. régénère le JSON avec `python blender/niveaux/export_rework_json.py unity/anatidae-toolkit/Assets/Proto25D/Map` ;
+  3. teste en jeu qu'on ne reste pas coincé entre deux blocs pleins.
+- Après un réexport de la map, le crochet doré de la poêle n'apparaît qu'une fois la scène reconstruite. D'ici là, le grappin G3 est marqué par une petite sphère dorée.
+
+**Nouveautés du jeu à connaître** (détail dans `docs/PROTO25D-CAMERA-GAMEFEEL.md`)
+- **Écrans** : titre, choix du jouet, pause, fin avec score, nom en 3 lettres, top 10 de la borne. Le bouton blanc ou 60 s sans rien toucher ramènent au menu.
+- **Démo** expliquée dans la chambre.
+- **Manettes téléphone** : `npm start` dans `serveur-manettes/`, puis scanner le QR code de l'écran titre.
+- **Persos jouables** : Cosmo, DuckBot, Banane. Clic est « en travaux ».
+- **Boss Ginger** : il sort du pot de whey près du frigo.
+- **Cinématiques** de passage entre les pièces.
+
 ## À lire pour avoir le contexte
 | Fichier | Contenu |
 |---|---|
@@ -20,7 +65,7 @@ Avant tout travail sur Unity ou Blender, vérifie que la personne a fait la mise
 | `docs/niveaux/SALON-LD.md` | **Salon (rez-de-chaussée) en 3D** : level design + modélisation détaillée (canapé à coussins instables, table basse poussée contre le mur, meuble TV suspendu à glissade, suspension-grappin, bibliothèque en escalier, aube). Collection `SAL_SALON`, script `blender/niveaux/build_salon.py`. Il vient désormais **après la cuisine** (voir `REWORK-MAISON.md`). En session partagée, ne pas relancer les scripts de construction (doublons) : retoucher en place |
 | `docs/niveaux/REWORK-MAISON.md` | **Rework de la maison (26/11/2026, appliqué, à valider)** : progression chambre → couloir de l'étage + escalier → **couloir inférieur** (nouveau, `CI_COULOIR_INF`) → **cuisine** (déplacée en X 29–43,5) → **salon** (déplacé en X 43,5–59,5, plafond cathédrale). Couloir de jeu Y = 2,15 partout au rez-de-chaussée ; boucles forcées (≈ 50–60 s par pièce). Scripts `blender/niveaux/rework_*.py`. Les positions des docs N3 et salon sont antérieures |
 | `docs/JOURNAL-IA.md` | Journal de l'usage de l'IA : prompts principaux, outils, corrections |
-| `docs/PROTO25D-CAMERA-GAMEFEEL.md` | **Proto 2,5D Unity (26/11/2026)** : projet passé en **URP**, caméra « diorama » Cinemachine 3 + Splines, rythme ralenti (v6), Animator de Cosmo (clips intégrés), modes Solo/Coop/OUT! |
+| `docs/PROTO25D-CAMERA-GAMEFEEL.md` | **Proto 2,5D Unity (26/11/2026)** : projet passé en **URP**, caméra « diorama » Cinemachine 3 + Splines, rythme ralenti (v6), Animator de Cosmo (clips intégrés), modes Solo/Coop/OUT!. Depuis le 11/12 : écrans (titre, choix du jouet, pause, fin, nom, scores), démo expliquée, manettes téléphone (`ToyPhones`), persos tournés (`rotationY`), Clic « en travaux », map de Rahman avec les corrections de Rafael (13/12) |
 | `docs/trailer/` | **Bande-annonce d'avancement** (30 s, 22/11/2026) : Duck, Cosmo et Agent Banane fuient l'aspirateur-robot (boss) de la chambre au couloir. Scripts pour la refaire dans `blender/trailer/` (voir son `README.md`) |
 | `docs/TRAVAIL-EN-EQUIPE.md` | **Travail à plusieurs sur Unity (10/12/2026)** : projet unique dans le dépôt, Git LFS + UnityYAMLMerge (`outils/config-git-unity.ps1`), scène du proto découpée en Jeu (Rafael) / Niveau (Rahman) / Lumières (Adam), scènes additives, règles d'équipe |
 | `docs/UI.md` | *(exploration en pause)* maquettes d'interface B4 |

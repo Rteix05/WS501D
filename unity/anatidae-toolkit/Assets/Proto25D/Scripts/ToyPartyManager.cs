@@ -32,6 +32,22 @@ public class ToyPartyManager : MonoBehaviour
 
     public static ToyPartyManager Instance { get; private set; }
     void Awake() { Instance = this; }
+
+    // ---------------------------------------------------------------- persos jouables (ToySkin)
+    bool skinsStarted;
+    static ToySkin SkinOf(Proto25DPlayer p) { var s = p.GetComponent<ToySkin>(); return s ? s : p.gameObject.AddComponent<ToySkin>(); }
+    void StartSkins()
+    {
+        skinsStarted = true;
+        if (ToySkin.Count == 0) return;
+        foreach (var p in Proto25DPlayer.All) if (p) SkinOf(p).Apply(ToySkin.Saved(p.playerIndex, p.playerIndex == 0 ? ToySkin.IndexOf("Cosmo") : ToySkin.IndexOf("DuckBot")));
+    }
+    void CycleSkin(int playerIndex)
+    {
+        if (ToySkin.Count == 0) { Banner("Pas de liste de persos (menu 9)"); return; }
+        foreach (var p in Proto25DPlayer.All)
+            if (p && p.playerIndex == playerIndex) { var sk = SkinOf(p); sk.Next(); Banner($"J{playerIndex + 1} : {sk.Nom.ToUpper()}"); }
+    }
     /// Message court en haut de l'écran (levier, clé, nom de la pièce…).
     public static void Notify(string s) { if (Instance) Instance.Banner(s); }
     /// Un danger du décor touche un jouet : -1 PV et retour par le fil au dernier sol sûr (versus : OUT!).
@@ -51,7 +67,10 @@ public class ToyPartyManager : MonoBehaviour
 
     void Update()
     {
+        if (!skinsStarted) StartSkins();
         if (Input.GetKeyDown(KeyCode.F2)) TogglePlayer2();
+        if (Input.GetKeyDown(KeyCode.F4)) CycleSkin(0);
+        if (Input.GetKeyDown(KeyCode.F5)) CycleSkin(1);
         if (Input.GetKeyDown(KeyCode.F3)) { mode = (Mode)(((int)mode + 1) % 3); if (mode == Mode.Solo && Proto25DPlayer.All.Count > 1) mode = Mode.Coop; ResetRound(); Banner("MODE : " + ModeName); }
         if (mode == Mode.Solo && Proto25DPlayer.All.Count > 1) mode = Mode.Coop;
 
@@ -64,11 +83,14 @@ public class ToyPartyManager : MonoBehaviour
             if (cm) cm.SetPlayerWeight(p, w);
             if (busy.Contains(p) || outPlayers.Contains(p)) continue;
 
-            bool visible = cm == null || cm.IsOnScreen(p.transform.position + Vector3.up * 0.07f, screenMargin);
+            // caméra 3/4 : sortie par le bord arrière (selon le sens du parcours) ou le bas ; sinon : n'importe quel bord
+            Vector3 chest = p.transform.position + Vector3.up * 0.07f;
+            bool visible = ToyCameraBlender34.Leader ? !ToyCameraBlender34.IsOutOfFrame(chest, screenMargin, p == leader) : (cm == null || cm.IsOnScreen(chest, screenMargin));
             bool fell = p.transform.position.y < p.GroundY - 1.2f;
             offTime[p] = visible && !fell ? 0f : (offTime.TryGetValue(p, out var t) ? t : 0f) + Time.deltaTime;
             float grace = mode == Mode.OutVersus ? outGrace : leashGrace;
-            if (offTime[p] < grace || (mode == Mode.OutVersus && p == leader && !fell)) continue;
+            // le jouet de tête n'est jamais OUT!… sauf si la caméra défile seule (façon SpeedRunners) et qu'il traîne
+            if (offTime[p] < grace || (mode == Mode.OutVersus && p == leader && !fell && !ToyCameraBlender34.Scrolling)) continue;
             offTime[p] = 0f;
             if (mode == Mode.OutVersus) StartCoroutine(Out(p));
             else Hurt(p, leader);
@@ -76,11 +98,16 @@ public class ToyPartyManager : MonoBehaviour
         bannerT -= Time.deltaTime;
     }
 
+    /// Jouet en jeu : ni OUT!, ni K.O., ni en train d'être ramené par le fil (lu par la caméra 3/4).
+    public bool InPlay(Proto25DPlayer p) => !outPlayers.Contains(p) && !busy.Contains(p);
+
     public string ModeName => mode == Mode.Solo ? "SOLO" : mode == Mode.Coop ? "COOP" : "OUT! (VERSUS)";
 
     /// Jouet le plus avancé dans le sens du couloir de jeu.
     Proto25DPlayer Leader()
     {
+        var cl = ToyCameraBlender34.Leader;                 // caméra 3/4 : même jouet de tête qu'elle (gère le demi-tour)
+        if (cl && InPlay(cl)) return cl;
         Proto25DPlayer best = null; float bp = float.MinValue;
         foreach (var p in Proto25DPlayer.All)
         {
@@ -97,11 +124,12 @@ public class ToyPartyManager : MonoBehaviour
         if (!alreadyDamaged) p.hp--;
         if (p.hp > 0)
         {
-            Vector3 to = leader && leader != p ? SafeSpotBehind(leader) : SafeSpotNear(p.spawn);
+            // défilement (solo / coop seul en jeu) : retour à un endroit sûr DANS le cadre
+            Vector3 to = leader && leader != p ? SafeSpotBehind(leader, p) : ToyCameraBlender34.Scrolling ? SafeSpotInFrame(p) : SafeSpotNear(p.spawn, p);
             StartCoroutine(Leash(p, leader && leader != p ? leader.transform : null, to, 0f));
             return;
         }
-        if (mode == Mode.Solo) { p.hp = p.maxHp; StartCoroutine(Leash(p, null, p.spawn, 0f)); Banner("RETOUR AU POINT DE REPRISE"); return; }
+        if (mode == Mode.Solo) { p.hp = p.maxHp; ToyCameraBlender34.NewRound(); ToyBoss.ResetAll(); StartCoroutine(Leash(p, null, p.spawn, 0f)); Banner("RETOUR AU POINT DE REPRISE"); return; }
         // coop : K.O., puis retour par le fil derrière le jouet de tête
         bool allKo = true;
         foreach (var q in Proto25DPlayer.All) if (q != p && !busy.Contains(q) && q.hp > 0) allKo = false;
@@ -120,7 +148,7 @@ public class ToyPartyManager : MonoBehaviour
         var l = Leader();
         p.hp = p.maxHp;
         SetVisible(p, true);
-        yield return Leash(p, l ? l.transform : null, l ? SafeSpotBehind(l) : p.spawn, 0f);
+        yield return Leash(p, l ? l.transform : null, l ? SafeSpotBehind(l, p) : p.spawn, 0f);
     }
 
     /// Rappel par le fil de remontage : le jouet est tiré en arc jusqu'au point sûr, un fil doré le relie au jouet de tête.
@@ -159,16 +187,112 @@ public class ToyPartyManager : MonoBehaviour
         if (ToyCameraManager.Instance && from == null) ToyCameraManager.Instance.OnPlayersWarped();
     }
 
-    Vector3 SafeSpotBehind(Proto25DPlayer leader)
+    // ---------------------------------------------------------------- points de retour sûrs (11/12/2026)
+    // Le fil ne doit jamais déposer un jouet là où il ne peut pas bouger (dessus de meuble fermé, interstice, dans un objet).
+    // 1) « miettes » : positions où un jouet s'est réellement tenu au sol (relevées en continu) ;
+    // 2) sinon un point vérifié : sol plat, capsule libre, de la place pour bouger d'un côté, de la hauteur pour sauter ;
+    // 3) sinon le dernier sol sûr du jouet.
+    [Header("Fil de remontage : points sûrs")]
+    [Tooltip("Intervalle de relevé des positions sûres (s)")] public float crumbInterval = 0.2f;
+    [Tooltip("Nombre de positions sûres gardées")] public int crumbMax = 800;
+    [Tooltip("Marge intérieure du cadre pour un point de retour (fraction d'écran)")] public float frameInset = 0.12f;
+    readonly List<Vector3> crumbs = new List<Vector3>();
+    float crumbT;
+    readonly Collider[] overlap = new Collider[16];
+
+    void LateUpdate()
     {
-        Vector3 back = leader.transform.position - leader.right * leader.Facing * 0.22f;
-        return SafeSpotNear(back, leader.transform.position);
+        crumbT -= Time.deltaTime; if (crumbT > 0f) return; crumbT = crumbInterval;
+        foreach (var p in Proto25DPlayer.All)
+        {
+            if (!InPlay(p) || !p.IsGrounded || !p.controllable) continue;
+            Vector3 f = p.transform.position;
+            if (crumbs.Count > 0 && (crumbs[crumbs.Count - 1] - f).sqrMagnitude < 0.05f * 0.05f) continue;
+            if (!Standable(f, p)) continue;
+            crumbs.Add(f); if (crumbs.Count > crumbMax) crumbs.RemoveAt(0);
+        }
     }
-    Vector3 SafeSpotNear(Vector3 p, Vector3? fallback = null)
+
+    bool CapsuleFree(Vector3 feet, Proto25DPlayer p)
     {
-        if (Physics.Raycast(p + Vector3.up * 0.35f, Vector3.down, out var hit, 1.2f, Proto25DPlayer.SolidMask, QueryTriggerInteraction.Ignore))
-            return hit.point + Vector3.up * 0.01f;
-        return fallback ?? p;
+        float r = p.radius * 0.95f, h = p.height;
+        Vector3 a = feet + Vector3.up * (r + 0.004f), b = feet + Vector3.up * Mathf.Max(r + 0.005f, h - r);
+        int n = Physics.OverlapCapsuleNonAlloc(a, b, r, overlap, Proto25DPlayer.SolidMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++) if (overlap[i] && !overlap[i].GetComponentInParent<Proto25DPlayer>()) return false;
+        return true;
+    }
+
+    /// On peut s'y tenir ET en repartir : capsule libre, place sur un côté au moins, hauteur pour sauter.
+    bool Standable(Vector3 feet, Proto25DPlayer p)
+    {
+        if (!CapsuleFree(feet, p)) return false;
+        bool side = CapsuleFree(feet + p.right * 0.09f + Vector3.up * 0.01f, p) || CapsuleFree(feet - p.right * 0.09f + Vector3.up * 0.01f, p);
+        return side && CapsuleFree(feet + Vector3.up * 0.10f, p);
+    }
+
+    /// Sol praticable sous ce point (plat, vérifié), ou null.
+    Vector3? GroundAt(Vector3 p0, Proto25DPlayer p, float above = 0.35f, float depth = 1.4f)
+    {
+        var hits = Physics.RaycastAll(p0 + Vector3.up * above, Vector3.down, depth, Proto25DPlayer.SolidMask, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+        foreach (var h in hits)
+        {
+            if (h.collider.GetComponentInParent<Proto25DPlayer>()) continue;
+            if (h.normal.y < 0.75f) return null;                                // pente trop forte / bord
+            Vector3 f = h.point + Vector3.up * 0.01f;
+            return Standable(f, p) ? f : (Vector3?)null;
+        }
+        return null;
+    }
+
+    static bool WellInFrame(Vector3 world, float inset)
+    {
+        var cam = Camera.main; if (!cam) return false;
+        var v = cam.WorldToViewportPoint(world + Vector3.up * 0.07f);
+        return v.z > 0.1f && v.x > inset && v.x < 1f - inset && v.y > inset && v.y < 1f - inset;
+    }
+
+    /// Point de retour dans le cadre de la caméra 3/4 (défilement) : la position sûre la plus avancée bien dans le cadre.
+    Vector3 SafeSpotInFrame(Proto25DPlayer p)
+    {
+        float dir = ToyCameraBlender34.Dir; Vector3 best = Vector3.zero; float bestA = float.MinValue; bool found = false;
+        for (int i = crumbs.Count - 1; i >= 0; i--)
+        {
+            var c = crumbs[i];
+            if (!WellInFrame(c, frameInset) || !CapsuleFree(c, p)) continue;
+            float a = Vector3.Dot(c, p.right) * dir;
+            if (a > bestA) { bestA = a; best = c; found = true; }
+        }
+        if (found) return best;
+        var fp = ToyCameraBlender34.FramePoint;
+        if (fp.HasValue)
+            for (int k = 0; k <= 20; k++)
+            {
+                float off = (k % 2 == 1 ? 1f : -1f) * ((k + 1) / 2) * 0.08f;    // 0, +0,08, -0,08, +0,16…
+                var g = GroundAt(fp.Value + p.right * off, p, 0.6f, 2.0f);
+                if (g.HasValue && WellInFrame(g.Value, frameInset * 0.5f)) return g.Value;
+            }
+        return p.LastSafe;
+    }
+
+    /// Juste derrière le jouet de tête (coop) : point vérifié, sinon une position sûre proche de lui, sinon sa position.
+    Vector3 SafeSpotBehind(Proto25DPlayer leader, Proto25DPlayer p)
+    {
+        Vector3 lp = leader.transform.position; float back = -leader.Facing;
+        foreach (float d in new[] { 0.22f, 0.15f, 0.30f, 0.10f, 0.40f })
+        {
+            var g = GroundAt(lp + leader.right * back * d, p);
+            if (g.HasValue && Mathf.Abs(g.Value.y - lp.y) < 0.25f) return g.Value;
+        }
+        Vector3 best = lp; float bd = float.MaxValue;
+        foreach (var c in crumbs) { float d = (c - lp).sqrMagnitude; if (d > 0.0025f && d < bd && CapsuleFree(c, p)) { bd = d; best = c; } }
+        return bd < 0.6f * 0.6f ? best : lp;
+    }
+
+    Vector3 SafeSpotNear(Vector3 pos, Proto25DPlayer p)
+    {
+        var g = GroundAt(pos, p);
+        return g ?? pos;
     }
 
     // ---------------------------------------------------------------- versus
@@ -191,7 +315,7 @@ public class ToyPartyManager : MonoBehaviour
     public void ResetRound()
     {
         StopAllCoroutines();
-        outPlayers.Clear(); busy.Clear(); offTime.Clear();
+        outPlayers.Clear(); busy.Clear(); offTime.Clear(); crumbs.Clear();
         foreach (Transform c in transform) if (c.name == "Fil_de_remontage") Destroy(c.gameObject);
         int i = 0;
         foreach (var p in Proto25DPlayer.All)
@@ -201,6 +325,7 @@ public class ToyPartyManager : MonoBehaviour
             p.TeleportTo(p.spawn - p.right * 0.12f * i++, false);
         }
         if (ToyCameraManager.Instance) ToyCameraManager.Instance.OnPlayersWarped();
+        ToyCameraBlender34.NewRound(); ToyBoss.ResetAll();
     }
 
     static void SetVisible(Proto25DPlayer p, bool on)
@@ -209,6 +334,9 @@ public class ToyPartyManager : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- debug : joueur 2
+    /// Ajoute J2 s'il n'existe pas (un 2e téléphone rejoint, ou J2 appuie sur un bouton à l'écran titre).
+    public void EnsurePlayer2() { if (Proto25DPlayer.All.Count < 2) TogglePlayer2(); }
+
     public void TogglePlayer2()
     {
         if (Proto25DPlayer.All.Count > 1)
@@ -221,9 +349,13 @@ public class ToyPartyManager : MonoBehaviour
         go.name = "Cosmo_Joueur_J2";
         foreach (var ap in go.GetComponents<Proto25DAutopilot>()) Destroy(ap);
         var p2n = go.GetComponent<Proto25DPlayer>(); p2n.playerIndex = 1; p2n.spawn = p1.spawn - p1.right * 0.12f;
-        // teinte du J2 pour le distinguer
-        foreach (var r in go.GetComponentsInChildren<Renderer>())
-            foreach (var m in r.materials) if (m.HasProperty("_Color") && m.shader.name == "Proto25D/CouleurVertex") m.SetColor("_Color", new Color(0.75f, 1f, 0.8f));
+        // le J2 porte son propre perso (par défaut un autre que celui du J1)
+        if (ToySkin.Count > 0)
+        {
+            var s1 = SkinOf(p1); int def = (s1.index < 0 ? ToySkin.IndexOf("Cosmo") : s1.index) + 1;
+            int want = ToySkin.Saved(1, def % ToySkin.Count); if (want == s1.index) want = def;
+            var s2 = SkinOf(p2n); s2.index = s1.index; s2.Apply(want);
+        }
         mode = Mode.Coop; Banner("J2 REJOINT — COOP (F3 : changer de mode)");
     }
 
@@ -244,7 +376,7 @@ public class ToyPartyManager : MonoBehaviour
     {
         var st = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold };
         int y = 40;
-        GUI.Label(new Rect(16, y, 600, 28), $"Mode : {ModeName}   (F2 : J2, F3 : mode)", st); y += 26;
+        GUI.Label(new Rect(16, y, 600, 28), $"Mode : {ModeName}   (F2 : J2, F3 : mode, F4/F5 : perso J1/J2)", st); y += 26;
         foreach (var p in Proto25DPlayer.All)
         {
             string hearts = mode == Mode.OutVersus ? (outPlayers.Contains(p) ? "OUT!" : "en jeu") : new string('♥', Mathf.Max(0, p.hp)) + new string('·', Mathf.Max(0, p.maxHp - p.hp));

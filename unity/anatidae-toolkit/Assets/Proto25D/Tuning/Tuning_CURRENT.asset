@@ -17,7 +17,7 @@ MonoBehaviour:
   runSpeed: 0.55
   sprintSpeed: 1
   boostTime: 1
-  groundAccel: 2.6
+  groundAccel: 4
   accelCurve:
     serializedVersion: 2
     m_Curve:
@@ -57,13 +57,20 @@ MonoBehaviour:
   fallMultiplier: 1.6
   airAccel: 3.2
   groundStick: 0.5
-  jumpHeight: 0.26
+  jumpHeight: 0.36
+  jumpGravity: 3.2
+  jumpFallMultiplier: 1.25
+  jumpRiseTime: 0
+  infoMontee: 0.47434166
+  infoDescente: 0.42426407
+  infoTempsEnLAir: 0.8986057
+  infoDistanceCourse: 0.49423316
   jumpCutMultiplier: 2.2
   apexThreshold: 0.22
   apexGravityMul: 0.7
   coyoteTime: 0.12
   jumpBuffer: 0.14
-  doubleJump: 1
+  doubleJump: 0
   doubleJumpRatio: 0.8
   grappleRange: 1.15
   zipSpeed: 1.6
@@ -98,6 +105,44 @@ MonoBehaviour:
   jumpReleaseMul: 0.75
   releaseFlipSpeed: 1.05
   slackAirControl: 0.5
+  grappleZoya: 1
+  zoyaAimAngle: 55
+  zoyaAimAngleUp: 80
+  zoyaAimAngleDown: 30
+  zoyaAimCone: 14
+  zoyaPump: 2.6
+  zoyaGravityMul: 1.8
+  zoyaRigid: 1
+  zoyaDamping: 0.05
+  zoyaMaxSpeed: 3
+  zoyaReelSpeed: 0.6
+  fastFallMul: 1.6
+  wallSlide: 1
+  wallSlideMaxFall: 0.35
+  wallJump: 1
+  wallJumpPush: 0.75
+  wallJumpHeightMul: 0.9
+  wallJumpLock: 0.16
+  mantleHeight: 0.09
+  slideJumpBoost: 1.1
+  flowMovement: 1
+  groundStopDecel: 1.8
+  groundTurnDecel: 7
+  airStopDecel: 0.8
+  overspeedDecelGround: 1.2
+  overspeedDecelAir: 0.4
+  stepHeight: 0.04
+  vaultHeight: 0.1
+  vaultMinSpeed: 0.7
+  vaultSpeedKeep: 1
+  cornerCorrection: 0.03
+  landSlideConvert: 0.25
+  slideSlopeAccel: 0.8
+  slideMaxSpeed: 2
+  wallRunTime: 0.4
+  wallRunSpeed: 0.45
+  wallRunMinSpeed: 0.75
+  wallCoyote: 0.1
   groundCheckDistance: 0.04
   groundCheckRadiusMul: 0.9
   groundMaxVy: 0.05
