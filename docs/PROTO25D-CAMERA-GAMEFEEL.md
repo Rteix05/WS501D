@@ -209,7 +209,7 @@ Touches de debug :
 
 ## Reste à faire
 
-- Sur le plan x ≈ 12,8 m du couloir, un carton cache encore Cosmo : il n'a pas de collision et n'est donc pas détecté par le fondu.
+- ~~Carton x ≈ 12,8 m qui cachait Cosmo~~ : il a sa collision pleine depuis le 13/12 (`Col_CI_bloc_carton C sous l'escalier`), vérifié le 17/12.
 - Le test de captures (menu 3) était prévu pour l'ancienne caméra. Utiliser le pilote automatique (menu 5).
 - Il faut un 2e modèle de perso (Duck, Agent Banane) pour un vrai J2 : en attendant, c'est un Cosmo teinté.
 - Cosmo n'a pas de clé de remontage : le script la fera tourner si un objet `Cle*` ou `Key*` est ajouté au modèle (Clic).

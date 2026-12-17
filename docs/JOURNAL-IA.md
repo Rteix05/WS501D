@@ -1012,3 +1012,26 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - Les 7 affiches scotchées du couloir de l'étage reçoivent des dessins d'enfant (OUT!, famille, voiture) et des cartes postales (New York, Tokyo, Troyes, Paris). Elles sont posées entières sur le papier blanc.
   - Les 9 images du frigo sont ajoutées à `Resources/Tableaux` (JPEG 640 px).
   - Vérifié en jeu : affiches et photo de l'étage, mur du salon, bibliothèque, rebord.
+
+## Liste de Rahman faite à sa place (Adam, 17/12/2026)
+- **Demande** : reprendre la liste « à faire » de Rahman, faire ce qui est faisable par nous, puis lui envoyer un message.
+- **Déjà réglé, vérifié en jeu** :
+  - le carton x ≈ 12,8 a sa collision (13/12) ;
+  - le battant de la porte du couloir vers la cuisine se rabat contre le mur du fond ;
+  - le dessous du canapé se voit à travers l'assise (fondu) ;
+  - le mur `N2_MurGauche_RDC` n'est plus à ouvrir depuis que le salon a changé de place (`REWORK-MAISON.md`) ;
+  - le grappin G2 du jardin accroche et mène à la tablette haute.
+- **Décor de la moitié avant** du couloir du bas et de la cuisine :
+  - le côté caméra était vide ; le mur du fond du couloir est déjà garni (patères, étagères, cadres, cartons) ;
+  - script `blender/niveaux/ajouts_decor_avant_17-12.py` (Blender 5.2 en arrière-plan), dans un `.blend` à part pour ne pas toucher au fichier de Rahman ;
+  - export `Map/Ajouts/AJ_Decor_Avant.fbx`, 178 objets, posés dans la scène Niveau (`Decor_AJ_Avant_17-12`) ;
+  - cuisine : coin repas, chaise haute, coin du chat, tri, seau, courses, plante ;
+  - couloir : paillasson, chaussures, bottes, portemanteau, trottinette, cartable, skate, panier à linge, ballon, ficus ;
+  - tout est entre le mur avant et la caméra de jeu : rien ne passe devant le jouet.
+- **Chemin B du jardin** (treillis de rosiers) :
+  - 3 branches épineuses en alternance (danger) et une guêpe qui patrouille (`ToyGuepeVol` pour le vol) ;
+  - montée ralentie de 0,55 à 0,42 m/s ;
+  - bot : 8 s sans blessure en se décalant, blessé en montant tout droit (avant : 4 s).
+- **Lanceurs** (`ToyLauncher`) :
+  - le sursaut visuel faisait bondir le mur du fond de la cuisine et le ciel du jardin : le builder avait pris le plus gros objet proche, et les maillages ont leur pivot à l'origine. Le sursaut se fait maintenant autour du bas des pièces (`popGroup`), et le builder ignore les objets de plus de 1,2 m ;
+  - panne aléatoire de la roue avant du vélo (30 %) : la roue s'écrase et tremble, petit saut mou. Bot : 2 pannes sur 10.
