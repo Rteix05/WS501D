@@ -978,3 +978,21 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - couloir : exposition 0,5 → 0,25, soleil 1,4 → 1,2, halo 0,4 → 0,3.
 - **Mesure après** : 10 % des pixels dépassent 128 sur la commode, et 1 % sont brûlés (ce sont l'abat-jour et l'ampoule, qui doivent briller). La chambre et les autres pièces sont inchangées.
 - **Reste** : dans le couloir du bas, les cadres photo sont blancs uni et éblouissent (images non encore posées, voir `blender/niveaux/tableaux_salon.py` et les textures de `docs/niveaux/rework/textures/`).
+
+## Images dans les cadres du couloir du bas (Adam, 17/12/2026)
+- **Demande** : « mets les images dans les cadres du couloir du bas ». Outils : Claude Code, CLI Unity, Pillow.
+- **Constat** : les 8 cadres `CI_Cadre_0..7` (scène Niveau) avaient une surface d'image sans coordonnées de texture et un matériau blanc (`SAL_Photo_*`) : des rectangles blancs qui éblouissaient.
+- **Images** : les 8 tableaux peints par `blender/niveaux/tableaux_salon.py` le 04/12, jamais importés dans Unity. Ils sont réduits à 640 px (JPEG, 26 à 49 Ko) dans `Resources/Tableaux/` : photo de famille à la plage, phare sépia, lac de montagne, planche de tulipe, affiche champagne, ville de nuit, forêt dans la brume, tableau abstrait.
+- **Pose** : nouveau script `Scripts/Lumieres/ToyTableaux.cs`. Au lancement, il cache la surface blanche de chaque cadre et pose à sa place un quad avec son image, recadrée au centre pour garder les proportions. La scène Niveau de Rahman n'est pas modifiée.
+- **Vérifié en jeu** : les 8 images s'affichent à l'endroit, dans le bon sens et sans doublon ; console sans erreur.
+
+## Jouets au milieu des étagères (Adam, 17/12/2026)
+- **Demande** : « sur les étagères il se met sur les côtés, pas au centre, il court en l'air ».
+- **Cause** : la physique garde le jouet sur le couloir de jeu (profondeur fixe), mais beaucoup d'étagères visibles sont 10 à 25 cm plus au fond. `ToyDepthAlign` devait décaler le modèle sur l'étagère, mais il cherchait le meuble par sa boîte englobante, se trompait (jusqu'à 25 cm de décalage sur des sols) et avait été coupé.
+- **Nouvelle sonde** (`ToyDepthAlign.Probe`, réactivé) :
+  - sous les pieds du jouet, elle teste tous les 2 cm en profondeur s'il y a une surface VISIBLE à hauteur des pieds : décor avec collision exacte (calque caméra), meuble avec sa propre collision, ou boîte englobante pour les maillages non lisibles (jardin) ;
+  - les collisions de jeu invisibles ne comptent pas ;
+  - si la bande porteuse est étroite (étagère), le modèle va en son milieu ;
+  - si c'est un sol ou une grande table, ou s'il n'y a rien de visible, il reste sur le couloir.
+- **Test** sur toute la maison : 1017 points de sol de la chambre au jardin. Les pieds du modèle sont au-dessus du vide en 395 points sans alignement, et en 90 avec. 305 points corrigés, aucun point bon qui devienne mauvais.
+- **Ce qui reste** : des plateformes de jeu plus hautes que les objets visibles (dessus d'une rangée de livres ou d'assiettes debout, marches d'escalier). C'est un écart de hauteur dans la map, que le décalage en profondeur ne peut pas corriger.
