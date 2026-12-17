@@ -117,7 +117,7 @@ public class ToyBoss : MonoBehaviour
             if (pot)
             {
                 if (seen) PotFallen(); else { pot.position = potPos; pot.rotation = potRot; }
-                if (potAnim) { potAnim.speed = seen ? 1f : 0f; potAnim.Play("PotSpawn", 0, seen ? 1f : 0f); }
+                if (potAnim && potAnim.enabled) { potAnim.speed = seen ? 1f : 0f; potAnim.Play("PotSpawn", 0, seen ? 1f : 0f); }
             }
         }
         else Play("Idle");
@@ -128,6 +128,7 @@ public class ToyBoss : MonoBehaviour
     // ------------------------------------------------------------------ boucle
     void Update()
     {
+        if (ToyScreens.InLobby) return;                                     // jouets dans le salon pour le lobby : le boss ne les voit pas
         if (Proto25DPlayer.All.Count > 0) { R = Proto25DPlayer.All[0].right; D = Proto25DPlayer.All[0].depth; }
         float dt = Time.deltaTime; stateT += dt;
         var party = ToyPartyManager.Instance;
@@ -214,6 +215,7 @@ public class ToyBoss : MonoBehaviour
 
     void CheckTrigger(ToyPartyManager party)
     {
+        if (ToyRoomTransition.Playing) return;                         // d'abord la cinématique de passage de la pièce
         foreach (var p in Proto25DPlayer.All)
         {
             if (party && !party.InPlay(p)) continue;
@@ -221,7 +223,8 @@ public class ToyBoss : MonoBehaviour
             if (q.y > declencheurHauteurMax) continue;
             float s = Along(q);
             if (s < xMin - 1.5f || s > xMax + 1.5f) continue;
-            if (declencheParLaDroite ? s >= declencheur : s <= declencheur)
+            float decl = kind == Kind.Chat ? xMin + 0.3f : declencheur;     // Ginger : dès l'entrée dans la cuisine
+            if (declencheParLaDroite ? s >= decl : s <= decl)
             {
                 if (introSeen.Contains(name) || cineBoss) StartActive();
                 else StartCoroutine(Intro());
@@ -337,14 +340,41 @@ public class ToyBoss : MonoBehaviour
 
     void OnHitPlayer(Proto25DPlayer p) { if (state != State.Intro && state != State.Dormant) { Go(State.Pause); afterHit = true; } }
 
+    // ------------------------------------------------------------------ pot de whey (Ginger)
+    // Comme dans le trailer : le pot explose, le couvercle retombe sur le plan de travail, puis le pot bascule
+    // vers la caméra, tombe par terre et roule jusqu'à s'arrêter HORS du couloir de jeu (il n'a pas de collider).
+    const float PotRayon = .16f, PotRoule = .45f;
+    [Tooltip("Ginger : profondeur (Y Blender) où le pot finit couché, hors du couloir de jeu")] public float potReposY = 1.80f;
+    float potFloorY = float.NaN;
+    float PotFloor()
+    {
+        if (!float.IsNaN(potFloorY)) return potFloorY;
+        Vector3 o = Flat(potPos) + Vector3.up * (potPos.y - 0.3f);                 // depuis l'intérieur du meuble bas : le rayon trouve le sol
+        potFloorY = Physics.Raycast(o, Vector3.down, out var h, 3f, Proto25DPlayer.SolidMask, QueryTriggerInteraction.Ignore) ? h.point.y : potPos.y - 0.9f;
+        return potFloorY;
+    }
+    Vector3 PotRest(float roll) => R * (Along(potPos) + roll) + D * potReposY + Vector3.up * (PotFloor() + PotRayon);
+    Quaternion PotTip(float tip, float roll) => Quaternion.AngleAxis(roll / PotRayon * Mathf.Rad2Deg, -D) * Quaternion.AngleAxis(-90f * tip, R) * potRot;
+
+    /// Couvercle (os du rig) : une fois retombé, il quitte le pot pour ne pas basculer avec lui.
+    void DetachLid()
+    {
+        if (!pot || !potAnim) return;
+        Transform lid = null; foreach (var t in pot.GetComponentsInChildren<Transform>(true)) if (t.name == "PotLid" && !t.GetComponent<Renderer>()) lid = t;
+        if (!lid || !lid.IsChildOf(pot)) return;
+        Vector3 keepP = pot.position; Quaternion keepR = pot.rotation;
+        pot.SetPositionAndRotation(potPos, potRot);                                // pose finale de l'explosion, pot debout
+        potAnim.enabled = true; potAnim.speed = 1f; potAnim.Play("PotSpawn", 0, 1f); potAnim.Update(0f);
+        potAnim.enabled = false;                                                   // l'Animator ne réécrit plus les os
+        lid.SetParent(pot.parent, true);
+        pot.SetPositionAndRotation(keepP, keepR);
+    }
+
     void PotFallen()
     {
         if (!pot) return;
-        Vector3 b = potPos + R * 0.10f * facing - D * 0.45f;            // il tombe devant le plan de travail, jusqu'au sol
-        float gy = potPos.y;
-        if (Physics.Raycast(new Vector3(b.x, potPos.y + 0.05f, b.z), Vector3.down, out var h, 3f, Proto25DPlayer.SolidMask, QueryTriggerInteraction.Ignore)) gy = h.point.y;
-        pot.position = new Vector3(b.x, gy + 0.03f, b.z);
-        pot.rotation = Quaternion.AngleAxis(88f, R) * potRot;
+        DetachLid();
+        pot.SetPositionAndRotation(PotRest(PotRoule), PotTip(1f, PotRoule));
     }
 
     // ------------------------------------------------------------------ cinématique
@@ -353,53 +383,106 @@ public class ToyBoss : MonoBehaviour
         state = State.Intro; introSeen.Add(name);
         CinematicPlaying = true; cineBoss = this; Proto25DPlayer.Frozen = true;
         facing = -1f;
-        if (kind == Kind.Chat && pot && anim && anim.transform.parent)            // Ginger sort du pot : même pose que le pot
-        { var pp = pot.Find("Pivot"); if (pp) anim.transform.parent.rotation = pp.rotation; }
-        else Face();
-        Vector3 focus = (kind == Kind.Chat && pot ? potPos : transform.position) + Vector3.up * hauteurVisee;
+        if (kind == Kind.Chat && pot) { yield return IntroChat(); yield break; }
+        Face();
+        Vector3 focus = transform.position + Vector3.up * hauteurVisee;
         Vector3 camPos = focus + R * cameraDecalage.x * -1f + Vector3.up * cameraDecalage.y - D * cameraDecalage.z;
         ToyCameraBlender34.CinePos = camPos;
         ToyCameraBlender34.CineRot = Quaternion.LookRotation(focus - camPos, Vector3.up);
         ToyCameraBlender34.CineFov = cameraFov;
-
-        float total;
-        if (kind == Kind.Chat)
-        {
-            if (anim) { anim.gameObject.SetActive(true); anim.speed = vitesseCinematique; curAnim = null; Play("Spawn", 0f); }
-            if (potAnim) { potAnim.speed = vitesseCinematique; potAnim.Play("PotSpawn", 0, 0f); }
-            total = 5.17f / vitesseCinematique;
-        }
-        else
-        {
-            if (anim) { anim.speed = vitesseCinematique; Play("Attack3_DustBlast", 0.1f); }
-            total = dureeCinematique / vitesseCinematique;
-        }
+        if (anim) { anim.speed = vitesseCinematique; Play("Attack3_DustBlast", 0.1f); }
+        float total = dureeCinematique / vitesseCinematique;
         for (float t = 0f; t < total; t += Time.deltaTime)
         {
             float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.7f)) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((total - t) / 0.6f));
             ToyCameraBlender34.CineWeight = w; bars = Mathf.Clamp01(t / 0.4f) * Mathf.Clamp01((total - t) / 0.4f);
             title = Mathf.Clamp01((t - total * 0.35f) / 0.3f) * Mathf.Clamp01((total - 0.5f - t) / 0.3f);
-            if (kind == Kind.Chat && pot && t > total * 0.82f)                              // le pot bascule et tombe au sol
+            yield return null;
+        }
+        if (anim) anim.speed = 1f;
+        EndCinematic();
+        Go(State.Patrouille);
+    }
+
+    // Apparition de Ginger, comme dans le trailer (17/12/2026) : le pot tremble, explose, Ginger en jaillit et atterrit
+    // plus loin sur le plan de travail face au joueur ; le couvercle retombe, puis le pot bascule, tombe et roule par terre.
+    IEnumerator IntroChat()
+    {
+        const float tBurst = 1.6f, tLand = 2.25f, tTip = 2.6f, tFloor = 3.05f, tStop = 4.2f, total = 5.4f;
+        float sp = Mathf.Max(0.1f, vitesseCinematique);
+        pot.SetPositionAndRotation(potPos, potRot);
+        if (anim) anim.gameObject.SetActive(false);
+        if (potAnim) { potAnim.enabled = true; potAnim.speed = 1f; potAnim.Play("PotSpawn", 0, 0f); }
+        Vector3 from = potPos + Vector3.up * 0.22f;                                  // sort par le haut du pot
+        Vector3 land = Flat(potPos - R * 0.55f); land.y = potPos.y;
+        if (TopAt(land, potPos.y + 0.2f, 0.3f, out float ly)) land.y = ly;
+        // cadrage : le pot, l'endroit où Ginger atterrit et le sol où roule le pot
+        Vector3 focus = Flat((potPos + land) * .5f + R * 0.1f) + Vector3.up * (potPos.y - 0.2f);    // le saut de Ginger en haut, le sol en bas
+        Vector3 camPos = focus - D * 2.7f + Vector3.up * 0.3f;
+        ToyCameraBlender34.CinePos = camPos;
+        ToyCameraBlender34.CineRot = Quaternion.LookRotation(focus - camPos, Vector3.up);
+        ToyCameraBlender34.CineFov = cameraFov;
+        bool burst = false, landed = false, looked = false, lid = false;
+        for (float t = 0f; t < total; t += Time.deltaTime * sp)
+        {
+            float w = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 0.6f)) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((total - t) / 0.6f));
+            ToyCameraBlender34.CineWeight = w; bars = Mathf.Clamp01(t / 0.4f) * Mathf.Clamp01((total - t) / 0.4f);
+            title = Mathf.Clamp01((t - 2.7f) / 0.3f) * Mathf.Clamp01((total - 0.4f - t) / 0.3f);
+            if (potAnim) potAnim.speed = sp;
+
+            // le pot tremble de plus en plus fort jusqu'à l'explosion
+            if (t < tBurst)
             {
-                float u = Mathf.Clamp01((t - total * 0.82f) / (total * 0.14f));
-                Vector3 b = potPos + R * 0.10f * facing - D * 0.45f; float gy = potPos.y;
-                if (Physics.Raycast(new Vector3(b.x, potPos.y + 0.05f, b.z), Vector3.down, out var h, 3f, Proto25DPlayer.SolidMask, QueryTriggerInteraction.Ignore)) gy = h.point.y;
-                Vector3 end = new Vector3(b.x, gy + 0.03f, b.z);
-                pot.position = Vector3.Lerp(potPos, end, u * u) + Vector3.up * Mathf.Sin(u * Mathf.PI) * 0.05f;
-                pot.rotation = Quaternion.AngleAxis(88f * u, R) * potRot;
+                float k = Mathf.Clamp01((t - 0.3f) / (tBurst - 0.3f)); k *= k;
+                pot.SetPositionAndRotation(potPos + R * (Mathf.Sin(t * 61f) * 0.008f * k) + Vector3.up * Mathf.Abs(Mathf.Sin(t * 47f)) * 0.006f * k,
+                                           Quaternion.AngleAxis(Mathf.Sin(t * 53f) * 7f * k, D) * potRot);
+            }
+            else if (t < tTip) pot.SetPositionAndRotation(potPos, potRot);
+
+            // Ginger jaillit et retombe plus loin
+            if (t >= tBurst && !burst)
+            {
+                burst = true;
+                if (anim) { anim.gameObject.SetActive(true); anim.speed = sp; curAnim = null; Play("Jump", 0f); }
+                facing = -1f; Face();
+            }
+            if (burst && t < tLand)
+            {
+                float u = Mathf.Clamp01((t - tBurst) / (tLand - tBurst));
+                transform.position = Vector3.Lerp(from, land, u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.2f);
+            }
+            if (t >= tLand && !landed) { landed = true; transform.position = land; Play("Landing", 0.05f); }
+            if (t >= tLand + 0.4f && !looked) { looked = true; Play("LookAround", 0.2f); }
+
+            // le couvercle est retombé : le pot bascule vers la caméra, tombe par terre et roule
+            if (t >= tTip && !lid) { lid = true; DetachLid(); }
+            if (t >= tTip)
+            {
+                Vector3 edge = potPos - D * 0.22f;                                    // bord avant du plan de travail
+                if (t < tFloor)
+                {
+                    float u = (t - tTip) / (tFloor - tTip), tip = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u * 1.6f));
+                    Vector3 a = Vector3.Lerp(potPos, edge, Mathf.Clamp01(u * 1.6f));
+                    Vector3 b = PotRest(0f);
+                    float fall = Mathf.Clamp01((u - 0.45f) / 0.55f);
+                    Vector3 q = Vector3.Lerp(a, new Vector3(b.x, a.y, b.z), fall); q.y = Mathf.Lerp(a.y, b.y, fall * fall);
+                    pot.SetPositionAndRotation(q, PotTip(tip, 0f));
+                }
+                else
+                {
+                    float u = Mathf.Clamp01((t - tFloor) / (tStop - tFloor));
+                    float roll = PotRoule * (1f - (1f - u) * (1f - u));                   // ralentit jusqu'à l'arrêt
+                    float bounce = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2f)) * 0.04f * (1f - u);
+                    pot.SetPositionAndRotation(PotRest(roll) + Vector3.up * bounce, PotTip(1f, roll));
+                }
             }
             yield return null;
         }
         if (anim) anim.speed = 1f;
-        if (potAnim) potAnim.speed = 1f;
-        if (kind == Kind.Chat)
-        {
-            PotFallen();
-            Vector3 ground = Flat(potPos) + Vector3.up * potPos.y;      // Ginger repart du pot
-            transform.position = ground;
-        }
+        PotFallen();
+        transform.position = land;
         EndCinematic();
-        Go(kind == Kind.Aspirateur ? State.Patrouille : State.Poursuite);
+        Go(State.Poursuite);
     }
 
     void EndCinematic()

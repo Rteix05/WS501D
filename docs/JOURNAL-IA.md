@@ -968,6 +968,130 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - captures des 8 écrans au format iPhone paysage.
 - **À tester** : sur un vrai téléphone, et à deux.
 
+## Lobby façon Fortnite pour le choix du jouet (Rafael, 17/12/2026)
+- **Demande** : un lobby à la Fortnite pour choisir son perso en solo et en coop.
+- **Fait** (`ToyScreens.Lobby` et `DrawPersos`) :
+  - caméra de cinématique sur les vrais jouets, tournés vers elle, sur des socles lumineux créés pour l'écran puis détruits ;
+  - étiquettes, rangées de persos cliquables, places du groupe et bouton PRÊT ;
+  - à deux, les jouets sont écartés de 38 cm.
+- **Réglages après captures** : le jouet était de dos (lacet −70° → +110°) ; la lumière des socles brûlait l'image (intensité 1,2 → 0,05) ; la caméra a été remontée au-dessus des peluches ; les flèches ont été déplacées au bout des rangées pour ne plus se chevaucher à deux.
+
+## Passage chambre → couloir : deux quarts de tour (Rafael, 17/12/2026)
+- **Demande** : au passage, le ou les jouets tournent sur leur droite, puis de nouveau sur leur droite.
+- **Fait** :
+  - `ToyLaneDoor` : au seuil, quart de tour vers la porte (0,18 s), traversée de face vers le couloir, puis quart de tour vers la droite du couloir (0,2 s) avant de repartir ;
+  - nouveau champ `Proto25DPlayer.turnYaw`, qui ne touche que l'orientation, pas l'animation.
+- **Testé** : relevé image par image de l'orientation (de face à droite → vers la profondeur pendant la traversée → de nouveau à droite).
+- **Point d'attention** : vu du dessus, le premier quart de tour (de « face à droite » vers la porte, au fond de l'écran) est un tour vers la GAUCHE du jouet ; le second est bien vers sa droite. Le faire « à droite » obligerait à un trois-quarts de tour.
+
+## Chambre agrandie vers l'arrière (Rafael, 17/12/2026)
+- **Demande** : masquer le mur qui cache la vue au début, ou agrandir la map vers l'arrière dans Blender.
+- **Diagnostic** :
+  - le « mur » est le lambris gauche `ARCHI_Lambris_G` (X 0), à 11 cm de la caméra de départ ;
+  - derrière lui il n'y a que du vide, car `ARCHI_MurGauche` a été retiré le 13/12.
+- **Fait dans le jeu** (`ToyChambreArriere.cs`, à l'exécution) :
+  - pas de modification du `.blend` de Rahman : il est en Blender 5.2 et le MCP Blender ne répondait pas ;
+  - pas de modification de sa scène Niveau ;
+  - la chambre est prolongée de 1,6 m (copies des pièces d'architecture), le lambris et la cimaise sont reculés, un mur est ajouté au fond ;
+  - vérifié en capture au départ de la partie.
+
+## Lobby = écran titre, façon Fortnite (Rafael, 17/12/2026)
+- **Demande** (capture du lobby de Fortnite à l'appui) :
+  - des socles sous les persos ;
+  - les QR au-dessus des socles vides, toujours avec la map en fond ;
+  - une UI améliorée ;
+  - le lobby directement dans le menu, avec le choix du mode de jeu.
+- **Fait** :
+  - l'écran titre est devenu le lobby (`DrawLobby`, `UpdateLobby`) ;
+  - socles 3D faits de cylindres (base, liseré lumineux, plateau, disque) ;
+  - QR flottant au-dessus du socle vide ;
+  - onglets JOUER / TUTORIEL / SCORES, panneau de mission, carte du mode (le J2 est ajouté ou retiré), bouton JOUER ;
+  - phone « prêt » de tous les joueurs = départ.
+- **Réglages après captures** : socles réduits (rayon 0,135 → 0,10) ; socle vide moins lumineux ; caméra rapprochée ; J2 placé à gauche du J1 pour libérer la droite ; panneau affiné.
+- **Ensuite** : le TUTORIEL devient un mode de jeu (4ᵉ choix de la carte du mode, l'onglet est retiré) avec le multijoueur désactivé : J2 retiré, aucun J2 ne peut rejoindre, place libre « EN SOLO UNIQUEMENT ». Testé : JOUER lance le tuto avec le jouet choisi.
+- **Pas vérifié** : le QR, car le serveur des manettes était arrêté (on voit « PAVÉ 1 OU CLIC » à la place).
+
+## Lobby déplacé dans le salon, avec Ginger (Rafael, 17/12/2026)
+- **Demande** : « vraiment un lobby comme sur Fortnite dans le salon, avec le chat en fond qui se déplace ».
+- **Fait** :
+  - les jouets sont posés sur le tapis du salon (X 48,5, Y 0,55) le temps de l'écran ;
+  - Ginger, une copie du modèle du boss, marche entre X 47,3 et 49,6, s'arrête (toilette ou regarde autour) puis repart ;
+  - retour au point de départ de la chambre au lancement.
+- **Corrections après les tests** :
+  - il n'y a pas de collisions hors du couloir de jeu : le jouet tombait et revenait dans la chambre. Il est maintenant tenu en kinématique ;
+  - animation de chute bloquée : l'Animator est forcé au sol pendant le lobby ;
+  - le rappel « hors cadre » se déclenchait (« RETOUR AU POINT DE REPRISE ») : il est coupé pendant le lobby, comme le boss et les passages ;
+  - la caméra traînait dans le salon au départ : elle coupe net, avec `ToyCameraBlender34.Warped()`.
+
+## Bêta WebGL en ligne avec mot de passe (Rafael, 17/12/2026)
+- **Demande** : « on va faire un webgl pour avoir une beta en ligne », « avant de faire le webgl met un mot de passe pour accès anticipé », « on le remettra sur vercel ».
+- **Outils** : Claude Code (Opus 5.5), Unity MCP (build), CLI Vercel, Chrome (tests en local puis en ligne).
+- **En ligne** : https://out-beta-orpin.vercel.app (projet Vercel `out-beta`), mot de passe donné par Rafael.
+- **Fait** (`Proto25DBuilder.BuildWebGL`, menu « 4. Build WebGL (proto25d) ») :
+  - écran « ACCÈS ANTICIPÉ » avant le chargement : le jeu n'est téléchargé qu'après le bon mot de passe, retenu ensuite par le navigateur. Verrou côté navigateur seulement (empreinte du mot de passe dans la page) : il écarte les curieux, pas plus ;
+  - build en gzip avec décompression dans le navigateur (70 Mo au lieu de 126 Mo, sous la limite d'envoi de Vercel), seulement pour ce build : les réglages du projet sont rétablis après ;
+  - logo copié à côté de la page.
+- **Corrections en cours de route** : le chargeur d'Unity 6000.0.40 (gzip + décompression dans le navigateur) plantait au démarrage (`cacheControl` et `cachedFetch` sur une URL vide) car il réclame un `workerUrl` que la page ne donne pas. La page lui fournit un worker vide (`Build/worker-vide.js`).
+- **Repéré, pas corrigé** : en WebGL, les flèches ◀ ▶ ▲▼ des boutons du lobby s'affichent vides (symboles absents de la police).
+- **Remettre en ligne** : lancer le menu de build, copier `anatidae-arcade/public/proto25d` (sans `info.json`) dans un dossier, puis `npx vercel deploy --prod` depuis ce dossier.
+
+## Apparition de Ginger comme dans le trailer (Rafael, 17/12/2026)
+- **Demande** : « dans la cuisine l'apparition de ginger bug, premièrement à son apparition il spawn sur lui-même dans le pot, alors qu'il doit faire comme dans le trailer en sortant ailleurs ; de plus après son apparition le pot est encore sur l'étagère alors que comme sur la vidéo il doit rouler par terre pour ne plus gêner ; dès qu'on arrive dans la cuisine il doit y avoir sa cinématique d'apparition ».
+- **Outil** : Claude Code (Opus 5.5) + Unity MCP (tests en jeu au ralenti, captures).
+- **Fait** (`ToyBoss.cs`, `IntroChat`) :
+  - le pot tremble, explose ;
+  - Ginger en jaillit (saut) et atterrit plus loin sur le plan de travail, face au joueur ;
+  - le couvercle retombe sur le plan de travail et y reste (os détaché du pot) ;
+  - le pot bascule, tombe par terre et roule jusqu'à s'arrêter hors du couloir de jeu ;
+  - le déclencheur est à l'entrée de la cuisine et attend la fin de la cinématique de passage ;
+  - caméra recadrée (plan de travail et sol dans le champ).
+- **Corrections en cours de route** : le premier cadrage était trop serré (sol hors champ), il a été reculé. Après une vidéo de contrôle (images capturées dans Unity à 24 i/s, montées avec ffmpeg), le saut de Ginger passait sous le HUD : cadrage remonté, bond abaissé, HUD caché pendant les cinématiques de boss (`ToyHud.cs`).
+
+## Tuto : grimper, suite dans le couloir, passage sans téléportation (Rafael, 17/12/2026)
+- **Demandes** :
+  - « C'EST PARTI ! » doit continuer la partie dans le couloir où le tuto s'arrête ;
+  - le tuto doit apprendre à grimper ;
+  - la transition chambre > couloir doit partir du toboggan, sans téléportation, jusqu'au tapis du couloir.
+- **Fait** :
+  - `PlayAfterTuto` ne recharge plus la scène ;
+  - nouvelle étape GRIMPER (5/7) : course murale, hissage, zone de grimpe ou montée sur un meuble ;
+  - `ToyRoomTransition` conduit le jouet du toboggan au tapis (X 8,3) puis rend la main ; elle le fait sauter s'il bute ;
+  - le tuto attend la fin de cette cinématique avant d'afficher son écran de fin.
+- **Bug trouvé** (relevé image par image) : `ToyLaneDoor` déplaçait le jouet avec la profondeur bloquée. Il restait au seuil puis était téléporté de 1,77 m. Les contraintes sont maintenant levées pendant le glissement.
+- **Piège des captures Unity MCP** : l'outil de capture laisse parfois `Camera.main.targetTexture` rempli (erreurs « path1 »), et la vue Game se fige. Remettre `targetTexture = null`.
+
+## Menu principal refait (Rafael, 17/12/2026)
+- **Demande** : refaire l'UI du menu principal avec la dernière version du logo OUT!, le rendre navigable au clavier et à la souris, et le rendre cohérent avec la manette téléphone.
+- **Outil** : Claude Code (Opus 5.5), Unity MCP pour les captures.
+- **Fait** :
+  - écran titre redessiné (`ToyScreens.DrawTitle`) avec le logo et le fond de la chambre repris de la manette de Mathis, les polices Bungee, Archivo et Space Mono, et les dégradés des boutons du téléphone ;
+  - pause et choix du jouet passés au même style ;
+  - souris sur tous les écrans : survol, clic, flèches et têtes du choix du jouet, bouton RETOUR, lettres du nom et VALIDER ;
+  - le curseur se cache après 4 s sans bouger la souris (borne).
+- **Bugs corrigés** :
+  - avec un seul joueur, une flèche du clavier comptait pour J1 et J2 : le menu sautait de deux lignes (même chose pour la saisie du nom) ;
+  - à la pause, Entrée reprenait toujours la partie au lieu de valider le choix ;
+  - les images importées hors puissance de 2 étaient écrasées en carré (logo, portraits et têtes du tuto) : import refait sans redimensionnement.
+- **À tester à la main** : souris et clavier en vrai (Unity ne laisse pas simuler ces entrées depuis l'outil).
+
+## Tutoriel aux écrans de Mathys (Rafael, 17/12/2026)
+- **Demande** : retravailler le niveau tutoriel avec les écrans de tuto de la page Figma « Interface - Mathys », puis (plus tard) les niveaux et leurs transitions. En cours de route : « pourquoi sur Unity c'est tout pixelisé ? ».
+- **Outils** : Claude Code, plugin Talk To Figma (lecture des cadres T1 à T7, polices et mesures), MCP Unity (compilation, Play, captures, code dans l'éditeur pour sauter d'un écran à l'autre).
+- **Ce qui a été fait** :
+  - `ToyDemo` réécrit : accueil (T1), 6 étapes validées par le vrai geste (T2 à T6 + la porte), fin (T7) avec C'EST PARTI ! / REFAIRE LE TUTO ;
+  - `ToyHud` : chrono en pause et « NIVEAU 1 · TUTO » pendant le tuto ; `ToyScreens` : accès pour le tuto ; `ToyPhones` : bouton de l'étape envoyé au téléphone, qui le fait briller ;
+  - polices libres et portraits ajoutés dans `Resources/UI/`.
+- **Corrections** :
+  - rotations et zooms d'IMGUI faux avec l'échelle 1920 × 1080 (cercle pointillé géant) : calcul refait à la main ;
+  - `ToyScreens` perdait parfois sa référence statique (titre affiché mais jeu « en cours », boutons du tuto sans effet) : elle est reprise à chaque image ;
+  - pixelisation : option « Low Resolution Aspect Ratios » de la vue Game + affichage Windows à 125 % ; MSAA 4x ;
+  - textes adaptés à la borne (joystick, B1, B2) et au téléphone, au lieu du seul texte « joystick » de la maquette.
+- **Vérifié** : compilation sans erreur ; captures en 1920 × 1080 de l'accueil, des étapes 2, 4 et 5, et de la fin ; C'EST PARTI ! lance une vraie partie (chrono qui tourne).
+- **Double saut remis** à la demande de Rafael (`Tuning_CURRENT.doubleJump`, ligne 26 de `Tuning/HISTORIQUE.csv`). Vérifié avec l'autopilote : le double saut part, et le tuto le reçoit. Les étapes glissade, grappin et « lire l'écran » ont aussi été validées en jeu.
+- **Points d'ancrage** (demande de Rafael) : l'étape grappin explique que les points d'ancrage s'affichent tout seuls, avec un anneau rouge quand un crochet est à portée. Le texte, le repère et le bouton allumé changent selon que le crochet est loin, à portée ou attrapé. Les trois cas ont été vérifiés en capture.
+- **À tester** : le tuto en entier à la manette, et sur un téléphone. Revoir les passages réglés pour un seul saut (tabouret de l'étage, palier du château), devenus plus faciles.
+- **Repéré, pas corrigé** : au départ de la chambre, le lambris gauche (`ARCHI_Lambris_G`, scène Niveau de Rahman) se trouve entre la caméra et le jouet, qui est caché sur l'écran titre et au début du tuto.
+
 ## Lumières : couloir de l'étage trop lumineux (Adam, 17/12/2026)
 - **Demande** : « dans des endroits il y a trop de lumière, comme le couloir ». Outils : Claude Code, CLI Unity (tour de la maison en jeu, une capture par pièce, luminosité mesurée sur chaque image avec Pillow).
 - **Mesure avant** (centre de l'image, sur 255) : dans la chambre, 10 % des pixels dépassent 100 et aucun n'est brûlé. Sur la commode du couloir de l'étage, 10 % dépassent 176 et 3,6 % sont brûlés : grosse tache blanche sur le meuble où l'on joue.

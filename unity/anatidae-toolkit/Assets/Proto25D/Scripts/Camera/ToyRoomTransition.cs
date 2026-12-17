@@ -7,6 +7,8 @@
  • Le joueur garde la main ; s'il ne touche à rien, une petite poussée l'aide à franchir le seuil.
  • Personne n'est éliminé et le défilement attend pendant ce temps (même drapeau que les boss).
  • Une fois par passage et par session. Pas en mode OUT! (versus), où le rythme prime.
+ • Chambre > couloir (17/12/2026) : la cinématique part dès l'arrivée sur le toboggan et conduit le jouet elle-même :
+   il glisse, atterrit, passe la porte (ToyLaneDoor, sans téléportation) et avance jusqu'au tapis (xReprise), où l'on reprend la main.
  Abscisses en X de Blender (le long de la maison), hauteurs en Y de Unity.
 */
 using System.Collections;
@@ -32,6 +34,7 @@ public class ToyRoomTransition : MonoBehaviour
         [Tooltip("Caméra au début : côté (+ = devant le jouet), hauteur, recul (m)")] public Vector3 cameraDebut = new Vector3(0.45f, 0.05f, 0.50f);
         [Tooltip("Caméra à la fin : côté, hauteur, recul (m)")] public Vector3 cameraFin = new Vector3(-0.30f, 0.16f, 0.72f);
         public float duree = 2.6f;
+        [Tooltip("> 0 : la cinématique conduit le jouet et ne rend la main qu'une fois ce X (Blender) dépassé dans le couloir d'arrivée")] public float xReprise = 0f;
     }
 
     public bool actif = true;
@@ -50,7 +53,7 @@ public class ToyRoomTransition : MonoBehaviour
     {
         // la porte de la chambre : le jouet s'enfonce dans la profondeur (ToyLaneDoor), la caméra le suit par-derrière
         // dès le toboggan (piste de voitures) : on voit le jouet glisser, aller à la porte puis s'enfoncer dans le couloir
-        new Passage { titre = "LE COULOIR DE L'ÉTAGE", sousTitre = "Sortir de la chambre sans bruit…", x = 6.45f, xMax = 7.9f, hauteurMin = 0.12f, hauteurMax = 1.4f,
+        new Passage { titre = "LE COULOIR DE L'ÉTAGE", sousTitre = "Sortir de la chambre sans bruit…", x = 6.45f, xReprise = 8.3f, xMax = 7.9f, hauteurMin = 0.12f, hauteurMax = 1.4f,
                       profondeur = true, profondeurMin = 0.2f, profondeurMax = 0.6f, aide = true, suitPorte = true,
                       cameraDebut = new Vector3(0.30f, 0.12f, 0.55f), cameraFin = new Vector3(0.05f, 0.08f, 0.45f), cameraPorte = new Vector3(0.20f, 0.12f, 0.40f), duree = 5.0f },
         new Passage { titre = "LE COULOIR DU BAS", sousTitre = "Le carton des dons attend près de l'entrée.", x = 15.05f, xMax = 17.6f, hauteurMin = -2.75f, hauteurMax = -2.2f,
@@ -63,7 +66,7 @@ public class ToyRoomTransition : MonoBehaviour
 
     void Update()
     {
-        if (!actif || Playing || ToyBoss.CinematicPlaying || !Application.isPlaying) return;
+        if (!actif || Playing || ToyBoss.CinematicPlaying || ToyScreens.InLobby || !Application.isPlaying) return;
         var party = ToyPartyManager.Instance;
         if (party && party.mode == ToyPartyManager.Mode.OutVersus) return;
         foreach (var pl in Proto25DPlayer.All)
@@ -86,11 +89,23 @@ public class ToyRoomTransition : MonoBehaviour
     {
         Playing = true; ToyBoss.CinematicPlaying = true; current = ps; camInit = false;
         float t = 0f, dur = Mathf.Max(1f, ps.duree);
-        while (t < dur && pl)
+        bool drive = ps.xReprise > 0f; float reachedAt = -1f;           // conduite jusqu'au tapis
+        float stuckT = 0f, lastBx = -pl.transform.position.x;
+        while (pl && (drive ? (reachedAt < 0f || t - reachedAt < 0.5f) && t < 15f : t < dur))
         {
             t += Time.deltaTime;
-            Proto25DPlayer.CineAssist = ps.aide && t < aideDuree && pl.IsGrounded ? 1f : 0f;
-            float u = Mathf.SmoothStep(0f, 1f, t / dur);
+            if (drive)
+            {
+                bool there = -pl.transform.position.z > ps.voieArrivee - 0.08f && -pl.transform.position.x >= ps.xReprise;
+                if (there && reachedAt < 0f) reachedAt = t;
+                Proto25DPlayer.CineAssist = reachedAt < 0f ? 1f : 0f; Proto25DPlayer.CineLock = reachedAt < 0f;
+                // bloqué par un petit obstacle (multiprise du couloir) : le jouet saute tout seul
+                float bxNow = -pl.transform.position.x;
+                stuckT = reachedAt < 0f && pl.controllable && pl.IsGrounded && bxNow - lastBx < 0.004f ? stuckT + Time.deltaTime : 0f; lastBx = bxNow;
+                if (stuckT > 0.25f) { pl.cineJumpUntil = Time.time + 0.12f; stuckT = -0.6f; }
+            }
+            else Proto25DPlayer.CineAssist = ps.aide && t < aideDuree && pl.IsGrounded ? 1f : 0f;
+            float u = Mathf.SmoothStep(0f, 1f, drive ? Mathf.Clamp01(t / 4.5f) : t / dur);
             Vector3 R = pl.right, D = pl.depth, up = Vector3.up;
             Vector3 focus = pl.transform.position + up * 0.07f;
             Vector3 o = Vector3.Lerp(ps.cameraDebut, ps.cameraFin, u);
@@ -99,17 +114,18 @@ public class ToyRoomTransition : MonoBehaviour
                 float by = -pl.transform.position.z;
                 float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ps.voieDepart + 0.05f, ps.voieDepart + 0.6f, by));
                 o = Vector3.Lerp(o, ps.cameraPorte, k);
-                if (by > ps.voieArrivee - 0.08f && t < dur - 0.9f) t = dur - 0.9f;      // arrivé dans le couloir : on termine
+                if (!drive && by > ps.voieArrivee - 0.08f && t < dur - 0.9f) t = dur - 0.9f;      // arrivé dans le couloir : on termine
             }
             Vector3 target = focus + R * o.x + up * o.y - D * o.z;
             camSmooth = camInit ? Vector3.Lerp(camSmooth, target, 1f - Mathf.Exp(-Time.deltaTime * 8f)) : target; camInit = true;
             ToyCameraBlender34.CinePos = camSmooth;
             ToyCameraBlender34.CineRot = Quaternion.LookRotation(focus + R * 0.04f - camSmooth, up);
             ToyCameraBlender34.CineFov = fov;
-            float w = Mathf.Clamp01(t / 0.35f) * Mathf.Clamp01((dur - t) / 0.45f);
+            float left = drive ? (reachedAt < 0f ? 9f : 0.5f - (t - reachedAt)) : dur - t;   // temps avant la fin
+            float w = Mathf.Clamp01(t / 0.35f) * Mathf.Clamp01(left / 0.45f);
             ToyCameraBlender34.CineWeight = Mathf.SmoothStep(0f, 1f, w);
-            bars = Mathf.Clamp01(t / 0.3f) * Mathf.Clamp01((dur - t) / 0.35f);
-            title = Mathf.Clamp01((t - 0.35f) / 0.3f) * Mathf.Clamp01((dur - 0.3f - t) / 0.3f);
+            bars = Mathf.Clamp01(t / 0.3f) * Mathf.Clamp01(left / 0.35f);
+            title = Mathf.Clamp01((t - 0.35f) / 0.3f) * Mathf.Clamp01((left - 0.3f) / 0.3f);
             yield return null;
         }
         Stop();
@@ -117,7 +133,7 @@ public class ToyRoomTransition : MonoBehaviour
 
     void Stop()
     {
-        Proto25DPlayer.CineAssist = 0f;
+        Proto25DPlayer.CineAssist = 0f; Proto25DPlayer.CineLock = false;
         ToyCameraBlender34.CineWeight = 0f;
         if (Playing) ToyBoss.CinematicPlaying = false;
         Playing = false; bars = 0f; title = 0f; current = null;

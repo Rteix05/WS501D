@@ -129,6 +129,11 @@
   #alarm { position: absolute; inset: 0; border: 6px solid #ff3d5e; border-radius: 0; pointer-events: none; display: none; animation: pulse .8s ease-in-out infinite alternate; }
   @keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
   body.panic #alarm { display: block; }
+  /* tuto : le bouton à presser brille, les autres s'éteignent (champ hl de l'état du jeu) */
+  body[data-hl] .btn[data-act] { opacity: .35; transition: opacity .2s; }
+  body[data-hl="dir"] #bLeft, body[data-hl="dir"] #bRight, body[data-hl="saut"] #bJump,
+  body[data-hl="glisse"] #bSlide, body[data-hl="grappin"] #bHook { opacity: 1; animation: tuto .8s ease-in-out infinite alternate; }
+  @keyframes tuto { from { box-shadow: 0 0 0 3px #fff8ec, 0 0 6px 2px rgba(255,200,31,.4); } to { box-shadow: 0 0 0 5px #fff8ec, 0 0 26px 10px rgba(255,200,31,.85); } }
   body.panic #timer .clock { color: #ff8aa0; }
   body.panic #timer .fill { background: #ff4d6a; }
   body.panic #timer .fill::after { border-color: #ff4d6a; }
@@ -409,6 +414,7 @@ function onState(m) {
   lastHp = m.s === 'jeu' ? me.hp : -1;
   show(next);
   document.body.classList.toggle('panic', m.s === 'jeu' && !!m.panic);
+  if (m.s === 'jeu' && m.hl) document.body.dataset.hl = m.hl; else delete document.body.dataset.hl;
   document.body.classList.toggle('naming', m.s === 'nom');
   if (next === 'pad' || next === 'hit') paintHud(m);
   if (next === 'wait') paintWait(m);
