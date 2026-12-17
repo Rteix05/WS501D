@@ -996,3 +996,18 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - si c'est un sol ou une grande table, ou s'il n'y a rien de visible, il reste sur le couloir.
 - **Test** sur toute la maison : 1017 points de sol de la chambre au jardin. Les pieds du modèle sont au-dessus du vide en 395 points sans alignement, et en 90 avec. 305 points corrigés, aucun point bon qui devienne mauvais.
 - **Ce qui reste** : des plateformes de jeu plus hautes que les objets visibles (dessus d'une rangée de livres ou d'assiettes debout, marches d'escalier). C'est un écart de hauteur dans la map, que le décalage en profondeur ne peut pas corriger.
+
+## Radiateur et tous les cadres de la maison (Adam, 17/12/2026)
+- **Demande** : « le chauffage blanc, il marche sur le côté », et « mets tous les cadres avec leurs photos ».
+- **Radiateur** (couloir du bas) : la partie visible est 5 à 25 cm derrière le couloir de jeu. Sa collision de décor ne répond pas aux rayons (faces du dessus retournées), donc la sonde de `ToyDepthAlign` ne le voyait pas.
+  - La solution de secours par boîte englobante couvre maintenant tout le décor, avec une présélection des boîtes sous le jouet et à hauteur des pieds, pour rester rapide : 0,18 ms par sondage.
+  - Le jouet est recentré de 15 cm sur le dessus du radiateur.
+  - Test sur 882 points de sol (chambre → salon) : pieds au-dessus du vide 341 → 34, aucun recul.
+- **Cadres** : `ToyTableaux` pose 27 images.
+  - Le mur de 8 cadres du salon reçoit les images prévues par `tableaux_salon.py`.
+  - Photos de la cheminée et de la bibliothèque : cartes postales du frigo, Lisbonne et Le Caire.
+  - Rebord de fenêtre du salon : dessin de voiture.
+  - Photo de la commode de l'étage : famille à la plage.
+  - Les 7 affiches scotchées du couloir de l'étage reçoivent des dessins d'enfant (OUT!, famille, voiture) et des cartes postales (New York, Tokyo, Troyes, Paris). Elles sont posées entières sur le papier blanc.
+  - Les 9 images du frigo sont ajoutées à `Resources/Tableaux` (JPEG 640 px).
+  - Vérifié en jeu : affiches et photo de l'étage, mur du salon, bibliothèque, rebord.
