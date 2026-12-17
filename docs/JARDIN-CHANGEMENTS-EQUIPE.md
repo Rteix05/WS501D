@@ -63,6 +63,6 @@ Branche : `feat/jardin-niveau` (PR vers `main`, fusionnée par Adam).
 
 ## 4. Reste à faire (Rahman)
 - [ ] Mécanique « grimper les fleurs » et double parcours poubelles / fleurs.
-- [ ] Vérifier à l'œil le crochet du grappin G2 en jeu.
-- [ ] Échec aléatoire du vélo (roue avant), non reproduit depuis la reconstruction.
+- [x] Vérifier à l'œil le crochet du grappin G2 en jeu (17/12, Adam : il accroche depuis la corniche et mène à la tablette haute).
+- [x] Échec aléatoire du vélo (roue avant) : fait le 17/12 par Adam (`ToyLauncher.failChance` = 0,3, la roue s'écrase et tremble, petit saut mou).
 - [ ] Saut long du salon et braises (avec Rafael).

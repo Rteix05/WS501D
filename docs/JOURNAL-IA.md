@@ -1079,3 +1079,71 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Points d'ancrage** (demande de Rafael) : l'étape grappin explique que les points d'ancrage s'affichent tout seuls, avec un anneau rouge quand un crochet est à portée. Le texte, le repère et le bouton allumé changent selon que le crochet est loin, à portée ou attrapé. Les trois cas ont été vérifiés en capture.
 - **À tester** : le tuto en entier à la manette, et sur un téléphone. Revoir les passages réglés pour un seul saut (tabouret de l'étage, palier du château), devenus plus faciles.
 - **Repéré, pas corrigé** : au départ de la chambre, le lambris gauche (`ARCHI_Lambris_G`, scène Niveau de Rahman) se trouve entre la caméra et le jouet, qui est caché sur l'écran titre et au début du tuto.
+
+## Lumières : couloir de l'étage trop lumineux (Adam, 17/12/2026)
+- **Demande** : « dans des endroits il y a trop de lumière, comme le couloir ». Outils : Claude Code, CLI Unity (tour de la maison en jeu, une capture par pièce, luminosité mesurée sur chaque image avec Pillow).
+- **Mesure avant** (centre de l'image, sur 255) : dans la chambre, 10 % des pixels dépassent 100 et aucun n'est brûlé. Sur la commode du couloir de l'étage, 10 % dépassent 176 et 3,6 % sont brûlés : grosse tache blanche sur le meuble où l'on joue.
+- **Cause** : la lampe de la commode (`N2_LUM_Lampe_Commode`, intensité 0,6, portée 4 m) est posée juste au-dessus du plateau, et le couloir avait l'exposition la plus forte de l'intérieur (+0,5).
+- **Réglages** (scène `Proto25D_Couloir_Lumieres` et valeurs par défaut de `ToyAmbiance`) :
+  - lampe de la commode : 0,22, portée 2,6 m ;
+  - appliques du couloir : 0,12 → 0,08 ;
+  - couloir : exposition 0,5 → 0,25, soleil 1,4 → 1,2, halo 0,4 → 0,3.
+- **Mesure après** : 10 % des pixels dépassent 128 sur la commode, et 1 % sont brûlés (ce sont l'abat-jour et l'ampoule, qui doivent briller). La chambre et les autres pièces sont inchangées.
+- **Reste** : dans le couloir du bas, les cadres photo sont blancs uni et éblouissent (images non encore posées, voir `blender/niveaux/tableaux_salon.py` et les textures de `docs/niveaux/rework/textures/`).
+
+## Images dans les cadres du couloir du bas (Adam, 17/12/2026)
+- **Demande** : « mets les images dans les cadres du couloir du bas ». Outils : Claude Code, CLI Unity, Pillow.
+- **Constat** : les 8 cadres `CI_Cadre_0..7` (scène Niveau) avaient une surface d'image sans coordonnées de texture et un matériau blanc (`SAL_Photo_*`) : des rectangles blancs qui éblouissaient.
+- **Images** : les 8 tableaux peints par `blender/niveaux/tableaux_salon.py` le 04/12, jamais importés dans Unity. Ils sont réduits à 640 px (JPEG, 26 à 49 Ko) dans `Resources/Tableaux/` : photo de famille à la plage, phare sépia, lac de montagne, planche de tulipe, affiche champagne, ville de nuit, forêt dans la brume, tableau abstrait.
+- **Pose** : nouveau script `Scripts/Lumieres/ToyTableaux.cs`. Au lancement, il cache la surface blanche de chaque cadre et pose à sa place un quad avec son image, recadrée au centre pour garder les proportions. La scène Niveau de Rahman n'est pas modifiée.
+- **Vérifié en jeu** : les 8 images s'affichent à l'endroit, dans le bon sens et sans doublon ; console sans erreur.
+
+## Jouets au milieu des étagères (Adam, 17/12/2026)
+- **Demande** : « sur les étagères il se met sur les côtés, pas au centre, il court en l'air ».
+- **Cause** : la physique garde le jouet sur le couloir de jeu (profondeur fixe), mais beaucoup d'étagères visibles sont 10 à 25 cm plus au fond. `ToyDepthAlign` devait décaler le modèle sur l'étagère, mais il cherchait le meuble par sa boîte englobante, se trompait (jusqu'à 25 cm de décalage sur des sols) et avait été coupé.
+- **Nouvelle sonde** (`ToyDepthAlign.Probe`, réactivé) :
+  - sous les pieds du jouet, elle teste tous les 2 cm en profondeur s'il y a une surface VISIBLE à hauteur des pieds : décor avec collision exacte (calque caméra), meuble avec sa propre collision, ou boîte englobante pour les maillages non lisibles (jardin) ;
+  - les collisions de jeu invisibles ne comptent pas ;
+  - si la bande porteuse est étroite (étagère), le modèle va en son milieu ;
+  - si c'est un sol ou une grande table, ou s'il n'y a rien de visible, il reste sur le couloir.
+- **Test** sur toute la maison : 1017 points de sol de la chambre au jardin. Les pieds du modèle sont au-dessus du vide en 395 points sans alignement, et en 90 avec. 305 points corrigés, aucun point bon qui devienne mauvais.
+- **Ce qui reste** : des plateformes de jeu plus hautes que les objets visibles (dessus d'une rangée de livres ou d'assiettes debout, marches d'escalier). C'est un écart de hauteur dans la map, que le décalage en profondeur ne peut pas corriger.
+
+## Radiateur et tous les cadres de la maison (Adam, 17/12/2026)
+- **Demande** : « le chauffage blanc, il marche sur le côté », et « mets tous les cadres avec leurs photos ».
+- **Radiateur** (couloir du bas) : la partie visible est 5 à 25 cm derrière le couloir de jeu. Sa collision de décor ne répond pas aux rayons (faces du dessus retournées), donc la sonde de `ToyDepthAlign` ne le voyait pas.
+  - La solution de secours par boîte englobante couvre maintenant tout le décor, avec une présélection des boîtes sous le jouet et à hauteur des pieds, pour rester rapide : 0,18 ms par sondage.
+  - Le jouet est recentré de 15 cm sur le dessus du radiateur.
+  - Test sur 882 points de sol (chambre → salon) : pieds au-dessus du vide 341 → 34, aucun recul.
+- **Cadres** : `ToyTableaux` pose 27 images.
+  - Le mur de 8 cadres du salon reçoit les images prévues par `tableaux_salon.py`.
+  - Photos de la cheminée et de la bibliothèque : cartes postales du frigo, Lisbonne et Le Caire.
+  - Rebord de fenêtre du salon : dessin de voiture.
+  - Photo de la commode de l'étage : famille à la plage.
+  - Chambre : les deux dessins blancs au-dessus du bac du départ reçoivent la famille et la voiture.
+  - Les 7 affiches scotchées du couloir de l'étage reçoivent des dessins d'enfant (OUT!, famille, voiture) et des cartes postales (New York, Tokyo, Troyes, Paris). Elles sont posées entières sur le papier blanc.
+  - Les 9 images du frigo sont ajoutées à `Resources/Tableaux` (JPEG 640 px).
+  - Vérifié en jeu : affiches et photo de l'étage, mur du salon, bibliothèque, rebord.
+
+## Liste de Rahman faite à sa place (Adam, 17/12/2026)
+- **Demande** : reprendre la liste « à faire » de Rahman, faire ce qui est faisable par nous, puis lui envoyer un message.
+- **Déjà réglé, vérifié en jeu** :
+  - le carton x ≈ 12,8 a sa collision (13/12) ;
+  - le battant de la porte du couloir vers la cuisine se rabat contre le mur du fond ;
+  - le dessous du canapé se voit à travers l'assise (fondu) ;
+  - le mur `N2_MurGauche_RDC` n'est plus à ouvrir depuis que le salon a changé de place (`REWORK-MAISON.md`) ;
+  - le grappin G2 du jardin accroche et mène à la tablette haute.
+- **Décor de la moitié avant** du couloir du bas et de la cuisine :
+  - le côté caméra était vide ; le mur du fond du couloir est déjà garni (patères, étagères, cadres, cartons) ;
+  - script `blender/niveaux/ajouts_decor_avant_17-12.py` (Blender 5.2 en arrière-plan), dans un `.blend` à part pour ne pas toucher au fichier de Rahman ;
+  - export `Map/Ajouts/AJ_Decor_Avant.fbx`, 178 objets, posés dans la scène Niveau (`Decor_AJ_Avant_17-12`) ;
+  - cuisine : coin repas, chaise haute, coin du chat, tri, seau, courses, plante ;
+  - couloir : paillasson, chaussures, bottes, portemanteau, trottinette, cartable, skate, panier à linge, ballon, ficus ;
+  - tout est entre le mur avant et la caméra de jeu : rien ne passe devant le jouet.
+- **Chemin B du jardin** (treillis de rosiers) :
+  - 3 branches épineuses en alternance (danger) et une guêpe qui patrouille (`ToyGuepeVol` pour le vol) ;
+  - montée ralentie de 0,55 à 0,42 m/s ;
+  - bot : 8 s sans blessure en se décalant, blessé en montant tout droit (avant : 4 s).
+- **Lanceurs** (`ToyLauncher`) :
+  - le sursaut visuel faisait bondir le mur du fond de la cuisine et le ciel du jardin : le builder avait pris le plus gros objet proche, et les maillages ont leur pivot à l'origine. Le sursaut se fait maintenant autour du bas des pièces (`popGroup`), et le builder ignore les objets de plus de 1,2 m ;
+  - panne aléatoire de la roue avant du vélo (30 %) : la roue s'écrase et tremble, petit saut mou. Bot : 2 pannes sur 10.
