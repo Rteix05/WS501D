@@ -94,7 +94,7 @@ public static class Proto25DReworkBuilder
                         foreach (var q in room.blocks) if (q.h0 > p.h + 0.1f && q.x1 > p.x1 && q.x0 < tx) ceil = Mathf.Min(ceil, q.h0);
                         foreach (var q in room.platforms) if (q.h - 0.03f > p.h + 0.1f && q.x1 > p.x1 && q.x0 < tx) ceil = Mathf.Min(ceil, q.h - 0.03f);
                         la.apexAbove = Mathf.Clamp(ceil - 0.17f - p.h, 0.12f, 0.45f);
-                        var toaster = DecorNear(p.x0, p.x1, p.h - 0.25f, p.h + 0.02f).OrderBy(m => m.bounds.size.magnitude).LastOrDefault();
+                        var toaster = DecorNear(p.x0, p.x1, p.h - 0.25f, p.h + 0.02f).Where(m => m.bounds.size.magnitude < 1.2f).OrderBy(m => m.bounds.size.magnitude).LastOrDefault();
                         if (toaster) la.popVisual = toaster.transform; break;
                     case "trampoline":   // filet-trampoline (bout de l'allée du jardin) : renvoie le jouet sur la plateforme nommée après « > »
                         var tgtName = p.name.Contains(">") ? p.name.Substring(p.name.IndexOf('>') + 1).Trim() : "";

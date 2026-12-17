@@ -158,7 +158,7 @@ Les trois boucles suivent le même principe : on monte vers la droite, on revien
 **Reste à faire**
 - Agrandir la chambre, avec Ramo.
 - Coder les nouvelles mécaniques dans le prototype Unity : poignées et loquets-leviers qui ouvrent une porte, coussins instables.
-- ~~Remettre l'aspirateur-robot (patrouille du couloir inférieur)~~ : fait le 11/12/2026 (voir « Aspirateur-robot » plus bas). Reste à décorer la façade du couloir.
+- ~~Remettre l'aspirateur-robot (patrouille du couloir inférieur)~~ : fait le 11/12/2026 (voir « Aspirateur-robot » plus bas). Façade du couloir : décorée le 17/12 (côté caméra, voir `blender/niveaux/ajouts_decor_avant_17-12.py`).
 - L'espace sous la chambre (ancien salon) est libre.
 
 #### Flanc du frigo et cartons (03/12/2026, suite)
