@@ -20,6 +20,9 @@ public class ToyTableaux : MonoBehaviour
 
     static readonly Pose[] Poses =
     {
+        // chambre : les deux dessins scotchés au-dessus du bac à jouets du départ
+        new Pose("DESSIN_Enfant_0", "dessin_famille", true),
+        new Pose("DESSIN_Enfant_1", "dessin_voiture", true),
         // couloir de l'étage : affiches d'enfant scotchées au mur, photo sur la commode
         new Pose("N2_Poster_0_Affiche", "dessin_out", true),
         new Pose("N2_Poster_1_Affiche", "dessin_famille", true),
