@@ -68,7 +68,7 @@ public class ToyScreens : MonoBehaviour
         Proto25DPlayer.Frozen = s != Screen.Jeu;
         Time.timeScale = s == Screen.Pause ? 0f : 1f;
         ToyPhones.ShowQr = s == Screen.Titre;                              // au choix du jouet, le QR est dans la case vide de J2
-        if (s == Screen.Persos) { ready[0] = ready[1] = false; }
+        if (s == Screen.Persos || s == Screen.Titre) { ready[0] = ready[1] = false; }
         if (s == Screen.Scores || s == Screen.Fin) StartCoroutine(Fetch());
     }
 
@@ -139,11 +139,7 @@ public class ToyScreens : MonoBehaviour
                 }
                 break;
             case Screen.Fin:
-                if (Time.unscaledTime - shown > 1.5f && (Ok(0) || Ok(1) || StartDown()))
-                {
-                    if (score > 0 && IsTop(score)) { Go(Screen.Nom); nameCur = 0; }
-                    else Go(Screen.Scores);
-                }
+                if (Ok(0) || Ok(1) || StartDown()) FinNext();
                 break;
             case Screen.Nom:
                 if (sending) break;
@@ -157,10 +153,70 @@ public class ToyScreens : MonoBehaviour
                 if (sx < 0 || Back(0)) nameCur = Mathf.Max(0, nameCur - 1);
                 break;
             case Screen.Scores:
-                if (Ok(0) || Ok(1) || Back(0) || StartDown()) { if (won || remaining <= 0) Reload(true); else Go(Screen.Titre); }
+                if (Ok(0) || Ok(1) || Back(0) || StartDown()) ScoresNext();
                 break;
         }
         Remember();
+    }
+
+    void FinNext()
+    {
+        if (Time.unscaledTime - shown <= 1.5f) return;
+        if (score > 0 && IsTop(score)) { Go(Screen.Nom); nameCur = 0; }
+        else Go(Screen.Scores);
+    }
+    void ScoresNext() { if (won || remaining <= 0) Reload(true); else Go(Screen.Titre); }
+
+    // ------------------------------------------------------------------ manettes téléphone (écrans de Mathis, 17/12/2026)
+    // Le téléphone affiche ses propres écrans (choix du jouet, attente, manette, pause, classement) d'après l'état du jeu
+    // que ToyPhones lui envoie, et renvoie des commandes : on les traite ici comme des appuis de la borne.
+    public static bool IsReady(int i) => instance && i >= 0 && i < 2 && instance.ready[i];
+    public static bool Won => instance && instance.won;
+    public static int Score => instance ? instance.score : 0;
+
+    public static void Phone(int i, string c, string v) { if (instance && instance.started) instance.OnPhone(i, c, v); }
+    void OnPhone(int i, string c, string v)
+    {
+        idle = 0f;
+        var pm = ToyPartyManager.Instance;
+        switch (c)
+        {
+            case "pick":   // choix du jouet (nom du perso de ToySkins)
+                if ((Current == Screen.Titre || Current == Screen.Persos) && !ready[i] && PlayerOf(i) is Proto25DPlayer pp)
+                {
+                    int j = ToySkin.IndexOf(v);
+                    if (j >= 0 && !ToySkin.Locked(j)) { var sk = Skin(pp); sk.Apply(j); sk.Save(); }
+                }
+                break;
+            case "ready":  // depuis l'écran titre : solo, ou à deux si deux téléphones sont là
+                if (Current == Screen.Titre)
+                {
+                    bool deux = ToyPhones.Connected >= 2;
+                    if (pm) { if (deux) pm.EnsurePlayer2(); pm.mode = deux ? ToyPartyManager.Mode.Coop : ToyPartyManager.Mode.Solo; }
+                    Go(Screen.Persos);
+                }
+                if (Current == Screen.Persos && i < 2) ready[i] = true;
+                break;
+            case "go":     // « touche pour partir » : on lance sans attendre les retardataires
+                if (Current == Screen.Persos && ready[i]) { ready[0] = ready[1] = true; }
+                break;
+            case "pause": if (Current == Screen.Jeu) { Go(Screen.Pause); sel = 0; } break;
+            case "resume": if (Current == Screen.Pause) Go(Screen.Jeu); break;
+            case "quit": if (Current == Screen.Pause) { Time.timeScale = 1f; Reload(true); } break;
+            case "next":
+                if (Current == Screen.Fin) FinNext();
+                else if (Current == Screen.Scores) ScoresNext();
+                break;
+            case "name":   // nom en 3 caractères tapé sur le téléphone
+                if (Current == Screen.Nom && !sending && !string.IsNullOrEmpty(v))
+                {
+                    v = v.ToUpperInvariant();
+                    for (int k = 0; k < 3; k++) { int ci = k < v.Length ? Chars.IndexOf(v[k]) : 0; nameIdx[k] = ci < 0 ? 0 : ci; }
+                    StartCoroutine(Send());
+                }
+                break;
+            case "son": AudioListener.volume = v == "0" ? 0f : ToyGameSettings.volume / 100f; break;
+        }
     }
 
     void Remember() { for (int i = 0; i < 2; i++) { prevX[i] = PX(i); prevY[i] = PY(i); } }

@@ -40,6 +40,8 @@ function newCode() {
   return code;
 }
 
+const TYPES = { png: 'image/png', jpg: 'image/jpeg', ttf: 'font/ttf' };
+const PHONE_CMDS = new Set(['pick', 'ready', 'go', 'pause', 'resume', 'quit', 'next', 'name', 'son']);
 const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
 const controllerUrl = code => `${PUBLIC_URL}/?r=${code}`;
 
@@ -59,8 +61,17 @@ const server = http.createServer(async (req, res) => {
     return fs.createReadStream(path.join(DIR, 'public', 'manifest.json')).pipe(res);
   }
   if (url.pathname === '/' || url.pathname === '/index.html') {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
     return fs.createReadStream(path.join(DIR, 'public', 'index.html')).pipe(res);
+  }
+  // images et police de la manette (maquettes de Mathis) : seulement public/img et public/fonts
+  const asset = url.pathname.match(/^\/(img|fonts)\/([\w.-]+\.(png|jpg|ttf))$/);
+  if (asset) {
+    const file = path.join(DIR, 'public', asset[1], asset[2]);
+    if (fs.existsSync(file)) {
+      res.writeHead(200, { 'Content-Type': TYPES[asset[3]], 'Cache-Control': 'public, max-age=3600' });
+      return fs.createReadStream(file).pipe(res);
+    }
   }
   res.writeHead(404); res.end('404');
 });
@@ -113,6 +124,8 @@ wss.on('connection', (ws, req) => {
   ws.on('message', data => {
     let msg; try { msg = JSON.parse(data); } catch { return; }
     if (msg.t === 'in') send(room.host, { t: 'in', id, x: +msg.x || 0, y: +msg.y || 0, b: msg.b | 0 });
+    // commandes des écrans de la manette (choix du jouet, prêt, pause…), relayées au jeu
+    else if (msg.t === 'cmd' && PHONE_CMDS.has(msg.c)) send(room.host, { t: 'cmd', id, c: msg.c, v: String(msg.v ?? '').slice(0, 24) });
   });
   ws.on('close', () => {
     room.phones.delete(id);

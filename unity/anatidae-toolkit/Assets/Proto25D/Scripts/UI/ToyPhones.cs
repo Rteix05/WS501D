@@ -27,7 +27,14 @@ public class ToyPhones : MonoBehaviour
     }
 
     OutPhones hooked;
-    void OnDisable() { if (hooked) { hooked.Joined -= OnJoined; hooked.Left -= OnLeft; hooked = null; } }
+    void OnDisable() { if (hooked) { hooked.Joined -= OnJoined; hooked.Left -= OnLeft; hooked.Command -= OnCommand; hooked = null; } }
+
+    // commandes des écrans du téléphone (pick, ready, go, pause, resume, quit, next, name, son) -> ToyScreens
+    void OnCommand(int id, string c, string v)
+    {
+        for (int i = 0; i < Slots.Length; i++)
+            if (Slots[i] != null && Slots[i].Connected && Slots[i].Id == id) { ToyScreens.Phone(i, c, v); return; }
+    }
 
     void OnJoined(PhoneController pc)
     {
@@ -52,7 +59,8 @@ public class ToyPhones : MonoBehaviour
     {
         if (Proto25DPlayer.All.Count == 0) return;
         if (!OutPhones.Instance) gameObject.AddComponent<OutPhones>();
-        if (hooked != OutPhones.Instance) { OnDisable(); hooked = OutPhones.Instance; hooked.Joined += OnJoined; hooked.Left += OnLeft; }
+        if (hooked != OutPhones.Instance) { OnDisable(); hooked = OutPhones.Instance; hooked.Joined += OnJoined; hooked.Left += OnLeft; hooked.Command += OnCommand; }
+        if (Time.unscaledTime >= nextState && OutPhones.Online) { nextState = Time.unscaledTime + 0.2f; SendStates(); }
         // vibration quand le jouet du téléphone perd un point de vie
         foreach (var p in Proto25DPlayer.All)
         {
@@ -60,6 +68,47 @@ public class ToyPhones : MonoBehaviour
             int i = p.playerIndex;
             if (lastHp[i] >= 0 && p.hp < lastHp[i] && Slots[i] != null) Slots[i].Buzz(250, "Aïe !");
             lastHp[i] = p.hp;
+        }
+    }
+
+    // ------------------------------------------------------------------ état du jeu envoyé aux téléphones (5 fois par seconde)
+    // { t:"state", id, s:"titre|persos|jeu|pause|fin|nom|scores", me:{perso,hp,max,ready}, time, total, keys, keysTotal,
+    //   panic, players:[{j,perso,ready,hp,out}], score, win } — la page du téléphone en déduit l'écran à montrer.
+    float nextState; ToyHud hud;
+    static string PersoId(Proto25DPlayer p)
+    {
+        var sk = p ? p.GetComponent<ToySkin>() : null;
+        string n = (sk ? sk.Nom : "Cosmo").ToLowerInvariant();
+        return n.Contains("clic") ? "clic" : n.Contains("duck") || n.Contains("kwak") ? "kwak" : n.Contains("banan") ? "banane" : "cosmo";
+    }
+    static string F(float v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    void SendStates()
+    {
+        if (!hud) hud = FindFirstObjectByType<ToyHud>();
+        var pm = ToyPartyManager.Instance;
+        string s = ToyScreens.Current.ToString().ToLowerInvariant();
+        float total = hud ? hud.totalSeconds : 600f, rest = ToyHud.Remaining;
+        int kg = 0, kt = 0; foreach (var k in ToyKey.Count.Values) { kg += k.got; kt += k.total; }
+        // joueurs : en jeu d'abord, puis éliminés (ordre du classement de l'écran d'arrivée)
+        var list = new System.Collections.Generic.List<Proto25DPlayer>();
+        foreach (var p in Proto25DPlayer.All) if (p && p.playerIndex < Slots.Length) list.Add(p);
+        bool Out(Proto25DPlayer p) => (pm && pm.IsOut(p)) || p.hp <= 0;
+        list.Sort((a, b) => Out(a) != Out(b) ? (Out(a) ? 1 : -1) : a.playerIndex.CompareTo(b.playerIndex));
+        var sb = new System.Text.StringBuilder("[");
+        foreach (var p in list)
+        {
+            if (sb.Length > 1) sb.Append(',');
+            sb.Append($"{{\"j\":{p.playerIndex},\"perso\":\"{PersoId(p)}\",\"ready\":{(ToyScreens.IsReady(p.playerIndex) ? "true" : "false")},\"hp\":{p.hp},\"out\":{(Out(p) ? "true" : "false")}}}");
+        }
+        string players = sb.Append(']').ToString();
+        for (int i = 0; i < Slots.Length; i++)
+        {
+            var pc = Slots[i]; if (pc == null || !pc.Connected) continue;
+            Proto25DPlayer me = null; foreach (var p in Proto25DPlayer.All) if (p && p.playerIndex == i) me = p;
+            int hp = me ? me.hp : 0, max = me ? me.maxHp : 3;
+            bool panic = rest < 60f || hp == 1;
+            OutPhones.SendJson($"{{\"t\":\"state\",\"id\":{pc.Id},\"s\":\"{s}\",\"me\":{{\"perso\":\"{PersoId(me)}\",\"hp\":{hp},\"max\":{max},\"ready\":{(ToyScreens.IsReady(i) ? "true" : "false")}}}," +
+                $"\"time\":{F(rest)},\"total\":{F(total)},\"keys\":{kg},\"keysTotal\":{kt},\"panic\":{(panic ? "true" : "false")},\"players\":{players},\"score\":{ToyScreens.Score},\"win\":{(ToyScreens.Won ? "true" : "false")}}}");
         }
     }
 

@@ -325,6 +325,10 @@ Tout est dessiné en IMGUI dans le style du HUD de Rahman (cartes violettes, ban
 
 - **Score** = 10 points par seconde restante avant l'aube + 250 par clé + 1 000 si on sort de la maison. Le compte à rebours (`ToyHud.Remaining`) ne tourne qu'en jeu, hors démo et hors cinématiques.
 - Test sans mobile : `node serveur-manettes/faux-telephone.js TST 6` (rejoint, court à droite en sautant pendant 6 s).
+- **Écrans de Mathis sur le téléphone (17/12/2026, Rafael)** : la page de la manette suit le jeu. Détail du protocole dans `serveur-manettes/README.md`.
+  - `ToyPhones` envoie l'état 5 fois par seconde : écran, perso, ♥, chrono, clés et joueurs.
+  - Il relaie les commandes du téléphone à `ToyScreens.Phone` : choix du jouet, prêt, pause, reprendre, quitter, manche suivante, nom de 3 lettres et son.
+  - Sur le titre, PRÊT lance le solo, ou la coop si deux téléphones sont connectés.
 
 - **Map (11 au 13/12/2026, Rafael)** : la scène Niveau est **celle de Rahman** (jardin, aspirateur, dernier export de `derniereversionpourraf.blend`). La version locale de Rafael (`derniereversionrafael.blend`) a été essayée puis abandonnée, parce qu'elle était trop buguée. Les corrections ci-dessous ont été reportées par-dessus.
   - **Reprises du commit `7cf5cda` (10/12)** :
