@@ -1023,6 +1023,18 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - le rappel « hors cadre » se déclenchait (« RETOUR AU POINT DE REPRISE ») : il est coupé pendant le lobby, comme le boss et les passages ;
   - la caméra traînait dans le salon au départ : elle coupe net, avec `ToyCameraBlender34.Warped()`.
 
+## Bêta WebGL en ligne avec mot de passe (Rafael, 17/12/2026)
+- **Demande** : « on va faire un webgl pour avoir une beta en ligne », « avant de faire le webgl met un mot de passe pour accès anticipé », « on le remettra sur vercel ».
+- **Outils** : Claude Code (Opus 5.5), Unity MCP (build), CLI Vercel, Chrome (tests en local puis en ligne).
+- **En ligne** : https://out-beta-orpin.vercel.app (projet Vercel `out-beta`), mot de passe donné par Rafael.
+- **Fait** (`Proto25DBuilder.BuildWebGL`, menu « 4. Build WebGL (proto25d) ») :
+  - écran « ACCÈS ANTICIPÉ » avant le chargement : le jeu n'est téléchargé qu'après le bon mot de passe, retenu ensuite par le navigateur. Verrou côté navigateur seulement (empreinte du mot de passe dans la page) : il écarte les curieux, pas plus ;
+  - build en gzip avec décompression dans le navigateur (70 Mo au lieu de 126 Mo, sous la limite d'envoi de Vercel), seulement pour ce build : les réglages du projet sont rétablis après ;
+  - logo copié à côté de la page.
+- **Corrections en cours de route** : le chargeur d'Unity 6000.0.40 (gzip + décompression dans le navigateur) plantait au démarrage (`cacheControl` et `cachedFetch` sur une URL vide) car il réclame un `workerUrl` que la page ne donne pas. La page lui fournit un worker vide (`Build/worker-vide.js`).
+- **Repéré, pas corrigé** : en WebGL, les flèches ◀ ▶ ▲▼ des boutons du lobby s'affichent vides (symboles absents de la police).
+- **Remettre en ligne** : lancer le menu de build, copier `anatidae-arcade/public/proto25d` (sans `info.json`) dans un dossier, puis `npx vercel deploy --prod` depuis ce dossier.
+
 ## Apparition de Ginger comme dans le trailer (Rafael, 17/12/2026)
 - **Demande** : « dans la cuisine l'apparition de ginger bug, premièrement à son apparition il spawn sur lui-même dans le pot, alors qu'il doit faire comme dans le trailer en sortant ailleurs ; de plus après son apparition le pot est encore sur l'étagère alors que comme sur la vidéo il doit rouler par terre pour ne plus gêner ; dès qu'on arrive dans la cuisine il doit y avoir sa cinématique d'apparition ».
 - **Outil** : Claude Code (Opus 5.5) + Unity MCP (tests en jeu au ralenti, captures).
