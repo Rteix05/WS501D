@@ -119,7 +119,11 @@ public class Proto25DPlayer : MonoBehaviour
     /// Tous les jouets figés (cinématique d'apparition d'un boss).
     public static bool Frozen;
     /// Cinématique de passage entre deux pièces : petite poussée vers l'avant si le joueur ne touche à rien (−1 / 0 / +1).
-    public static float CineAssist;
+    /// Lobby (choix du jouet) : rotation imposée du jouet par rapport à « face à droite » (NaN = normal).
+    [System.NonSerialized] public float lobbyYaw = float.NaN;
+    /// Passage de porte : orientation imposée (degrés par rapport à « face à droite », NaN = normal), sans toucher à l'animation.
+    [System.NonSerialized] public float turnYaw = float.NaN;
+    public static float CineAssist; public static bool CineLock;   // CineLock : la cinématique conduit le jouet, le stick est ignoré
     public bool controllable { get => controllableSelf && !Frozen && ToyScreens.InGame; set => controllableSelf = value; }   // menus (titre, choix, pause, fin) : jouets à l'arrêt
     public static readonly System.Collections.Generic.List<Proto25DPlayer> All = new System.Collections.Generic.List<Proto25DPlayer>();
     void OnEnable() { if (!All.Contains(this)) All.Add(this); All.Sort((a, b) => a.playerIndex.CompareTo(b.playerIndex)); }
@@ -156,16 +160,19 @@ public class Proto25DPlayer : MonoBehaviour
         if (UseSet(0)) { if (K(KeyCode.D)) x += 1; if (K(KeyCode.Q) || K(KeyCode.A)) x -= 1; }
         if (UseSet(1)) { if (K(KeyCode.RightArrow)) x += 1; if (K(KeyCode.LeftArrow)) x -= 1; }
         float b = Axis(P + "_Horizontal"); if (Mathf.Abs(b) > 0.3f) x = Mathf.Sign(b);
-        if (CineAssist != 0f && Mathf.Abs(x) < 0.1f) x = CineAssist;
+        if (CineAssist != 0f && (Mathf.Abs(x) < 0.1f || CineLock)) x = CineAssist;
         return Mathf.Clamp(x, -1, 1);
     }
     bool InDown() => controllable && (Auto ? Proto25DAutopilot.Down : (UseSet(0) && K(KeyCode.S)) || (UseSet(1) && K(KeyCode.DownArrow)) || Axis(P + "_Vertical") < -0.5f);
     /// « Haut » maintenu (passage de porte vers l'arrière-plan).
     public bool WantsUp => InUp();
     bool InUp() => controllable && ((Auto && Proto25DAutopilot.Up) || (UseSet(0) && (K(KeyCode.Z) || K(KeyCode.W))) || (UseSet(1) && K(KeyCode.UpArrow)));
-    bool JumpDown() => controllable && (Auto ? Proto25DAutopilot.Jump :
+    /// Saut demandé par une cinématique (passage de porte bloqué par un petit obstacle) : actif jusqu'à cette heure.
+    [System.NonSerialized] public float cineJumpUntil = -1f;
+    bool CineJump => controllable && Time.time < cineJumpUntil;
+    bool JumpDown() => CineJump || controllable && (Auto ? Proto25DAutopilot.Jump :
         (UseSet(0) && (KD(KeyCode.Z) || KD(KeyCode.W) || KD(KeyCode.F))) || (UseSet(1) && (KD(KeyCode.UpArrow) || KD(KeyCode.Keypad1) || (Solo && KD(KeyCode.Space)))) || BtnDown(P + "_B1"));
-    bool JumpHeld() => controllable && (Auto ? Proto25DAutopilot.JumpHold :
+    bool JumpHeld() => CineJump || controllable && (Auto ? Proto25DAutopilot.JumpHold :
         (UseSet(0) && (K(KeyCode.Z) || K(KeyCode.W) || K(KeyCode.F))) || (UseSet(1) && (K(KeyCode.UpArrow) || K(KeyCode.Keypad1) || (Solo && K(KeyCode.Space)))) || Btn(P + "_B1"));
     bool GrappleHeld() => controllable && (Auto ? Proto25DAutopilot.Grapple :
         (UseSet(0) && K(KeyCode.G)) || (UseSet(1) && (K(KeyCode.Keypad2) || (Solo && (K(KeyCode.LeftShift) || K(KeyCode.RightShift))))) || Btn(P + "_B2"));
@@ -214,7 +221,7 @@ public class Proto25DPlayer : MonoBehaviour
     {
         // déplacé par un script (passage de porte, rappel par le fil) : la physique du perso est en pause.
         // (avant : « Setting linear velocity of a kinematic body » à chaque pas physique → console saturée, saccades)
-        if (rb.isKinematic) return;
+        if (rb.isKinematic) { if (!float.IsNaN(lobbyYaw)) grounded = true; return; }   // lobby : posé, pose debout
         float dt = Time.fixedDeltaTime;
         wasGrounded = grounded;
         grounded = CheckGround();
@@ -898,7 +905,7 @@ public class Proto25DPlayer : MonoBehaviour
     {
         if (pivot)
         {
-            float yaw = facing > 0 ? yawRight : yawRight + 180f;
+            float yaw = !float.IsNaN(lobbyYaw) ? yawRight + lobbyYaw : !float.IsNaN(turnYaw) ? yawRight + turnYaw : facing > 0 ? yawRight : yawRight + 180f;
             // au grappin : le corps s'aligne sur la toile (jambes devant), en pivotant autour de la MAIN
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             float targetTilt = 0f;
@@ -959,11 +966,12 @@ public class Proto25DPlayer : MonoBehaviour
     void DriveAnimator()
     {
         float dt = Time.deltaTime;
-        Vector3 vel = animVelocityOverride ?? rb.linearVelocity;
+        bool lobby = !float.IsNaN(lobbyYaw);                                     // lobby : debout, immobile
+        Vector3 vel = lobby ? Vector3.zero : animVelocityOverride ?? rb.linearVelocity;
         float vx = Mathf.Abs(Vector3.Dot(vel, right)) + (animVelocityOverride.HasValue ? Mathf.Abs(Vector3.Dot(vel, depth)) : 0f);
         animator.SetFloat(HSpeed, vx, 0.12f, dt);                                  // m/s (seuils du Blend Tree en m/s)
-        animator.SetFloat(HVelY, rb.linearVelocity.y, 0.08f, dt);
-        animator.SetBool(HGrounded, grounded);
+        animator.SetFloat(HVelY, lobby ? 0f : rb.linearVelocity.y, 0.08f, dt);
+        animator.SetBool(HGrounded, grounded || lobby);
         animator.SetBool(HSlide, sliding);
         animator.SetBool(HGrapple, grappling);
         animator.SetBool(HEmote, emoting);

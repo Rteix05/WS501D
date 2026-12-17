@@ -24,3 +24,4 @@ n;date;parametre;avant;apres;mesure_cle_avant;mesure_cle_apres;resultat;decision
 23;2026-11-26 21:02;doubleJumpRatio;0.8;0.8;-;-;analyse : le double saut (0,44 m au total) est necessaire pour le palier du chateau (0,41 m);INCHANGE
 24;2026-11-26 21:04;(validation);;;;;valide par l'equipe : section 3 saut (apexGravityMul 0.7);CURRENT -> VALIDATED
 25;2026-11-26 21:06;grappleRange;1.15;0.95;grappin banc (ancre a 0,8 m);banc identique (ancre a portee) , pas encore teste dans le niveau;suspendu : changement de map demande;SUSPENDU (remis a 1.15 = VALIDATED)
+26;2026-12-17 11:00;doubleJump;false;true;-;-;remis : le tutoriel (ecrans de Mathys) apprend le double saut;CURRENT

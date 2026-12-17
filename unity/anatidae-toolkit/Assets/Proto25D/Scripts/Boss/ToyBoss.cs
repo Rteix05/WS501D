@@ -128,6 +128,7 @@ public class ToyBoss : MonoBehaviour
     // ------------------------------------------------------------------ boucle
     void Update()
     {
+        if (ToyScreens.InLobby) return;                                     // jouets dans le salon pour le lobby : le boss ne les voit pas
         if (Proto25DPlayer.All.Count > 0) { R = Proto25DPlayer.All[0].right; D = Proto25DPlayer.All[0].depth; }
         float dt = Time.deltaTime; stateT += dt;
         var party = ToyPartyManager.Instance;

@@ -121,6 +121,8 @@ public class ToyHud : MonoBehaviour
     {
         if (Proto25DPlayer.All.Count == 0) { Active = false; return; }
         if (ToyPartyManager.MasquerHud) return;   // écran titre ou pause ouverts : le menu prend tout l'écran
+        if (ToyDemo.Overlay) return;               // tuto : écran d'accueil ou de fin
+        bool tuto = ToyDemo.Active;
         Active = true;
         var scr = ToyScreens.Current;                                        // écrans plein cadre (titre, fin, scores) : pas de HUD
         if (scr == ToyScreens.Screen.Titre || scr == ToyScreens.Screen.Persos || scr == ToyScreens.Screen.Fin || scr == ToyScreens.Screen.Nom || scr == ToyScreens.Screen.Scores) return;
@@ -168,8 +170,8 @@ public class ToyHud : MonoBehaviour
         var tr = new Rect(W / 2 - 200, 18, 400, 124);
         var tm = GUI.matrix; GUIUtility.ScaleAroundPivot(new Vector2(beat, beat), tr.center);
         Card(tr, urgent ? Red : Gold, 38);
-        Outlined(new Rect(tr.x, tr.y + 8, tr.width, 66), string.Format("{0:00}:{1:00}", (int)(rest / 60), (int)(rest % 60)), 68, urgent ? Red : Color.white);
-        {   // jauge de la nuit : elle se vide vers la gauche, le petit soleil (l'aube) avance vers la droite
+        Outlined(new Rect(tr.x, tr.y + 8, tr.width, 66), tuto ? "--:--" : string.Format("{0:00}:{1:00}", (int)(rest / 60), (int)(rest % 60)), 68, tuto ? new Color(.73f, .7f, .82f) : urgent ? Red : Color.white);
+        if (!tuto) {   // jauge de la nuit : elle se vide vers la gauche, le petit soleil (l'aube) avance vers la droite
             float gx = tr.x + 36, gw = tr.width - 72, gy = tr.y + 78, f = Mathf.Clamp01(rest / totalSeconds);
             Box(new Rect(gx, gy, gw, 10), new Color(.05f, .03f, .12f, .85f), 5, Color.clear, 0);
             const int seg = 24;
@@ -177,12 +179,12 @@ public class ToyHud : MonoBehaviour
             Outlined(new Rect(gx + f * gw - 14, gy - 10, 28, 28), "☀", 22, Gold);
         }
         string mode = pm ? pm.ModeName : "";
-        Txt(new Rect(tr.x, tr.y + 92, tr.width, 26), mode.Length > 0 ? "AVANT L'AUBE  ·  " + mode : "AVANT L'AUBE", 19, new Color(.82f, .78f, 1f));
+        Txt(new Rect(tr.x, tr.y + (tuto ? 84 : 92), tr.width, 26), tuto ? "CHRONO EN PAUSE  ·  TUTO" : mode.Length > 0 ? "AVANT L'AUBE  ·  " + mode : "AVANT L'AUBE", 19, new Color(.82f, .78f, 1f));
         GUI.matrix = tm;
 
         // ---- niveau (haut droite)
         var nr = new Rect(W - 520, 18, 496, 112); Card(nr, Teal, 36);
-        var tag = new Rect(nr.x + 24, nr.y + 20, 150, 34); Box(tag, Teal, 17, Color.clear, 0); Txt(tag, "NIVEAU " + (room + 1), 20, new Color(.05f, .12f, .15f));
+        var tag = new Rect(nr.x + 24, nr.y + 20, tuto ? 230 : 150, 34); Box(tag, Teal, 17, Color.clear, 0); Txt(tag, tuto ? "NIVEAU 1 · TUTO" : "NIVEAU " + (room + 1), 20, new Color(.05f, .12f, .15f));
         Outlined(new Rect(nr.x + 20, nr.y + 46, nr.width - 40, 62), RoomName[room], room == 2 ? 36 : 50, Color.white, TextAnchor.MiddleRight);
 
         // ---- clés de la pièce : une étoile par clé
@@ -197,7 +199,8 @@ public class ToyHud : MonoBehaviour
             }
         }
 
-        // ---- progression de la maison (bas centre)
+        // ---- progression de la maison (bas centre) ; dans le tuto, la barre de dialogue prend sa place
+        if (tuto) { GUI.matrix = m; return; }
         float bw = 900, bx = W / 2 - bw / 2, by = 1080 - 96;
         Card(new Rect(bx, by, bw, 78), Gold, 36);
         int n = RoomName.Length; float x0 = bx + 70, x1 = bx + bw - 70, ly = by + 30;
