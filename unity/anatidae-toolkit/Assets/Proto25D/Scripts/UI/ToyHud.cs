@@ -124,6 +124,7 @@ public class ToyHud : MonoBehaviour
         if (ToyDemo.Overlay) return;               // tuto : écran d'accueil ou de fin
         bool tuto = ToyDemo.Active;
         Active = true;
+        if (ToyBoss.CinematicPlaying) return;                                 // cinématique de boss : bandes noires seules
         var scr = ToyScreens.Current;                                        // écrans plein cadre (titre, fin, scores) : pas de HUD
         if (scr == ToyScreens.Screen.Titre || scr == ToyScreens.Screen.Persos || scr == ToyScreens.Screen.Fin || scr == ToyScreens.Screen.Nom || scr == ToyScreens.Screen.Scores) return;
         scale = Screen.height / 1080f; var m = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));

@@ -1023,6 +1023,18 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - le rappel « hors cadre » se déclenchait (« RETOUR AU POINT DE REPRISE ») : il est coupé pendant le lobby, comme le boss et les passages ;
   - la caméra traînait dans le salon au départ : elle coupe net, avec `ToyCameraBlender34.Warped()`.
 
+## Apparition de Ginger comme dans le trailer (Rafael, 17/12/2026)
+- **Demande** : « dans la cuisine l'apparition de ginger bug, premièrement à son apparition il spawn sur lui-même dans le pot, alors qu'il doit faire comme dans le trailer en sortant ailleurs ; de plus après son apparition le pot est encore sur l'étagère alors que comme sur la vidéo il doit rouler par terre pour ne plus gêner ; dès qu'on arrive dans la cuisine il doit y avoir sa cinématique d'apparition ».
+- **Outil** : Claude Code (Opus 5.5) + Unity MCP (tests en jeu au ralenti, captures).
+- **Fait** (`ToyBoss.cs`, `IntroChat`) :
+  - le pot tremble, explose ;
+  - Ginger en jaillit (saut) et atterrit plus loin sur le plan de travail, face au joueur ;
+  - le couvercle retombe sur le plan de travail et y reste (os détaché du pot) ;
+  - le pot bascule, tombe par terre et roule jusqu'à s'arrêter hors du couloir de jeu ;
+  - le déclencheur est à l'entrée de la cuisine et attend la fin de la cinématique de passage ;
+  - caméra recadrée (plan de travail et sol dans le champ).
+- **Corrections en cours de route** : le premier cadrage était trop serré (sol hors champ), il a été reculé. Après une vidéo de contrôle (images capturées dans Unity à 24 i/s, montées avec ffmpeg), le saut de Ginger passait sous le HUD : cadrage remonté, bond abaissé, HUD caché pendant les cinématiques de boss (`ToyHud.cs`).
+
 ## Tuto : grimper, suite dans le couloir, passage sans téléportation (Rafael, 17/12/2026)
 - **Demandes** :
   - « C'EST PARTI ! » doit continuer la partie dans le couloir où le tuto s'arrête ;
