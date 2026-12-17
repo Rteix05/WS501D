@@ -15,7 +15,7 @@ using UnityEngine;
 [DefaultExecutionOrder(150)]
 public class ToyDepthAlign : MonoBehaviour
 {
-    [Tooltip("Aligner le modèle au milieu des étagères / plateformes")] public bool actif = true;
+    [Tooltip("Aligner le modèle au milieu des étagères / plateformes. 17/12/2026 : désactivé, il se trompait de meuble et décalait le jouet jusqu'à 25 cm du couloir (dessiné contre le mur ou dans le vide alors que la physique restait sur le couloir)")] public bool actif = false;
     [Tooltip("Décalage maximal en profondeur (m)")] public float decalageMax = 0.25f;
     [Tooltip("Profondeur au-delà de laquelle la surface est un sol (m) : on ne décale pas")] public float porteeSonde = 0.45f;
     [Tooltip("Lissage du décalage (s)")] public float lissage = 0.12f;

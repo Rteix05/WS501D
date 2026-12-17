@@ -70,6 +70,7 @@ public class ToyCameraBlender34 : MonoBehaviour
     [Header("Défilement automatique façon SpeedRunners")]
     [Tooltip("En OUT! (versus)")] public bool autoScrollVersus = true;
     [Tooltip("En solo / coop (sortie du cadre = -1 PV + fil de remontage)")] public bool autoScrollSoloCoop = true;
+    [Tooltip("En SOLO seulement (17/12/2026 : décoché, la caméra suit le jouet et ne part pas devant quand on s'arrête)")] public bool autoScrollSolo = false;
     [Tooltip("Délai avant que la caméra commence à avancer seule, en début de manche / après une reprise (s)")] public float scrollDelai = 2f;
     [Tooltip("Vitesse de départ du défilement (m/s ; course de Cosmo = 0,6)")] public float scrollVitesseDepart = 0.25f;
     [Tooltip("Accélération du défilement (m/s par seconde de manche)")] public float scrollAcceleration = 0.008f;
@@ -94,7 +95,25 @@ public class ToyCameraBlender34 : MonoBehaviour
     [Tooltip("Décoché (défaut) : la caméra garde son recul et les murs qui cachent les jouets s'effacent (trame). Coché : la caméra reste dans la pièce (glisse le long du couloir, puis se rapproche)")] public bool collisionMurs = false;
     public float rayonCollision = 0.06f;
     [Tooltip("Distance minimale caméra -> point visé (m)")] public float distanceMini = 0.35f;
+    [Tooltip("Coché : un mur de bout de pièce (départ contre le mur de la chambre) fait tourner la caméra autour du jouet au lieu de passer derrière")] public bool contournerMursDeBout = true;
+    [Tooltip("Rotation maximale autour du jouet pour contourner un mur de bout (°)")] [Range(10f, 90f)] public float orbiteMax = 75f;
+    [Tooltip("Lissage de cette rotation (s)")] public float orbiteLissage = 0.45f;
+    float orbit, orbitVel;
     readonly RaycastHit[] wallHits = new RaycastHit[16];
+
+    /// Un mur « de bout » (perpendiculaire au couloir) coupe-t-il le segment point visé -> caméra ?
+    bool EndWallBetween(Vector3 from, Vector3 offset, Vector3 R)
+    {
+        float len = offset.magnitude; if (len < 1e-4f) return false;
+        Vector3 dir = offset / len;
+        int n = Physics.SphereCastNonAlloc(from, rayonCollision, dir, wallHits, len, ToyCameraColliders.SceneMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            var h = wallHits[i];
+            if (h.collider && h.distance > 0f && ToyCameraColliders.IsWall(h.collider) && Mathf.Abs(Vector3.Dot(h.normal, R)) > 0.6f) return true;
+        }
+        return false;
+    }
 
     Camera cam; CinemachineBrain brain;
     Vector3 vel; float yVel, lookVel, look, recul = 1f, reculVel, anchorProg, roundTime, mirror, mirrorVel, flipT, startProg, pauseT; bool init, started;
@@ -230,7 +249,8 @@ public class ToyCameraBlender34 : MonoBehaviour
 
         if (!init && !started) startProg = leadProg;
         if (!started && Mathf.Abs(leadProg - startProg) > scrollDemarrage) started = true;
-        Scrolling = (versus ? autoScrollVersus : autoScrollSoloCoop) && started && pauseT <= 0f && roundTime > scrollDelai;
+        bool solo = party && party.mode == ToyPartyManager.Mode.Solo;
+        Scrolling = (versus ? autoScrollVersus : solo ? autoScrollSolo : autoScrollSoloCoop) && started && pauseT <= 0f && roundTime > scrollDelai;
         if (versus || Scrolling)
         {
             if (!init) anchorProg = centerProg;
@@ -286,6 +306,23 @@ public class ToyCameraBlender34 : MonoBehaviour
         Quaternion q1 = Quaternion.LookRotation(f0 - 2f * Vector3.Dot(f0, R) * R, u0 - 2f * Vector3.Dot(u0, R) * R);
         Quaternion rot = Quaternion.Slerp(q0, q1, mirror);
 
+        // mur de bout de pièce entre le jouet et la caméra (départ contre le mur gauche de la chambre) : la caméra
+        // tourne autour du jouet (vue plus de profil) au lieu de passer derrière le mur, puis revient à la vue 3/4 (17/12/2026)
+        if (contournerMursDeBout)
+        {
+            float rTest = init ? Mathf.Max(recul, reculMin) : reculMin, wantOrbit = 0f;
+            if (EndWallBetween(pivot, offset * rTest, R))
+            {
+                float s = Mathf.Abs(Vector3.Dot(Quaternion.AngleAxis(10f, Vector3.up) * offset, R)) < Mathf.Abs(Vector3.Dot(offset, R)) ? 1f : -1f;
+                wantOrbit = orbiteMax * s;
+                for (float a = 10f; a < orbiteMax; a += 10f)
+                    if (!EndWallBetween(pivot, Quaternion.AngleAxis(a * s, Vector3.up) * offset * rTest, R)) { wantOrbit = a * s; break; }
+            }
+            orbit = init ? Mathf.SmoothDamp(orbit, wantOrbit, ref orbitVel, orbiteLissage) : wantOrbit;
+            if (!init) orbitVel = 0f;
+            if (Mathf.Abs(orbit) > 0.01f) { var oq = Quaternion.AngleAxis(orbit, Vector3.up); offset = oq * offset; rot = oq * rot; }
+        }
+
         // zoom : le plus petit recul qui garde tous les jouets cadrés (pieds et tête) ; sinon le max (le distancé sort)
         float wantRecul = -1f, playersOnly = -1f;
         for (int i = 0; i < reculEssais; i++)
@@ -297,9 +334,10 @@ public class ToyCameraBlender34 : MonoBehaviour
             if (softPts.Count == 0 || Fits(softPts, cp, rot, margeCadrage)) { wantRecul = r; break; }
         }
         // les grappins ne font jamais reculer de plus de 30 % par rapport au cadrage des seuls jouets
-        if (wantRecul < 0f || (playersOnly > 0f && wantRecul > playersOnly * 1.3f)) wantRecul = playersOnly > 0f ? playersOnly : reculMax;
+        if (wantRecul < 0f || (playersOnly > 0f && wantRecul > playersOnly * 1.15f)) wantRecul = playersOnly > 0f ? playersOnly : reculMax;
         if (!init) { recul = wantRecul; reculVel = 0f; }
-        recul = Mathf.SmoothDamp(recul, wantRecul, ref reculVel, zoomSmooth);
+        // recule vite (garder tout le monde), revient lentement : pas d'effet de pompe quand un grappin entre et sort du cadre (17/12/2026)
+        recul = Mathf.SmoothDamp(recul, wantRecul, ref reculVel, wantRecul > recul ? zoomSmooth : zoomSmooth * 3f);
         Vector3 want = pivot + offset * recul;
 
         if (collisionMurs)

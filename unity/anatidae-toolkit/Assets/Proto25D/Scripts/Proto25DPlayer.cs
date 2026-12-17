@@ -317,7 +317,10 @@ public class Proto25DPlayer : MonoBehaviour
                 mantleCd = 0.3f; Mantled?.Invoke(); climbAnimT = 0.35f;
             }
         }
-        onWall = T.wallSlide && pushWall && vy < 0f && !InDown();
+        // agrippé au mur : seulement en vraie chute, loin du sol (17/12/2026 : au ras d'un obstacle, le jouet « restait en l'air »)
+        onWall = T.wallSlide && pushWall && vy < -0.25f && !InDown()
+              && !Physics.Raycast(transform.position + Vector3.up * 0.01f, Vector3.down, 0.18f, SolidMask, QueryTriggerInteraction.Ignore);
+        if (grounded) wallHopUsed = false;
         if (T.flowMovement) Flow(x, ref vx, ref vy, pushWall, dt);
 
         // saut (+ saut annulable, coyote time, tampon)
@@ -334,7 +337,14 @@ public class Proto25DPlayer : MonoBehaviour
                 }
                 oneShotLock = 0; Play("Jump", true); Jumped?.Invoke(false); if (animator) animator.SetTrigger(HJump);
             }
-            else if (T.wallJump && (!Auto || autoWallJump) && (wallSide != 0f || (T.flowMovement && wallCoyoteT > 0f)) && wallLock <= 0f)
+            else if (pushWall && !wallHopUsed && wallLock <= 0f)
+            {   // saut en poussant vers le mur (17/12/2026) : on monte le long du mur, sans être renvoyé en arrière ;
+                // le rattrapage de rebord fait le reste. Une fois par saut (rendu au sol).
+                wallHopUsed = true; buffer = 0; onWall = false; carry = false;
+                vy = Mathf.Max(vy, Mathf.Sqrt(2f * FreeG * jumpHeight * T.wallJumpHeightMul)); vx = 0f;
+                climbAnimT = 0.35f; Jumped?.Invoke(false); if (animator) animator.SetTrigger(HJump);
+            }
+            else if (T.wallJump && (!Auto || autoWallJump) && !pushWall && (wallSide != 0f || (T.flowMovement && wallCoyoteT > 0f)) && wallLock <= 0f)
             {   // saut mural : on repart à l'opposé du mur, double saut rendu
                 if (wallSide == 0f) wallSide = lastWallSide;                    // coyote : le mur vient d'être quitté
                 wallCoyoteT = 0f; wallRunT = 0f;
@@ -413,7 +423,7 @@ public class Proto25DPlayer : MonoBehaviour
     // ---------- flow façon Mirror's Edge (10/12/2026, T.flowMovement) ----------
     Vector3 groundNormal = Vector3.up;
     float landImpact; bool landedNow;
-    float wallRunT, wallCoyoteT, lastWallSide, prevVx; bool wallRunUsed;
+    float wallRunT, wallCoyoteT, lastWallSide, prevVx; bool wallRunUsed, wallHopUsed;
     public bool IsWallRunning => wallRunT > 0f;
     float wallRunDir;
     int diagN;
@@ -490,7 +500,8 @@ public class Proto25DPlayer : MonoBehaviour
         //    - ↑ maintenu face à un mur (au sol ou en l'air) : Cosmo monte le long du mur, sans élan ni saut préalable ;
         //    - ou arrivé vite contre un mur en l'air en poussant vers lui.
         float wallAhead = WallAhead(dir != 0f ? dir : facing);
-        bool upWall = wallAhead != 0f && InUpAny();
+        // (Z / W / ↑ sont aussi des touches de saut : maintenus avec le saut, ils ne lancent pas la course murale ; 17/12/2026)
+        bool upWall = wallAhead != 0f && InUpAny() && !JumpHeld();
         bool fastWall = !grounded && pushWall && vy > -0.2f && Mathf.Abs(vxBefore) >= T.wallRunMinSpeed;
         bool headroom = HeadFree(p, 0.04f);                          // pas de course murale sous un plafond (sinon elle se relance en boucle)
         if (canAct && T.wallRunTime > 0f && !wallRunUsed && wallRunT <= 0f && (upWall || fastWall) && headroom)
@@ -969,6 +980,7 @@ public class Proto25DPlayer : MonoBehaviour
     {
         var e = Event.current;
         if (e.type == EventType.KeyDown && e.keyCode == KeyCode.F1) { debugHud = !debugHud; e.Use(); }
+        if (ToyPartyManager.MasquerHud) return;   // menus ouverts (interface d'Adam) : pas d'aide de debug par-dessus
         GUI.color = new Color(1, 1, 1, 0.85f);
         if (!debugHud && (!ToyScreens.InGame || ToyHud.Active)) return;   // aide clavier : cachée sous les menus et quand le HUD est là (F1 la remontre)
         GUI.Label(new Rect(16, 12, 1400, 24), "PROTO 2,5D   |   ← → / Q D : courir   ↑ / Espace / F : sauter (↑ face à un mur = course murale)   ↓ / S : glisser (saut pendant la glissade = saut long ; en l'air = chute rapide)   saut contre un mur = saut mural   G / Maj : grappin (maintenir = lancer sur le point visé ; ↑ grimper, ↓ descendre ; saut = lâcher + saut ; lâcher = projection)   H : boost   R : reprise   F1 : debug");

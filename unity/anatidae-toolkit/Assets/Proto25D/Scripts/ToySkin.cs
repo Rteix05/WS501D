@@ -28,13 +28,45 @@ public class ToySkin : MonoBehaviour
     void Measure()
     {
         if (measured || !p || !p.animator) return;
-        original = p.animator.transform.parent; origParent = original.parent;
+        original = Top(p.animator.transform); origParent = original.parent;
         origLocalPos = original.localPosition; origLocalRot = original.localRotation; origLocalScale = original.localScale;
         var b = Bounds(original);
         bottomY = original.parent.InverseTransformPoint(new Vector3(b.center.x, b.min.y, b.center.z)).y;
         centerLocal = original.parent.InverseTransformPoint(b.center);
         height = p.height > 0f ? p.height : b.size.y;
+        foreach (var t in original.GetComponentsInChildren<Transform>(true))   // repère : le dos de Cosmo (sac à dos)
+            if (t.name == "Backpack" && BackDir(original, out var d)) { cosmoBack = d; hasCosmoBack = true; break; }
         measured = true;
+    }
+
+    // ------------------------------------------------------------------ sens du modèle (17/12/2026)
+    // Le dos du jouet (sac à dos de Cosmo, clé de remontage des autres) doit être du même côté que celui de Cosmo,
+    // mesuré dans le repère du Pivot (indépendant du sens de course). Sinon le perso court à reculons : on le retourne.
+    static Vector3 cosmoBack; static bool hasCosmoBack;
+    static readonly string[] BackParts = { "Backpack", "WindKey", "Key", "Cle_Rondelle", "Cle_Pivot", "Cle_Dos" };
+    bool BackDir(Transform root, out Vector3 dir)
+    {
+        dir = Vector3.zero;
+        Transform torso = null, back = null;
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (!torso && t.name == "Torso") torso = t;
+            if (!back) foreach (var n in BackParts) if (t.name == n) { back = t; break; }
+        }
+        if (!torso || !back || !p.pivot) return false;
+        var bb = back.GetComponent<Renderer>(); var tb = torso.GetComponent<Renderer>();
+        Vector3 bp = bb ? bb.bounds.center : back.position, tp = tb ? tb.bounds.center : torso.position;
+        dir = p.pivot.InverseTransformDirection(bp - tp); dir.y = 0f;
+        if (dir.sqrMagnitude < 1e-8f) return false;
+        dir.Normalize(); return true;
+    }
+
+    /// Objet le plus haut du modèle porté, juste sous le Pivot (échelle, puis orientation, puis modèle animé).
+    Transform Top(Transform t)
+    {
+        Transform stop = origParent ? origParent : p.pivot;
+        for (var x = t; x; x = x.parent) if (x.parent == stop) return x;
+        return t.parent;
     }
 
     static Bounds Bounds(Transform t)
@@ -59,7 +91,7 @@ public class ToySkin : MonoBehaviour
         Measure();
         var entry = List.persos[i];
         var pivotParent = origParent ? origParent : p.pivot;      // (l'original peut être rangé ailleurs)
-        Transform current = p.animator.transform.parent;
+        Transform current = Top(p.animator.transform);
 
         // range le modèle porté (l'original est gardé, les autres sont détruits)
         if (current == original && index < 0 && entry.nom == "Cosmo") { index = i; return; }   // Cosmo d'origine déjà porté
@@ -83,15 +115,25 @@ public class ToySkin : MonoBehaviour
             scaler = new GameObject("Echelle_0.15m_" + entry.nom).transform;
             scaler.SetParent(pivotParent, false);
             scaler.localRotation = origLocalRot; scaler.localPosition = Vector3.zero; scaler.localScale = Vector3.one;
-            var m = Instantiate(entry.modele, scaler, false); m.name = entry.nom + "_Modele";
+            // demi-tour (modèle exporté face à l'arrière) posé sur un objet intermédiaire : l'Animator réécrit à chaque image
+            // la rotation de la racine du modèle (le nœud racine du FBX y est fusionné), un Rotate dessus était effacé
+            // et DuckBot / Clic couraient à reculons (17/12/2026)
+            var orient = new GameObject("Orientation_" + entry.nom).transform;
+            orient.SetParent(scaler, false);
+            if (entry.rotationY != 0f) orient.localRotation = Quaternion.AngleAxis(entry.rotationY, scaler.InverseTransformDirection(pivotParent.up));
+            var m = Instantiate(entry.modele, orient, false); m.name = entry.nom + "_Modele";
             m.transform.localPosition = Vector3.zero;
-            if (entry.rotationY != 0f) m.transform.Rotate(Vector3.up, entry.rotationY, Space.World);   // modèle exporté face à l'arrière
             foreach (var c in m.GetComponentsInChildren<Collider>()) Destroy(c);
             an = m.GetComponentInChildren<Animator>(); if (!an) an = m.AddComponent<Animator>();
             if (entry.controleur) an.runtimeAnimatorController = entry.controleur;
             if (entry.avatar) an.avatar = entry.avatar;
             an.applyRootMotion = false; an.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             an.Update(0f);
+            if (hasCosmoBack && BackDir(m.transform, out var back))
+            {
+                float dot = Vector3.Dot(back, cosmoBack);
+                if (dot < 0f) orient.localRotation = Quaternion.AngleAxis(180f, scaler.InverseTransformDirection(pivotParent.up)) * orient.localRotation;
+            }
             // même hauteur que Cosmo, pieds et centre au même endroit
             var b = Bounds(scaler);
             float k = b.size.y > 1e-5f ? height / b.size.y * entry.echelle : 1f;
@@ -118,7 +160,7 @@ public class ToySkin : MonoBehaviour
     }
 
     /// Persos « en travaux » : visibles au choix du jouet mais pas jouables pour l'instant (11/12/2026 : Clic).
-    public static readonly string[] EnTravaux = { "Clic" };
+    public static readonly string[] EnTravaux = { };   // 17/12/2026 : Clic (le singe) devient jouable
     public static bool Locked(int i) => List && i >= 0 && i < Count && System.Array.IndexOf(EnTravaux, List.persos[i].nom) >= 0;
     public void Next(int step = 1)
     {

@@ -54,6 +54,11 @@ public class ToyOcclusionFader : MonoBehaviour
             for (int i = 0; i < n; i++)
             {
                 var col = hits[i].collider; if (!col || (ToyCameraColliders.IsWall(col) && !WallsToo)) continue;
+                // surface sur laquelle le jouet marche (couette du lit, étagère, tapis…) : la caméra regarde un peu du dessus,
+                // le rayon la frôle mais elle ne cache pas le jouet -> on ne l'efface pas (17/12/2026 : le lit « perdait » sa couverture)
+                if (col.bounds.max.y <= p.transform.position.y + 0.035f) continue;
+                // objet juste derrière le jouet (touché tout au bout du rayon) : il ne le cache pas non plus
+                if (hits[i].distance > len - 0.09f) continue;
                 // plus l'objet est proche de l'objectif, plus il s'efface (dither piloté par la distance)
                 Fade(col, Mathf.Clamp01(hits[i].distance / Mathf.Max(0.01f, len)));
             }
@@ -64,6 +69,9 @@ public class ToyOcclusionFader : MonoBehaviour
         // premier plan : tout objet (hors murs et sols) très proche de l'objectif et devant lui s'efface
         if (nearCameraDistance > 0f)
         {
+            float lowestFeet = float.MaxValue;
+            foreach (var p in Proto25DPlayer.All) if (p) lowestFeet = Mathf.Min(lowestFeet, p.transform.position.y);
+            if (lowestFeet == float.MaxValue) lowestFeet = float.MinValue;
             Vector3 fwd = cam.transform.forward;
             int q = Physics.OverlapSphereNonAlloc(o + fwd * nearCameraDistance * 0.5f, nearCameraDistance, near, ToyCameraColliders.SceneMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < q; i++)
@@ -71,6 +79,7 @@ public class ToyOcclusionFader : MonoBehaviour
                 var col = near[i]; if (!col || col.isTrigger || ToyCameraColliders.IsWall(col)) continue;
                 var b = col.bounds;
                 if (b.size.y < 0.04f || b.extents.magnitude > 1.2f) continue;      // sols, tapis, grands meubles porteurs
+                if (b.max.y <= lowestFeet + 0.035f) continue;                       // plus bas que les pieds des jouets (matelas, couette) : ne cache rien
                 Vector3 cp = b.ClosestPoint(o); float dist = Vector3.Dot(cp - o, fwd);
                 if (dist < -0.05f) continue;                                         // derrière l'objectif
                 Fade(col, Mathf.Clamp01(dist / nearCameraDistance) * 0.6f);

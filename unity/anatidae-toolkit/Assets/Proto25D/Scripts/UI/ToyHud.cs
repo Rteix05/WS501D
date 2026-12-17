@@ -31,6 +31,9 @@ public class ToyHud : MonoBehaviour
     public static float Remaining = 600f;
     void Update() { if (ToyScreens.InGame && !ToyDemo.Active && !ToyBoss.CinematicPlaying) t += Time.deltaTime; Remaining = Mathf.Max(0, totalSeconds - t); }
 
+    /// Remet le compte à rebours au départ (appelé par le menu au « COURS ! »).
+    public static void Relancer() { var h = FindFirstObjectByType<ToyHud>(); if (h) h.t = 0f; }
+
     /// Personnage joué : 0 Clic, 1 Kwak, 2 Cosmo, 3 Banane Agent (d'après le nom de l'objet ; Cosmo par défaut).
     static int CharIndex(Proto25DPlayer p)
     {
@@ -81,13 +84,29 @@ public class ToyHud : MonoBehaviour
     readonly System.Collections.Generic.Dictionary<Proto25DPlayer, int> lastHp = new System.Collections.Generic.Dictionary<Proto25DPlayer, int>();
     readonly System.Collections.Generic.Dictionary<Proto25DPlayer, float> hitAt = new System.Collections.Generic.Dictionary<Proto25DPlayer, float>();
 
-    /// Carte façon bande dessinée : ombre portée dure, fond dégradé, bande d'accent, contour épais.
+    /// Carte : ombre douce, fond en dégradé (violet nuit vers indigo), reflet vitré en haut, liseré lumineux de la couleur d'accent.
+    static Texture2D grad, gloss;
+    static Texture2D VGrad(Color top, Color bottom)
+    {
+        var t = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+        for (int i = 0; i < 64; i++) t.SetPixel(0, i, Color.Lerp(bottom, top, Mathf.SmoothStep(0, 1, i / 63f)));
+        t.Apply(); return t;
+    }
     static void Card(Rect r, Color accent, float radius = 30f)
     {
-        Box(new Rect(r.x + 5, r.y + 8, r.width, r.height), new Color(0, 0, 0, .38f), radius, Color.clear, 0);
-        Box(r, Panel, radius, Edge, 4);
-        Box(new Rect(r.x + 5, r.y + 5, r.width - 10, r.height * .42f), new Color(1, 1, 1, .07f), radius * .8f, Color.clear, 0);
-        Box(new Rect(r.x + radius, r.y + 6, r.width - 2 * radius, 5), accent, 2.5f, Color.clear, 0);
+        if (!grad) grad = VGrad(new Color(.25f, .21f, .44f, .96f), new Color(.09f, .07f, .19f, .96f));
+        if (!gloss) gloss = VGrad(new Color(1, 1, 1, .16f), new Color(1, 1, 1, 0f));
+        var R = new Vector4(radius, radius, radius, radius);
+        for (int i = 3; i >= 1; i--)                                                     // ombre douce en 3 couches
+            Box(new Rect(r.x - i * 2 + 2, r.y + i * 3, r.width + i * 4 - 4, r.height + i * 2), new Color(0, 0, 0, .13f), radius + i * 2, Color.clear, 0);
+        Box(new Rect(r.x - 3, r.y - 3, r.width + 6, r.height + 6), new Color(accent.r, accent.g, accent.b, .22f), radius + 3, Color.clear, 0);   // halo
+        GUI.DrawTexture(r, grad, ScaleMode.StretchToFill, true, 0, Color.white, Vector4.zero, R);
+        GUI.DrawTexture(new Rect(r.x + 4, r.y + 4, r.width - 8, r.height * .5f), gloss, ScaleMode.StretchToFill, true, 0, Color.white, Vector4.zero, R * .85f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1, 1, 1, .16f), new Vector4(2, 2, 2, 2), R);   // filet clair
+        GUI.DrawTexture(new Rect(r.x - 1, r.y - 1, r.width + 2, r.height + 2), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.05f, .03f, .12f, .9f), new Vector4(3, 3, 3, 3), R);
+        float w = Mathf.Min(r.width - 2 * radius, 160f);                                // barre d'accent centrée, qui brille
+        Box(new Rect(r.center.x - w / 2, r.y - 3, w, 7), accent, 3.5f, Color.clear, 0);
+        Box(new Rect(r.center.x - w / 2 + 6, r.y - 2, w - 12, 2), new Color(1, 1, 1, .55f), 1, Color.clear, 0);
     }
 
     void Outlined(Rect r, string s, int size, Color c, TextAnchor a = TextAnchor.MiddleCenter)
@@ -101,6 +120,7 @@ public class ToyHud : MonoBehaviour
     void OnGUI()
     {
         if (Proto25DPlayer.All.Count == 0) { Active = false; return; }
+        if (ToyPartyManager.MasquerHud) return;   // écran titre ou pause ouverts : le menu prend tout l'écran
         Active = true;
         var scr = ToyScreens.Current;                                        // écrans plein cadre (titre, fin, scores) : pas de HUD
         if (scr == ToyScreens.Screen.Titre || scr == ToyScreens.Screen.Persos || scr == ToyScreens.Screen.Fin || scr == ToyScreens.Screen.Nom || scr == ToyScreens.Screen.Scores) return;
@@ -124,6 +144,7 @@ public class ToyHud : MonoBehaviour
             var pc = PlayerCol[Mathf.Clamp(p.playerIndex, 0, 3)];
             var r = new Rect(24, y, 380, 96); Card(r, pc, 44);
             Face(new Rect(r.x + 10, r.y + 14, 72, 72), p, 5);
+            var jt = new Rect(r.x + 22, r.yMax - 22, 48, 26); Box(jt, pc, 13, new Color(.05f, .03f, .12f), 3); Txt(jt, "J" + (p.playerIndex + 1), 18, Color.white);
             if (versus) Outlined(new Rect(r.x + 100, r.y + 6, 260, r.height), pm.IsOut(p) ? "OUT !" : "EN JEU", 38, pm.IsOut(p) ? Red : Teal, TextAnchor.MiddleLeft);
             else
             {
@@ -147,16 +168,17 @@ public class ToyHud : MonoBehaviour
         var tr = new Rect(W / 2 - 200, 18, 400, 124);
         var tm = GUI.matrix; GUIUtility.ScaleAroundPivot(new Vector2(beat, beat), tr.center);
         Card(tr, urgent ? Red : Gold, 38);
-        Outlined(new Rect(tr.x, tr.y + 10, tr.width, 66), string.Format("{0:00}:{1:00}", (int)(rest / 60), (int)(rest % 60)), 68, urgent ? Red : Color.white);
-        for (int i = 0; i < 10; i++)
-        {
-            bool on = rest / totalSeconds > i / 10f;
-            var sc = Color.Lerp(Red, Teal, i / 9f); if (!on) sc = Dim;
-            Box(new Rect(tr.x + 28 + i * 34.5f, tr.y + 78, 29, 10), sc, 5, Color.clear, 0);
+        Outlined(new Rect(tr.x, tr.y + 8, tr.width, 66), string.Format("{0:00}:{1:00}", (int)(rest / 60), (int)(rest % 60)), 68, urgent ? Red : Color.white);
+        {   // jauge de la nuit : elle se vide vers la gauche, le petit soleil (l'aube) avance vers la droite
+            float gx = tr.x + 36, gw = tr.width - 72, gy = tr.y + 78, f = Mathf.Clamp01(rest / totalSeconds);
+            Box(new Rect(gx, gy, gw, 10), new Color(.05f, .03f, .12f, .85f), 5, Color.clear, 0);
+            const int seg = 24;
+            for (int i = 0; i < seg; i++) { float a = i / (float)seg; if (a >= f) break; Box(new Rect(gx + 2 + a * (gw - 4), gy + 2, (gw - 4) / seg - 1, 6), Color.Lerp(Red, Teal, a), 3, Color.clear, 0); }
+            Outlined(new Rect(gx + f * gw - 14, gy - 10, 28, 28), "☀", 22, Gold);
         }
-        Txt(new Rect(tr.x, tr.y + 90, tr.width, 28), "AVANT L'AUBE", 21, new Color(.82f, .78f, 1f));
+        string mode = pm ? pm.ModeName : "";
+        Txt(new Rect(tr.x, tr.y + 92, tr.width, 26), mode.Length > 0 ? "AVANT L'AUBE  ·  " + mode : "AVANT L'AUBE", 19, new Color(.82f, .78f, 1f));
         GUI.matrix = tm;
-        if (pm) Txt(new Rect(tr.x, tr.yMax + 6, tr.width, 24), pm.ModeName, 18, new Color(.82f, .78f, 1f, .85f));
 
         // ---- niveau (haut droite)
         var nr = new Rect(W - 520, 18, 496, 112); Card(nr, Teal, 36);
@@ -176,24 +198,25 @@ public class ToyHud : MonoBehaviour
         }
 
         // ---- progression de la maison (bas centre)
-        float bw = 980, bx = W / 2 - bw / 2, by = 1080 - 126;
-        Card(new Rect(bx, by, bw, 104), Gold, 44);
-        int n = RoomName.Length; float x0 = bx + 80, x1 = bx + bw - 80, ly = by + 52;
+        float bw = 900, bx = W / 2 - bw / 2, by = 1080 - 96;
+        Card(new Rect(bx, by, bw, 78), Gold, 36);
+        int n = RoomName.Length; float x0 = bx + 70, x1 = bx + bw - 70, ly = by + 30;
         float prog = room + Mathf.Clamp01((lead - RoomX[room]) / Mathf.Max(0.1f, RoomX[room + 1] - RoomX[room]));
-        Box(new Rect(x0, ly - 7, x1 - x0, 14), Dim, 7, new Color(.08f, .06f, .18f), 3);
+        Box(new Rect(x0, ly - 6, x1 - x0, 12), new Color(.05f, .03f, .12f, .9f), 6, Color.clear, 0);
         float fx = Mathf.Lerp(x0, x1, Mathf.Clamp01(prog / (n - 1)));
-        Box(new Rect(x0, ly - 7, Mathf.Max(14, fx - x0), 14), Gold, 7, Color.clear, 0);
-        Box(new Rect(x0 + 4, ly - 5, Mathf.Max(8, fx - x0 - 8), 4), new Color(1, 1, 1, .45f), 2, Color.clear, 0);
+        Box(new Rect(x0, ly - 6, Mathf.Max(12, fx - x0), 12), Gold, 6, Color.clear, 0);
+        Box(new Rect(x0 + 4, ly - 4, Mathf.Max(6, fx - x0 - 8), 3), new Color(1, 1, 1, .5f), 2, Color.clear, 0);
         for (int i = 0; i < n; i++)
         {
             float nx = Mathf.Lerp(x0, x1, i / (float)(n - 1)); bool done = i < room, cur = i == room;
-            float sz = cur ? 34 + 4 * Mathf.Sin(Time.time * 4f) : 26;
-            Box(new Rect(nx - sz / 2, ly - sz / 2, sz, sz), cur ? Teal : done ? Gold : Dim, sz / 2, new Color(.08f, .06f, .18f), 4);
-            Txt(new Rect(nx - 70, ly + 22, 140, 24), RoomShort[i], cur ? 21 : 17, cur ? Color.white : new Color(.7f, .68f, .88f));
+            float sz = cur ? 28 + 3 * Mathf.Sin(Time.time * 4f) : 20;
+            if (cur) Box(new Rect(nx - sz / 2 - 6, ly - sz / 2 - 6, sz + 12, sz + 12), new Color(Teal.r, Teal.g, Teal.b, .3f), sz / 2 + 6, Color.clear, 0);
+            Box(new Rect(nx - sz / 2, ly - sz / 2, sz, sz), cur ? Teal : done ? Gold : Dim, sz / 2, new Color(.05f, .03f, .12f), 3);
+            Txt(new Rect(nx - 70, ly + 16, 140, 24), RoomShort[i], cur ? 19 : 15, cur ? Color.white : new Color(.7f, .68f, .88f, .85f));
         }
         float bobT = Mathf.Sin(Time.time * 5f) * 4f;
-        var tok = new Rect(Mathf.Clamp(fx, x0, x1) - 32, ly - 90 + bobT, 64, 64); Face(tok, Proto25DPlayer.All[0], 4);
-        Txt(new Rect(tok.x, tok.yMax - 4, tok.width, 22), "▼", 22, Color.white);
+        var tok = new Rect(Mathf.Clamp(fx, x0, x1) - 26, ly - 78 + bobT, 52, 52); Face(tok, Proto25DPlayer.All[0], 4);
+        Txt(new Rect(tok.x, tok.yMax - 6, tok.width, 20), "▼", 18, Color.white);
 
         // ---- autocollant « VITE !! » quand le temps ou les vies s'épuisent
         if (urgent || lowLife)
@@ -206,17 +229,6 @@ public class ToyHud : MonoBehaviour
             GUI.matrix = sm;
         }
 
-        // ---- pastilles des joueurs (bas gauche)
-        float px = 24;
-        foreach (var p in Proto25DPlayer.All)
-        {
-            var pc = PlayerCol[Mathf.Clamp(p.playerIndex, 0, 3)];
-            Box(new Rect(px + 3, 1080 - 88 + 6, 150, 68), new Color(0, 0, 0, .35f), 34, Color.clear, 0);
-            Box(new Rect(px, 1080 - 88, 150, 68), Panel, 34, pc, 4);
-            Face(new Rect(px + 6, 1080 - 82, 56, 56), p, 3);
-            Outlined(new Rect(px + 66, 1080 - 88, 80, 68), "J" + (p.playerIndex + 1), 32, pc, TextAnchor.MiddleLeft);
-            px += 166;
-        }
         GUI.matrix = m;
     }
 }

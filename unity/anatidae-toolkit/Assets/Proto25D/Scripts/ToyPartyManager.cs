@@ -40,7 +40,7 @@ public class ToyPartyManager : MonoBehaviour
     {
         skinsStarted = true;
         if (ToySkin.Count == 0) return;
-        foreach (var p in Proto25DPlayer.All) if (p) SkinOf(p).Apply(ToySkin.Saved(p.playerIndex, p.playerIndex == 0 ? ToySkin.IndexOf("Cosmo") : ToySkin.IndexOf("DuckBot")));   // (Clic : en travaux)
+        foreach (var p in Proto25DPlayer.All) if (p) SkinOf(p).Apply(ToySkin.Saved(p.playerIndex, p.playerIndex == 0 ? ToySkin.IndexOf("Cosmo") : ToySkin.IndexOf("DuckBot")));
     }
     void CycleSkin(int playerIndex)
     {
@@ -312,7 +312,7 @@ public class ToyPartyManager : MonoBehaviour
         }
     }
 
-    void ResetRound()
+    public void ResetRound()
     {
         StopAllCoroutines();
         outPlayers.Clear(); busy.Clear(); offTime.Clear(); crumbs.Clear();
@@ -337,7 +337,7 @@ public class ToyPartyManager : MonoBehaviour
     /// Ajoute J2 s'il n'existe pas (un 2e téléphone rejoint, ou J2 appuie sur un bouton à l'écran titre).
     public void EnsurePlayer2() { if (Proto25DPlayer.All.Count < 2) TogglePlayer2(); }
 
-    void TogglePlayer2()
+    public void TogglePlayer2()
     {
         if (Proto25DPlayer.All.Count > 1)
         {
@@ -363,8 +363,11 @@ public class ToyPartyManager : MonoBehaviour
 
     public bool IsOut(Proto25DPlayer p) => outPlayers.Contains(p);
 
+    /// Interface des menus : cache cet affichage (et le HUD) pendant que l'écran titre ou la pause est ouvert.
+    public static bool MasquerHud;
     void OnGUI()
     {
+        if (MasquerHud) return;
         if (!ToyHud.Active) DebugHud();
         DrawBanner();
     }

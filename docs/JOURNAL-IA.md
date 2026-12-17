@@ -888,3 +888,56 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - le `.blend` de Rahman est en Blender 5.2 : ne pas l'enregistrer avec la 5.1 (on lui laisse un script à lancer) ;
   - un objet d'une collection exclue du calque de vue garde un `matrix_world` périmé dans Blender : utiliser `matrix_basis`.
 
+## Ambiance du jardin (Adam, 11/12/2026)
+- **Demande** (« commence par l'ambiance du jardin ») : point 1 de la liste d'Adam dans `docs/JARDIN-CHANGEMENTS-EQUIPE.md`. Outil : Claude Code (Unity par la ligne de commande, captures en Play).
+- **`ToyAmbiance`** : 6ᵉ pièce « Jardin (soleil rasant orange, ciel violet) », repérée par `Map_JD_Jardin`. Lumière de fin de journée : soleil bas, orangé et doux, qui vient de la droite (comme `JD_LUM_Couchant`), ciel violet, sol vert-gris, brouillard rose au loin, et une teinte chaude modérée. La première version (orange 1,9, saturation +18, chaud +10) rendait tout rouge et l'herbe noire : elle a été adoucie après les captures. Une scène qui a déjà une liste de pièces reçoit le jardin toute seule, sans que ses réglages soient remis à zéro (`CompleterPieces`).
+- **Lumières du jardin** : depuis le découpage des scènes, les lumières des pièces sont rangées dans la scène Lumières (objet `Lumieres`). Celles du jardin n'y étaient pas. Nouveau menu **« 12. Lumières des pièces ajoutées (scène Lumières) »** : il lit `Map/*_info.json`, crée les lumières qui manquent (mêmes règles que `BuildLights`, position convertie par les repères `REF_` du décor), puis les adoucit comme les autres (`Tune`). Il ne touche pas aux lumières existantes et peut être relancé sans risque. Le menu 10 l'appelle aussi. Les 10 lumières `JD_LUM_*` ont été ajoutées, et vérifiées : aucune lumière existante n'a changé.
+- **Piège rencontré** : en changeant de branche avec Unity ouvert, Unity a recréé `JD_Jardin.fbx.meta` avec un autre identifiant (guid). Le jardin apparaissait alors sans aucun mesh, et les `.meta` des autres décors revenaient aux réglages d'import par défaut. Solution : `git checkout` des `.meta`, puis réimport. *À retenir : faire `git pull` et `git lfs pull` avec Unity fermé, ou vérifier ensuite que `git status` ne montre aucun `.meta` modifié.*
+- **Vérifié en Play** : téléportation au fond du salon puis à trois endroits du jardin. L'ambiance passe bien du salon au jardin (fondu). 0 nouvelle erreur. La caméra de jeu reste bloquée à x ≈ 59 (rail de Rafael, pas encore prolongé) : les captures ont été faites avec une caméra placée comme au salon.
+- **Reste à voir** : la pelouse reste très sombre (matériau de Rahman, pas l'éclairage) ; la pile de journaux devient presque blanche au soleil.
+
+## Interface des menus (Adam, 11/12/2026)
+- **Demande** : l'interface des menus (pas le HUD de la partie) : écran d'accueil avec JOUER, choix du mode, pause (reprendre, recommencer, quitter), paramètres avec la difficulté, et des bonus d'interface. Puis, après la fusion de la PR n°8 (HUD de Rahman) : appliquer aux menus le même design que le HUD. Outil : Claude Code (Unity par la ligne de commande, captures de la vue Game en 1920 × 1080).
+- **Ce qui est fait** (`Scripts/Interface/`, rien d'ajouté aux scènes) :
+  - `ToyMenu` : écran titre (logo OUT!, Cosmo qui tourne sur un socle doré, décor flouté derrière), modes Solo / Coop / OUT! avec les visages du HUD, décompte 3-2-1-COURS !, pause avec le résumé de la partie, confirmation avant de quitter ou de recommencer, retour au titre après 60 s sans action ;
+  - `ToyGameSettings` : difficulté Facile / Normal / Difficile / Panique (vies, délai du fil de remontage, vitesse des dangers), volume, secousses de l'écran, qualité, gardés dans les PlayerPrefs ;
+  - `ToyUIKit` : formes dessinées par le code, sons d'interface synthétisés.
+- **Corrections demandées par l'équipe** : pas de cœurs ni de chrono dans les menus (c'est le HUD) ; crédits avec les prénoms seulement, sans détailler qui a fait quoi ; le premier design « verre » a été jugé trop simple : il reprend maintenant le style du HUD (cartes nuit violette à bord lavande, ombre portée dure, bande d'accent, textes cernés, autocollant rose, segments colorés).
+- **Branchements** : le HUD se cache quand un menu est ouvert, et son compte à rebours repart au « COURS ! » (`ToyHud.Relancer`). `ToyPartyManager` : `ResetRound` et `TogglePlayer2` deviennent publics, et un drapeau `MasquerHud` est ajouté.
+- **Piège** : les textes d'une page désactivée mesurent 0 de large (TextMeshPro). Les pages restent donc actives pendant leur construction. Vérifier les captures avec la vue Game en 16:9 : sinon l'image est déformée.
+
+## Persos qui couraient à reculons et caméra du départ (Adam, 17/12/2026)
+- **Demande** : DuckBot, Banane et les autres jouets courent à l'envers avec des animations bizarres (en solo comme en multi), seul Cosmo marche bien. Au début de la partie, la caméra rentre dans le mur. Outil : Claude Code (Blender 5.2 en arrière-plan pour mesurer les modèles et la map).
+- **Analyse** :
+  - les modèles source ne sont pas en cause : DuckBot, Clic et Banane regardent dans le sens opposé à Cosmo, et leurs courses sont justes (le pied d'appui part vers l'arrière) ;
+  - le bug venait du jeu. Unity fusionne le nœud racine du FBX avec l'objet qui porte l'Animator, et chaque clip réécrit la rotation de cette racine à chaque image. Le demi-tour `rotationY = 180` de `ToySkin` était posé sur cet objet : il était donc effacé, et le jouet courait à reculons ;
+  - au départ, le point visé est à 0,3 m du mur gauche de la chambre, alors que la vue 3/4 place la caméra 1 à 1,8 m derrière, de l'autre côté du mur (collision `Col_Mur_Chambre_Gauche`).
+- **Corrections** :
+  - `ToySkin` : le demi-tour est posé sur un objet intermédiaire (`Orientation_<perso>`, entre l'échelle et le modèle), que l'animation ne touche pas. La recherche du modèle porté remonte jusqu'à l'objet placé sous le Pivot ;
+  - `ToyCameraBlender34` : nouvelle option `contournerMursDeBout` (cochée par défaut, `orbiteMax` 75°, `orbiteLissage` 0,45 s). Quand un mur de bout de pièce se trouve entre le point visé et la caméra, celle-ci tourne autour du jouet (vue plus de profil) au lieu de passer derrière, puis revient en douceur à la vue 3/4 ;
+  - `ToyMenu` se retire quand les écrans de Rafael (`ToyScreens`) sont présents, pour ne pas avoir deux écrans titre l'un sur l'autre.
+- **Vérifié** : compilation des scripts du jeu avec le compilateur de Unity, sans erreur. **À tester en jeu** : DuckBot et Banane en solo et à deux, et le départ dans la chambre.
+
+## Persos et gameplay contre les murs (Adam, 17/12/2026, suite)
+- **Demande** : les jouets (singe, Kwak, Banane) courent encore à l'envers ; en sautant contre un mur ils sont renvoyés en arrière, et ils restent parfois en l'air. Rendre le singe (Clic) jouable. Outils : Claude Code, CLI Unity (`unity command`, paquet `com.unity.pipeline`) pour lancer le jeu, piloter J1 et filmer les jouets de près, Blender 5.2 en arrière-plan pour revoir les animations source.
+- **Ce qui a été mesuré** :
+  - les animations des GLB/FBX sont correctes : rendues de côté dans Blender, Kwak et le singe courent normalement ;
+  - `rotationY` de la liste des persos était faux pour Banane (180 au lieu de 0) ;
+  - la physique est la même pour tous les jouets. Les soucis contre les murs touchent aussi Cosmo : en l'air contre un mur, le saut déclenchait un saut mural (recul de 0,75 m/s et 0,16 s sans contrôle), le jouet s'agrippait et glissait à 0,35 m/s (plus d'une seconde suspendu au ras d'un obstacle), et Z (saut sur AZERTY) servait aussi de « haut », ce qui lançait une course murale.
+- **Corrections** :
+  - `ToySkin` : le sens du modèle est mesuré au moment de le porter (dos = sac à dos de Cosmo, clé de remontage des autres) et comparé à Cosmo, au lieu de faire confiance à `rotationY` ;
+  - Clic n'est plus « en travaux » (`ToySkin.EnTravaux` vide, ruban retiré de l'écran titre) ;
+  - `Proto25DPlayer` : sauter en poussant vers un mur fait monter le long du mur, une fois par saut, et le rattrapage de rebord fait le reste. Le saut mural ne part qu'en lâchant la direction du mur ou en poussant à l'opposé. On ne s'agrippe au mur qu'en vraie chute, à plus de 18 cm du sol. Z / W / ↑ maintenus avec le saut ne lancent plus la course murale.
+- **Vérifié en jeu** (pilotage par la CLI) : les quatre jouets courent face à leur direction, à gauche comme à droite, avec la même orientation pour J1 et J2. Sur le même parcours, le temps suspendu en l'air contre un obstacle passe de 0,49 s à 0. Compilation sans erreur, console sans erreur.
+
+## Couverture du lit, caméra, dérive et HUD (Adam, 17/12/2026, suite)
+- **Demande** : le lit « perd sa couverture » (décor tramé, à moitié effacé), la caméra se resserre par moments, le jeu « part à gauche » sans qu'on bouge, et rendre l'interface plus belle. Outils : Claude Code et la CLI Unity, pour lancer le jeu, poser le jouet sur le lit et mesurer.
+- **Couverture du lit** : `ToyOcclusionFader` effaçait la couette, le matelas et la rayure, car le rayon caméra → jouet frôle la surface où le jouet marche. Ce qui est plus bas que ses pieds (sol, couette, étagère), ou juste derrière lui, n'est plus effacé. Les vrais obstacles devant la caméra le restent.
+- **« Le jeu part à gauche »** : en solo, la caméra défilait toute seule 2 s après le départ (défilement automatique, pensé pour le coop et OUT!). Le jouet restait immobile (dérive mesurée nulle), c'est le cadre qui s'en allait. Le défilement est coupé en solo (`autoScrollSolo`, décoché). En coop et en OUT! il ne change pas.
+- **Caméra qui se resserre** : le recul pompait quand un grappin ou un point d'intérêt entrait puis sortait du cadre. Elle recule toujours vite mais revient trois fois plus lentement, et le cadrage cible est moins large (1,15 au lieu de 1,3). Mesure sur 25 s de course dans la chambre et le couloir : aucune inversion de zoom, jouet entre 41 et 58 % de l'écran.
+- **HUD (`ToyHud`)** :
+  - cartes en dégradé avec reflet, ombre douce et halo de couleur ;
+  - le chrono a une jauge de la nuit avec un soleil, et le mode de jeu dans la carte ;
+  - barre des pièces plus fine, qui cache moins le jeu ;
+  - étiquette J1 / J2 sur le portrait ; les pastilles en double du bas à gauche sont retirées.
+- **Jouet dessiné hors de la map** (sous le lit, contre le mur du fond) : `ToyDepthAlign` décalait le modèle jusqu'à 25 cm en profondeur pour le « centrer » sur l'étagère visible, et se trompait de meuble, même sur des sols (palier de la cuisine, couloir du bas). Il est désactivé (`actif = false`). Le jouet est dessiné sur le couloir de jeu, là où sont ses collisions (décalage mesuré : 0 sur le parcours).

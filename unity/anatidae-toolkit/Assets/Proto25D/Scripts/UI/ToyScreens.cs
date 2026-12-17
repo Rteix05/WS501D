@@ -343,7 +343,7 @@ public class ToyScreens : MonoBehaviour
         for (int i = 0; i < 4; i++)
         {
             var hr = new Rect(40 + i * 96, 1080 - 210 + 8 * Mathf.Sin(t * 3f + i), 84, 84); Head(hr, i, PlayerCol[i]);
-            if (i == 0)                                                    // Clic : en travaux pour l'instant
+            if (ToySkin.EnTravaux.Length > 0 && i == 0)                     // Clic : jouable depuis le 17/12/2026
             {
                 Box(hr, new Color(.08f, .06f, .16f, .7f), 42, Color.clear, 0);
                 var m = GUI.matrix; GUIUtility.RotateAroundPivot(-12f, hr.center);
@@ -351,7 +351,7 @@ public class ToyScreens : MonoBehaviour
                 GUI.matrix = m;
             }
         }
-        Txt(new Rect(40, 1080 - 118, 460, 30), "Kwak, Cosmo et Agent Banane (Clic arrive bientôt)", 19, Lilac, TextAnchor.MiddleLeft);
+        Txt(new Rect(40, 1080 - 118, 460, 30), "Clic, Kwak, Cosmo et Agent Banane", 19, Lilac, TextAnchor.MiddleLeft);
     }
 
     void DrawPersos(float W, float t)
