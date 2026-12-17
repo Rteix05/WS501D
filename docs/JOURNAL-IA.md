@@ -1008,6 +1008,7 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - Photos de la cheminée et de la bibliothèque : cartes postales du frigo, Lisbonne et Le Caire.
   - Rebord de fenêtre du salon : dessin de voiture.
   - Photo de la commode de l'étage : famille à la plage.
+  - Chambre : les deux dessins blancs au-dessus du bac du départ reçoivent la famille et la voiture.
   - Les 7 affiches scotchées du couloir de l'étage reçoivent des dessins d'enfant (OUT!, famille, voiture) et des cartes postales (New York, Tokyo, Troyes, Paris). Elles sont posées entières sur le papier blanc.
   - Les 9 images du frigo sont ajoutées à `Resources/Tableaux` (JPEG 640 px).
   - Vérifié en jeu : affiches et photo de l'étage, mur du salon, bibliothèque, rebord.
