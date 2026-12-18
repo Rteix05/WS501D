@@ -108,6 +108,13 @@ public static class Proto25DReworkBuilder
                     case "instable":
                         var un = slab.gameObject.AddComponent<ToyUnstable>();
                         un.visuals = DecorNear(p.x0, p.x1, p.h - 0.25f, p.h + 0.05f, "Coussin", "coussin").Select(m => m.transform).ToArray(); break;
+                    case "rabats":   // carton ouvert : ses rabats se plient quand le jouet atterrit dessus et se redressent quand il saute (ToyFlaps)
+                        var fl = slab.gameObject.AddComponent<ToyFlaps>();
+                        var flapRs = DecorNear(p.x0 - 0.05f, p.x1 + 0.05f, p.h - 0.1f, p.h + 0.4f, "Rabat");
+                        fl.flaps = flapRs.Select(m => m.transform).ToArray(); fl.axis = depth;
+                        float uMid = (Vector3.Dot(P(p.x0, 0), right) + Vector3.Dot(P(p.x1, 0), right)) * 0.5f;
+                        fl.hinges = flapRs.Select(m => Vector3.Dot(m.bounds.center, right) < uMid ? P(p.x0, p.h) : P(p.x1, p.h)).ToArray();   // la charnière est le bord du carton le plus proche
+                        break;
                     case "caisse":   // volume VISIBLE qui comble un trou du décor : pile de journaux ficelée (jardin), pas de plateforme invisible
                         ToyProps.NewspaperStack(r, (P(p.x0, 0f) + P(p.x1, p.h)) * 0.5f, Mathf.Abs(Vector3.Dot(P(p.x1, 0f) - P(p.x0, 0f), right)), p.h, Depth * 0.9f, right, depth, M("M_Pages_Papier"), M("N3_Pot_Ficelle"));
                         break;
