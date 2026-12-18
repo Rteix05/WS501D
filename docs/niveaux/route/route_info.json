@@ -1,0 +1,139 @@
+{
+ "piece": "RT_Route",
+ "bounds_x": [
+  75.5,
+  99.5
+ ],
+ "lane_y": 2.15,
+ "sol_h": -2.6,
+ "joueur_depart_x": 77.0,
+ "vitesse_moyenne": 0.52,
+ "duree_s": 45,
+ "camion": {
+  "glb": "blender/Camion_Demenagement.glb",
+  "longueur": 4.2,
+  "avant": "+X",
+  "echelle": 1.0,
+  "lance_par": "l'arriere (rampe de chargement qui se releve)",
+  "clips": [
+   "Roulage",
+   "Lancer",
+   "Gyrophare"
+  ],
+  "avance_sur_joueur": 4.6
+ },
+ "objets": [
+  "Objet_Carton",
+  "Objet_Carton_Ferme",
+  "Objet_Lampe",
+  "Objet_Plante",
+  "Objet_Coussin",
+  "Objet_Cadre",
+  "Objet_Valise",
+  "Objet_Peluche",
+  "Objet_Livres",
+  "Objet_Casserole",
+  "Objet_Vase",
+  "Objet_Chaussure",
+  "Objet_Cintre",
+  "Objet_Parapluie",
+  "Objet_Tapis",
+  "Objet_Fauteuil",
+  "Objet_Miroir",
+  "Objet_Tabouret"
+ ],
+ "arrivee": {
+  "x": 98.3,
+  "quoi": "bouche d'egout ouverte"
+ },
+ "evenements": [
+  {
+   "t": 6.0,
+   "type": "valise",
+   "action": "avancer ou reculer : l'ombre au sol avertit 0,8 s avant l'impact de la valise",
+   "x_impact": 82.32,
+   "largeur": 0.9,
+   "hauteur": 0.3
+  },
+  {
+   "t": 12.0,
+   "type": "casseroles",
+   "action": "sauter : 3 casseroles roulent vers le joueur",
+   "x_impact": 85.84,
+   "largeur": 1.6,
+   "hauteur": 0.18
+  },
+  {
+   "t": 18.0,
+   "type": "lampe",
+   "action": "glisser : lampe de chevet qui tournoie a mi-hauteur",
+   "x_impact": 88.76,
+   "largeur": 0.5,
+   "hauteur": 0.35
+  },
+  {
+   "t": 18.8,
+   "type": "coussin",
+   "action": "enchainer apres la lampe (combo)",
+   "x_impact": 88.98,
+   "largeur": 0.9,
+   "hauteur": 0.3
+  },
+  {
+   "t": 21.0,
+   "type": "livres",
+   "action": "ne pas marcher dessus : la pile de livres fait deraper (controle perdu 1 s)",
+   "x_impact": 89.92,
+   "largeur": 0.5,
+   "hauteur": 0.05
+  },
+  {
+   "t": 24.0,
+   "type": "plots",
+   "action": "respiration : 3 plots a sauter, bouche d'egout fermee a cote",
+   "x_impact": 91.48,
+   "largeur": 1.4,
+   "hauteur": 0.4
+  },
+  {
+   "t": 28.0,
+   "type": "carton",
+   "action": "double saut : le carton s'ecrase et bloque la voie",
+   "x_impact": 93.96,
+   "largeur": 0.9,
+   "hauteur": 0.36
+  },
+  {
+   "t": 31.0,
+   "type": "plante",
+   "action": "plante en pot qui roule : sauter au bon moment, ou la prendre comme tremplin",
+   "x_impact": 95.72,
+   "largeur": 0.9,
+   "hauteur": 0.24
+  },
+  {
+   "t": 33.5,
+   "type": "chaussure",
+   "action": "basket lancee en cloche : s'arreter net, elle atterrit devant",
+   "x_impact": 96.62,
+   "largeur": 0.5,
+   "hauteur": 0.2
+  },
+  {
+   "t": 36.0,
+   "type": "rafale",
+   "action": "rafale : valise, casserole, cadre (en frisbee : glisser) a 1,5 s d'ecart",
+   "x_impact": 98.02,
+   "largeur": 3.2,
+   "hauteur": 0.3
+  },
+  {
+   "t": 41.0,
+   "type": "cascade",
+   "action": "le camion vide sa caisse : cartons, valises et peluche en cascade, foncer vers l'egout ouvert",
+   "x_impact": 100.92,
+   "largeur": 2.4,
+   "hauteur": 0.45
+  }
+ ]
+}
