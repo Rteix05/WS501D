@@ -22,7 +22,7 @@ if (-not $outil) {
 $outil = $outil -replace '\\', '/'
 git config merge.unityyamlmerge.name "Unity SmartMerge (UnityYAMLMerge)"
 # PowerShell 5 retire les guillemets internes passés à git : on les échappe avec \"
-git config merge.unityyamlmerge.driver ('\"' + $outil + '\" merge -p %O %B %A %A')
+git config merge.unityyamlmerge.driver ('\"' + $outil + '\" merge -h -p --force --fallback none %O %B %A %A')
 git config merge.unityyamlmerge.recursive binary
 Write-Host "Fusion Unity : $outil"
 Write-Host "Termine : scenes, prefabs et assets Unity seront fusionnes par UnityYAMLMerge."
