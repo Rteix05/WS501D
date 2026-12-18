@@ -16,6 +16,13 @@
  Cadrage : en multi, la caméra essaie plusieurs reculs entre « zoom min » et « zoom max » et prend le premier qui garde
  tous les jouets dans le cadre (hauteur comprise), centrée verticalement entre eux. Si même le recul max ne suffit pas,
  elle reste sur le jouet de tête et le distancé sort par le bord arrière.
+ Coop (18/12/2026) : la caméra se place au milieu des deux jouets et dézoome jusqu'à « recul max coop » pour les garder
+ tous les deux, sans défilement automatique. Au-delà de « écart max coop », elle reprend le jouet de tête et le distancé
+ sort du cadre : -1 PV et retour par le fil.
+ Vue arrière (18/12/2026) : en coop, quand un jouet passe au-dessus d'un meuble et l'autre en dessous (lit), la caméra
+ passe derrière eux, un peu en hauteur, et regarde vers l'avant du parcours (vue à la troisième personne façon GTA) :
+ chacun voit son chemin sans que le meuble le cache. Elle revient à la vue 3/4 quand ils se retrouvent au même niveau.
+ Pendant la vue arrière, personne n'est éliminé hors cadre (au-delà de l'écart max coop, on repasse en vue 3/4).
 
  Défilement façon SpeedRunners (solo, coop et OUT!) : après un délai, la caméra avance seule et accélère ; un jouet qui
  traîne sort par le bord arrière ou le bas. ToyPartyManager applique la règle du mode : -1 PV + fil de remontage (solo /
@@ -66,6 +73,57 @@ public class ToyCameraBlender34 : MonoBehaviour
     [Tooltip("Marge d'écran gardée autour des points de grappin (fraction)")] [Range(0f, 0.3f)] public float margeCadrage = 0.06f;
     [Tooltip("Le centre du cadre recule au plus de … m derrière le jouet de tête (priorité au premier)")] public float reculCentreMax = 0.45f;
     [Tooltip("Lissage du zoom (s)")] public float zoomSmooth = 0.5f;
+
+    [Header("Coop : cadrer les deux jouets (18/12/2026)")]
+    [Tooltip("En coop, la caméra se centre entre les jouets et dézoome pour les garder tous (sinon : priorité au jouet de tête)")] public bool coopCadrerTous = true;
+    [Tooltip("Recul maximal en coop (zoom max quand les jouets s'écartent)")] public float reculMaxCoop = 2.4f;
+    [Tooltip("Écart maximal le long du parcours (m) : au-delà, la caméra reprend le jouet de tête et le distancé revient par le fil")] public float ecartMaxCoop = 2.2f;
+    [Tooltip("En coop, la caméra défile aussi seule (décoché : elle suit les jouets)")] public bool defilementCoop = false;
+
+    [Header("Coop : vue arrière quand un jouet passe dessus et l'autre dessous (18/12/2026)")]
+    [Tooltip("Vue de derrière, façon troisième personne, quand les deux jouets sont à des hauteurs différentes")] public bool vueArriere = true;
+    [Tooltip("Écart de hauteur entre les pieds des jouets (m) qui déclenche la vue arrière")] public float vueArriereEcartHauteur = 0.35f;
+    [Tooltip("Temps (s) avec cet écart avant de passer en vue arrière")] public float vueArriereDelai = 0.25f;
+    [Tooltip("Durée de la bascule entre les deux vues (s)")] public float vueArriereTransition = 0.8f;
+    [Tooltip("Distance minimale derrière le milieu des jouets (m)")] public float vueArriereDistance = 1.1f;
+    [Tooltip("La caméra reste au moins … m derrière le jouet le plus en retard")] public float vueArriereMarge = 0.55f;
+    [Tooltip("Hauteur de la caméra au-dessus du point visé (m)")] public float vueArriereHauteur = 0.42f;
+    [Tooltip("Décalage de la caméra vers le côté du joueur (m) : 0 = pile dans l'axe du couloir")] public float vueArriereCote = 0.12f;
+    [Tooltip("Champ de vision vertical en vue arrière (°)")] public float vueArriereFov = 62f;
+    [Tooltip("Espace gardé au-dessus de la tête du jouet du haut (m) : on voit le « ciel » et les points d'ancrage")] public float vueArriereCiel = 0.5f;
+    [Tooltip("Espace gardé sous les pieds du jouet du bas (m) : il reste au-dessus de la barre de progression du HUD")] public float vueArriereSol = 0.16f;
+    [Tooltip("Les points de grappin devant les jouets agrandissent le cadre vers le haut, jusqu'à … m au-dessus du jouet du haut")] public float vueArriereGrappinMax = 1.0f;
+    float rearW, rearWVel, splitT, calmT; bool rearOn, rearApplied, rearInit; Vector3 gamePos, rearPos, rearVel;
+    /// Vue arrière en cours (0 = vue 3/4, 1 = vue de derrière).
+    public static float RearWeight => Live ? instance.rearW : 0f;
+
+    [Header("Vue plongeante (escalier) : la caméra monte et regarde vers le bas (18/12/2026)")]
+    [Tooltip("Vue plongeante dans l'escalier de l'étage (palier + volée), réglée dans le code")] public bool plongeeEscalier = true;
+    [Tooltip("Zones en plus (boîtes orientées, repère du monde) où la caméra plonge quand le jouet de tête y est")] public PlongeeZone[] zonesPlongee = new PlongeeZone[0];
+    static readonly PlongeeZone[] zonesEscalier = { PlongeeZone.Palier, PlongeeZone.Escalier };
+    [Tooltip("Durée de la bascule vers la vue plongeante et retour (s)")] public float plongeeLissage = 0.35f;
+    float plongeeW, plongeeVel, plPitch, plAhead, plDown, plYaw, plRecul = 1f;
+    [System.Serializable] public struct PlongeeZone
+    {
+        public string nom;
+        [Tooltip("Centre de la boîte (monde)")] public Vector3 centre;
+        [Tooltip("Taille de la boîte (dans son repère)")] public Vector3 taille;
+        [Tooltip("Rotation de la boîte (°) : penchée comme la volée de marches")] public Vector3 rotation;
+        [Tooltip("Plongée ajoutée à la vue 3/4 (°)")] public float plongee;
+        [Tooltip("La visée part de … m devant le jouet, dans le sens du parcours")] public float devant;
+        [Tooltip("… et de … m sous ses pieds (on voit les marches suivantes)")] public float dessous;
+        [Tooltip("Recul multiplié par … (vue plus large)")] public float recul;
+        [Tooltip("La caméra tourne de … ° vers le profil (on voit la volée de côté, la barrière ne passe plus devant)")] public float profil;
+        public bool Contient(Vector3 p) { var l = Quaternion.Inverse(Quaternion.Euler(rotation)) * (p - centre); return Mathf.Abs(l.x) <= taille.x * 0.5f && Mathf.Abs(l.y) <= taille.y * 0.5f && Mathf.Abs(l.z) <= taille.z * 0.5f; }
+        /// Palier avant la descente (cartons de repli + barrière bébé, X -11,1 à -12,35) : la caméra plonge DÈS l'approche,
+        /// sinon on est sur la barrière sans voir les marches derrière elle (retour de test du 18/12/2026).
+        public static PlongeeZone Palier => new PlongeeZone { nom = "Palier avant l'escalier (cartons, barrière)", centre = new Vector3(-11.72f, 0.45f, -1.95f),
+            taille = new Vector3(1.25f, 1.1f, 1.5f), rotation = Vector3.zero, plongee = 28f, devant = 0.45f, dessous = 0.2f, recul = 1.6f, profil = 35f };
+        /// Volée de l'étage vers le couloir du bas : marches de X -12,3 à -15,3 (Unity), de Y 0 à -2,6, couloir Z -1,4 à -2,45.
+        /// La boîte suit la pente et couvre de 25 cm sous les marches à 1,35 m au-dessus (les sauts) : pas le couloir du bas, dessous.
+        public static PlongeeZone Escalier => new PlongeeZone { nom = "Escalier étage -> couloir du bas", centre = new Vector3(-14.16f, -0.88f, -1.95f),
+            taille = new Vector3(4.8f, 1.6f, 1.5f), rotation = new Vector3(0f, 0f, 40.9f), plongee = 28f, devant = 0.15f, dessous = 0.08f, recul = 1.6f, profil = 35f };
+    }
 
     [Header("Défilement automatique façon SpeedRunners")]
     [Tooltip("En OUT! (versus)")] public bool autoScrollVersus = true;
@@ -163,6 +221,7 @@ public class ToyCameraBlender34 : MonoBehaviour
         Vector4 c = instance.targetVP * new Vector4(world.x, world.y, world.z, 1f);
         bool fwdRight = instance.fwdScreen.x >= 0f;
         if (ToyBoss.CinematicPlaying) return false;                    // pendant une cinématique : personne n'est éliminé
+        if (instance.rearW > 0.3f) return false;                       // vue arrière (coop dessus / dessous) : les bords ne veulent plus rien dire
         if (c.w <= 0f) return !isLeader || Scrolling;                 // derrière l'objectif : distancé
         float x = (c.x / c.w + 1f) * 0.5f, y = (c.y / c.w + 1f) * 0.5f;
         bool back = fwdRight ? x < -margin : x > 1f + margin;
@@ -235,22 +294,27 @@ public class ToyCameraBlender34 : MonoBehaviour
         if (!init) { mirror = Dir < 0 ? 1f : 0f; mirrorVel = 0f; }
         mirror = Mathf.SmoothDamp(mirror, Dir < 0 ? 1f : 0f, ref mirrorVel, demiTourDuree * 0.35f);
 
+        // coop : on cadre les deux jouets (centre au milieu, zoom jusqu'à reculMaxCoop) tant qu'ils restent assez proches
+        bool coop = coopCadrerTous && party && party.mode == ToyPartyManager.Mode.Coop && inPlay.Count > 1;
+        float tailCut = coop ? ecartMaxCoop : reculCentreMax * 4f, maxRecul = coop ? Mathf.Max(reculMax, reculMaxCoop) : reculMax;
+
         // centre du cadre (coordonnée « prog » = position le long du couloir × sens) : jouet de tête, reculé vers les autres
         float leadProg = Vector3.Dot(lp, R) * Dir, tailProg = leadProg;
         float minFeet = FeetY(leader), maxFeet = minFeet;
         foreach (var p in inPlay)
         {
             float a = Vector3.Dot(p.transform.position, R) * Dir;
-            if (leadProg - a > reculCentreMax * 4f) continue;                         // trop loin derrière : plus cadré
+            if (leadProg - a > tailCut) continue;                                     // trop loin derrière : plus cadré
             if (a < tailProg) tailProg = a;
             float fy = FeetY(p); minFeet = Mathf.Min(minFeet, fy); maxFeet = Mathf.Max(maxFeet, fy);
         }
-        float centerProg = leadProg - Mathf.Min((leadProg - tailProg) * 0.5f, reculCentreMax);
+        float centerProg = leadProg - (coop ? (leadProg - tailProg) * 0.5f : Mathf.Min((leadProg - tailProg) * 0.5f, reculCentreMax));
 
         if (!init && !started) startProg = leadProg;
         if (!started && Mathf.Abs(leadProg - startProg) > scrollDemarrage) started = true;
         bool solo = party && party.mode == ToyPartyManager.Mode.Solo;
-        Scrolling = (versus ? autoScrollVersus : solo ? autoScrollSolo : autoScrollSoloCoop) && started && pauseT <= 0f && roundTime > scrollDelai;
+        bool coopMode = party && party.mode == ToyPartyManager.Mode.Coop;
+        Scrolling = (versus ? autoScrollVersus : solo ? autoScrollSolo : coopMode && coopCadrerTous ? autoScrollSoloCoop && defilementCoop : autoScrollSoloCoop) && started && pauseT <= 0f && roundTime > scrollDelai;
         if (versus || Scrolling)
         {
             if (!init) anchorProg = centerProg;
@@ -263,7 +327,7 @@ public class ToyCameraBlender34 : MonoBehaviour
 
         // anticipation dans le sens de la course (en défilement : seulement vers l'avant du parcours)
         float vx = Vector3.Dot(leader.Velocity, R);
-        float wantLook = lookAhead * Mathf.Clamp(vx / Mathf.Max(0.01f, lookAheadFullSpeed), -1f, 1f);
+        float wantLook = (coop ? 0.5f : 1f) * lookAhead * Mathf.Clamp(vx / Mathf.Max(0.01f, lookAheadFullSpeed), -1f, 1f);
         if (Scrolling) wantLook = Mathf.Max(wantLook * Dir, 0f) * Dir;
         look = Mathf.SmoothDamp(look, wantLook, ref lookVel, lookAheadSmooth);
 
@@ -273,7 +337,7 @@ public class ToyCameraBlender34 : MonoBehaviour
         foreach (var p in inPlay)
         {
             Vector3 b = p.transform.position;
-            if (leadProg - Vector3.Dot(b, R) * Dir > reculCentreMax * 4f) continue;
+            if (leadProg - Vector3.Dot(b, R) * Dir > tailCut) continue;
             fitPts.Add(b + Vector3.up * 0.02f); fitPts.Add(b + Vector3.up * 0.16f);
             headTop = Mathf.Max(headTop, b.y + 0.16f);
         }
@@ -306,6 +370,25 @@ public class ToyCameraBlender34 : MonoBehaviour
         Quaternion q1 = Quaternion.LookRotation(f0 - 2f * Vector3.Dot(f0, R) * R, u0 - 2f * Vector3.Dot(u0, R) * R);
         Quaternion rot = Quaternion.Slerp(q0, q1, mirror);
 
+        // escalier : vue plongeante. La caméra monte autour du point visé et regarde vers le bas, la visée part devant et
+        // sous le jouet : on voit les marches à venir au lieu du plancher de l'étage et de la barrière (18/12/2026)
+        float wantPl = 0f;
+        for (int zi = 0, zn = (plongeeEscalier ? zonesEscalier.Length : 0) + (zonesPlongee != null ? zonesPlongee.Length : 0); zi < zn; zi++)
+        {
+            var z = plongeeEscalier && zi < zonesEscalier.Length ? zonesEscalier[zi] : zonesPlongee[zi - (plongeeEscalier ? zonesEscalier.Length : 0)];
+            if (z.Contient(lp + Vector3.up * 0.05f)) { wantPl = 1f; plPitch = z.plongee; plAhead = z.devant; plDown = z.dessous; plRecul = Mathf.Max(1f, z.recul); plYaw = z.profil; break; }
+        }
+        plongeeW = init ? Mathf.SmoothDamp(plongeeW, wantPl, ref plongeeVel, plongeeLissage) : wantPl;
+        if (!init) plongeeVel = 0f;
+        if (plongeeW > 0.001f)
+        {
+            var yq = Quaternion.AngleAxis(-plYaw * plongeeW * Mathf.Sign(Vector3.Dot(R, Vector3.left) + 1e-4f), Vector3.up);
+            offset = yq * offset; rot = yq * rot;
+            var pq = Quaternion.AngleAxis(plPitch * plongeeW, rot * Vector3.right);
+            offset = pq * offset * Mathf.Lerp(1f, plRecul, plongeeW); rot = pq * rot;
+            pivot += (R * (Dir * plAhead) + Vector3.down * plDown) * plongeeW;
+        }
+
         // mur de bout de pièce entre le jouet et la caméra (départ contre le mur gauche de la chambre) : la caméra
         // tourne autour du jouet (vue plus de profil) au lieu de passer derrière le mur, puis revient à la vue 3/4 (17/12/2026)
         if (contournerMursDeBout)
@@ -325,19 +408,21 @@ public class ToyCameraBlender34 : MonoBehaviour
 
         // zoom : le plus petit recul qui garde tous les jouets cadrés (pieds et tête) ; sinon le max (le distancé sort)
         float wantRecul = -1f, playersOnly = -1f;
-        for (int i = 0; i < reculEssais; i++)
+        for (int i = 0, n = coop ? reculEssais * 2 : reculEssais; i < n; i++)
         {
-            float r = Mathf.Lerp(reculMin, reculMax, i / (float)(reculEssais - 1));
-            Vector3 cp = pivot + offset * r;
+            float r = Mathf.Lerp(reculMin, maxRecul, i / (float)(coop ? reculEssais * 2 - 1 : reculEssais - 1));
+            Vector3 cp = (coop ? CenterY(fitPts, pivot, offset, r, rot) : pivot) + offset * r;
             if (!Fits(fitPts, cp, rot, margeJoueur)) continue;
             if (playersOnly < 0f) playersOnly = r;
             if (softPts.Count == 0 || Fits(softPts, cp, rot, margeCadrage)) { wantRecul = r; break; }
         }
         // les grappins ne font jamais reculer de plus de 30 % par rapport au cadrage des seuls jouets
-        if (wantRecul < 0f || (playersOnly > 0f && wantRecul > playersOnly * 1.15f)) wantRecul = playersOnly > 0f ? playersOnly : reculMax;
+        if (wantRecul < 0f || (playersOnly > 0f && wantRecul > playersOnly * 1.15f)) wantRecul = playersOnly > 0f ? playersOnly : maxRecul;
         if (!init) { recul = wantRecul; reculVel = 0f; }
         // recule vite (garder tout le monde), revient lentement : pas d'effet de pompe quand un grappin entre et sort du cadre (17/12/2026)
         recul = Mathf.SmoothDamp(recul, wantRecul, ref reculVel, wantRecul > recul ? zoomSmooth : zoomSmooth * 3f);
+        // coop : visée recentrée en hauteur entre les jouets À L'ÉCRAN (l'un sur le lit, l'autre dessous, 18/12/2026)
+        if (coop) pivot = CenterY(fitPts, pivot, offset, recul, rot);
         Vector3 want = pivot + offset * recul;
 
         if (collisionMurs)
@@ -357,6 +442,7 @@ public class ToyCameraBlender34 : MonoBehaviour
         targetVP = cam.projectionMatrix * (Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(want, rot, Vector3.one).inverse);
         hasTarget = true;
 
+        if (rearApplied) { cam.transform.position = gamePos; rearApplied = false; }   // la pose 3/4 lissée continue sous la vue arrière
         if (!init || (cam.transform.position - want).sqrMagnitude > snapDistance * snapDistance)
         { cam.transform.position = want; vel = Vector3.zero; yVel = 0f; init = true; }
         else
@@ -381,18 +467,68 @@ public class ToyCameraBlender34 : MonoBehaviour
             vel *= 0.5f; yVel *= 0.5f;
         }
 
+        // vue arrière : un jouet au-dessus de l'autre (coop)
+        float spread = maxFeet - minFeet;
+        bool split = vueArriere && coop && spread > vueArriereEcartHauteur;
+        splitT = split ? splitT + dt : 0f;
+        calmT = spread < vueArriereEcartHauteur * 0.6f || !coop ? calmT + dt : 0f;
+        if (!rearOn && splitT >= vueArriereDelai) rearOn = true;
+        if (rearOn && (!vueArriere || !coop || calmT >= 0.4f)) rearOn = false;
+        rearW = init ? Mathf.SmoothDamp(rearW, rearOn ? 1f : 0f, ref rearWVel, vueArriereTransition * 0.35f) : (rearOn ? 1f : 0f);
+        if (rearW < 0.001f) { rearW = 0f; rearInit = false; }
+        else
+        {
+            // point visé : milieu des jouets (le long du couloir et en hauteur) ; caméra derrière, côté joueur, un peu au-dessus
+            float midProg = (leadProg + tailProg) * 0.5f, lowY = minFeet - vueArriereSol, highY = maxFeet + 0.16f + vueArriereCiel;
+            if (gTop > float.MinValue) highY = Mathf.Max(highY, Mathf.Min(gTop + 0.12f, maxFeet + 0.16f + vueArriereGrappinMax));   // ancrages à portée
+            float laneD = Vector3.Dot(lp, D);
+            Vector3 aim = R * (midProg * Dir) + D * laneD + Vector3.up * ((lowY + highY) * 0.5f);
+            float half = Mathf.Tan(vueArriereFov * 0.5f * Mathf.Deg2Rad);
+            float dist = Mathf.Max(vueArriereDistance, (highY - lowY) * 0.5f * 1.1f / half);
+            float camProg = Mathf.Min(midProg - dist, tailProg - vueArriereMarge);
+            Vector3 rp = R * (camProg * Dir) + D * laneD - D * vueArriereCote + Vector3.up * (aim.y + vueArriereHauteur);
+            if (!rearInit) { rearPos = rp; rearVel = Vector3.zero; rearInit = true; }
+            rearPos = Vector3.SmoothDamp(rearPos, rp, ref rearVel, smoothTime);
+            Quaternion rr = Quaternion.LookRotation(aim - rearPos, Vector3.up);
+            gamePos = cam.transform.position; rearApplied = true;
+            cam.transform.position = Vector3.Lerp(gamePos, rearPos, rearW);
+            cam.transform.rotation = Quaternion.Slerp(rot, rr, rearW);
+            cam.fieldOfView = Mathf.Lerp(fieldOfView, vueArriereFov, rearW);
+        }
+
         // cinématique : on glisse vers la pose imposée (la pose de jeu continue d'être calculée dessous, retour sans à-coup)
         if (CineWeight > 0f)
         {
             float w = Mathf.Clamp01(CineWeight);
+            if (!rearApplied) { gamePos = cam.transform.position; rearApplied = true; }
             cam.transform.position = Vector3.Lerp(cam.transform.position, CinePos, w);
             cam.transform.rotation = Quaternion.Slerp(rot, CineRot, w);
             cam.fieldOfView = Mathf.Lerp(fieldOfView, CineFov, w);
             return;
         }
-        // sens « vers l'avant » à l'écran (pour savoir quel bord est l'arrière)
+        // sens « vers l'avant » à l'écran (pour savoir quel bord est l'arrière) : en vue 3/4 seulement
+        if (rearW > 0f) return;
         Vector3 a0 = cam.WorldToViewportPoint(lp), a1 = cam.WorldToViewportPoint(lp + R * Dir * 0.3f);
         if (Mathf.Abs(a1.x - a0.x) > 1e-4f) fwdScreen = new Vector3(a1.x - a0.x, a1.y - a0.y, 0f);
+    }
+
+    /// Décale la visée verticalement pour que ces points soient centrés en hauteur dans l'image (pose pivot + offset × r).
+    Vector3 CenterY(List<Vector3> pts, Vector3 pivot, Vector3 offset, float r, Quaternion rot)
+    {
+        if (pts.Count == 0) return pivot;
+        float h = 2f * (offset * r).magnitude * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);   // hauteur visible au point visé
+        for (int it = 0; it < 2; it++)
+        {
+            Matrix4x4 vp = cam.projectionMatrix * (Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(pivot + offset * r, rot, Vector3.one).inverse);
+            float lo = float.MaxValue, hi = float.MinValue;
+            foreach (var b in pts)
+            {
+                Vector4 c = vp * new Vector4(b.x, b.y, b.z, 1f); if (c.w <= 0f) return pivot;
+                float y = (c.y / c.w + 1f) * 0.5f; lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y);
+            }
+            pivot.y += ((lo + hi) * 0.5f - 0.5f) * h;
+        }
+        return pivot;
     }
 
     /// Ces points tiennent-ils dans le cadre (avec cette marge) depuis cette pose ?

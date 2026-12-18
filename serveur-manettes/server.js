@@ -6,6 +6,7 @@
 // Lancer : npm install puis npm start (port 8080, ou PORT=xxxx).
 // Les téléphones doivent être sur le même réseau Wi-Fi que ce PC.
 // PUBLIC_URL=http://mon-site.fr force l'adresse mise dans le QR code (sinon : IP locale du PC).
+// En ligne (Render, render.yaml à la racine du dépôt) : l'adresse publique vient de RENDER_EXTERNAL_URL, en https/wss.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -26,7 +27,8 @@ function lanAddress() {
   // on préfère les réseaux locaux classiques (Wi-Fi / box)
   return candidates.find(ip => ip.startsWith('192.168.')) || candidates.find(ip => ip.startsWith('10.')) || candidates[0] || 'localhost';
 }
-const PUBLIC_URL = process.env.PUBLIC_URL || `http://${lanAddress()}:${PORT}`;
+const PUBLIC_URL = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://${lanAddress()}:${PORT}`;
+const MAX_ROOMS = 200;   // relais public : on borne le nombre de parties ouvertes
 
 // ---------- Salles : 1 jeu (host) + ses téléphones ----------
 const rooms = new Map();   // code -> { host, phones: Map<id, ws> }
@@ -84,6 +86,7 @@ wss.on('connection', (ws, req) => {
   const role = url.searchParams.get('role');
 
   if (role === 'host') {
+    if (rooms.size >= MAX_ROOMS) { ws.close(); return; }
     const code = newCode();
     rooms.set(code, { host: ws, phones: new Map() });
     send(ws, { t: 'room', code, url: controllerUrl(code) });
@@ -109,7 +112,8 @@ wss.on('connection', (ws, req) => {
   const name = (url.searchParams.get('name') || '???').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || '???';
   // Code absent ou périmé (ex. icône de l'écran d'accueil) : s'il n'y a qu'une partie ouverte, on la rejoint
   let room = rooms.get(code);
-  if (!room && rooms.size === 1) room = [...rooms.values()][0];
+  // (pas en ligne : le téléphone d'un inconnu pourrait tomber dans la partie de quelqu'un d'autre)
+  if (!room && rooms.size === 1 && !process.env.RENDER_EXTERNAL_URL) room = [...rooms.values()][0];
   if (!room) {
     send(ws, { t: 'error', msg: rooms.size ? 'Plusieurs parties ouvertes : scanne le QR code de ton écran.' : 'Aucune partie ouverte : lance le jeu puis rescanne le QR code.' });
     ws.close(); return;
@@ -133,6 +137,9 @@ wss.on('connection', (ws, req) => {
     console.log(`[tél] #${id} parti`);
   });
 });
+
+// Ping toutes les 25 s : les proxys d'hébergement coupent les WebSocket restées muettes trop longtemps
+setInterval(() => { for (const c of wss.clients) { try { c.ping(); } catch {} } }, 25000);
 
 server.listen(PORT, () => {
   console.log(`Serveur manettes OUT! : http://localhost:${PORT}`);

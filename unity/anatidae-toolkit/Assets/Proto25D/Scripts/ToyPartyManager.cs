@@ -82,6 +82,7 @@ public class ToyPartyManager : MonoBehaviour
             float w = outPlayers.Contains(p) || busy.Contains(p) ? 0f : (mode == Mode.OutVersus ? (p == leader ? 1f : 0f) : 1f);
             if (cm) cm.SetPlayerWeight(p, w);
             if (busy.Contains(p) || outPlayers.Contains(p)) continue;
+            if (ToyScreens.InLobby) { offTime[p] = 0f; continue; }          // lobby dans le salon : ni hors cadre ni chute
 
             // caméra 3/4 : sortie par le bord arrière (selon le sens du parcours) ou le bas ; sinon : n'importe quel bord
             Vector3 chest = p.transform.position + Vector3.up * 0.07f;
@@ -360,6 +361,7 @@ public class ToyPartyManager : MonoBehaviour
     }
 
     void Banner(string s) { banner = s; bannerT = 2.2f; }
+    public void ClearBanner() { bannerT = 0f; }
 
     public bool IsOut(Proto25DPlayer p) => outPlayers.Contains(p);
 

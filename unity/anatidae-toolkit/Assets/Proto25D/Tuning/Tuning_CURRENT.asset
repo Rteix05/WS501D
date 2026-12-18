@@ -70,7 +70,7 @@ MonoBehaviour:
   apexGravityMul: 0.7
   coyoteTime: 0.12
   jumpBuffer: 0.14
-  doubleJump: 0
+  doubleJump: 1
   doubleJumpRatio: 0.8
   grappleRange: 1.15
   zipSpeed: 1.6

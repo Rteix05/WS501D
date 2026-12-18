@@ -13,6 +13,13 @@ npm start          # port 8080 (ou PORT=xxxx npm start)
 4. Les joueurs scannent le QR code. Leur téléphone doit être sur le **même Wi-Fi** que le PC.
 5. Chacun entre un pseudo de 3 lettres puis appuie sur un bouton pour rejoindre.
 
+## En ligne, pour la bêta (18/12/2026)
+La bêta WebGL est en https sur Vercel, qui ne peut pas garder de connexion WebSocket ouverte. Le même serveur tourne donc sur **Render** (offre gratuite), décrit par `render.yaml` à la racine du dépôt.
+- **Mise en place (une fois)** : sur render.com, New > Blueprint, choisir le dépôt WS501D et la branche, puis valider. Le service s'appelle `out-manettes`, adresse attendue `https://out-manettes.onrender.com`. Si Render donne une autre adresse, la reporter dans `ManettesEnLigne` de `Proto25DBuilder.cs`, puis refaire le build.
+- Le build WebGL écrit `window.outManettes` dans la page. Servie en **https**, la page fait passer le jeu par ce relais en `wss://`, et le QR code mène à la manette en ligne. Servie en **http** (borne locale), le jeu garde `localhost:8080`.
+- En ligne, l'adresse publique vient de `RENDER_EXTERNAL_URL`. Un téléphone sans code n'est jamais versé dans la partie d'un autre, et on accepte au plus 200 parties à la fois. Un ping part toutes les 25 s pour garder les connexions.
+- L'offre gratuite s'endort après 15 min sans connexion : la première partie met environ 1 min avant d'afficher le QR code. Le jeu réessaie tout seul toutes les 3 s.
+
 ## La manette (maquettes de Mathis, 17/12/2026)
 La page reprend les 8 écrans de la page Figma « Manette Téléphone - Mathis ». Format paysage 844 × 390, police Bungee. Les images sont dans `public/img/`, la police dans `public/fonts/` (licence OFL).
 

@@ -54,7 +54,7 @@ public class ToyTuning : ScriptableObject
     public float apexGravityMul = 0.5f;
     public float coyoteTime = 0.12f;
     public float jumpBuffer = 0.14f;
-    [Tooltip("Double saut en l'air (11/12/2026 : retiré, un seul saut depuis le sol ; coyote time et saut mural gardés)")] public bool doubleJump = true;
+    [Tooltip("Double saut en l'air (retiré le 11/12/2026, remis le 17/12 : le tutoriel l'apprend)")] public bool doubleJump = true;
     [Tooltip("Hauteur du double saut / hauteur du saut")] public float doubleJumpRatio = 0.8f;
 
     [Header("4. Grappin")]

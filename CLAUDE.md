@@ -43,8 +43,9 @@ Rafael a modifié ta map et ta scène Niveau à sa demande, sur la branche `feat
 - Après un réexport de la map, le crochet doré de la poêle n'apparaît qu'une fois la scène reconstruite. D'ici là, le grappin G3 est marqué par une petite sphère dorée.
 
 **Nouveautés du jeu à connaître** (détail dans `docs/PROTO25D-CAMERA-GAMEFEEL.md`)
-- **Écrans** : titre, choix du jouet, pause, fin avec score, nom en 3 lettres, top 10 de la borne. Le bouton blanc ou 60 s sans rien toucher ramènent au menu.
-- **Démo** expliquée dans la chambre.
+- **Écrans** (menu refait le 17/12 au style de la manette, navigable à la souris) : **lobby façon Fortnite dans le salon** (écran titre et choix du jouet réunis : socles, Ginger en fond, QR sur la place libre, mode de jeu dont le TUTORIEL en solo + JOUER), pause, fin avec score, nom en 3 lettres, top 10 de la borne. Le bouton blanc ou 60 s sans rien toucher ramènent au menu.
+- **Tutoriel** dans la chambre (refait le 17/12 d'après les écrans de Mathys) : accueil, 7 étapes validées par le geste (dont GRIMPER), écran de fin sur le tapis du couloir (C'EST PARTI ! continue sur place, ou REFAIRE).
+- **Unity pixelisé ?** Dans la vue Game, décocher « Low Resolution Aspect Ratios » et choisir 1920 × 1080.
 - **Manettes téléphone** : `npm start` dans `serveur-manettes/`, puis scanner le QR code de l'écran titre. Depuis le 17/12, la page reprend les écrans de Mathis (Figma « Manette Téléphone - Mathis ») et suit le jeu : choix du jouet, attente, manette, panique, touché, pause, classement.
 - **Persos jouables** : Cosmo, DuckBot, Banane. Clic est « en travaux ».
 - **Boss Ginger** : il sort du pot de whey près du frigo.
