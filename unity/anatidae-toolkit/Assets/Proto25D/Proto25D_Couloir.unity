@@ -1714,9 +1714,9 @@ MonoBehaviour:
   declencheur: 38.8
   declencheurHauteurMax: -1
   declencheParLaDroite: 1
-  vitesseMarche: 0.25
-  vitessePoursuite: 0.42
-  vitesseSprint: 0.55
+  vitesseMarche: 0.22
+  vitessePoursuite: 0.36
+  vitesseSprint: 0.48
   distanceSprint: 1.2
   detection: 20
   abandon: 20
@@ -1730,6 +1730,14 @@ MonoBehaviour:
   vitesseImmobile: 0.25
   masquerDecor: N3_PotWhey
   zoneDanger: {fileID: 1067211931}
+  combat: 1
+  pvMax: 6
+  intervalleRepos: 15
+  dureeRepos: 8
+  reposApresDegat: 3
+  invulnerable: 0.6
+  reactionDemiTour: 0.55
+  porteeGlissade: 0.22
   pot: {fileID: 737388303}
   potAnim: {fileID: 1188222866}
   cameraDecalage: {x: -0.25, y: 0.1, z: 0.7}

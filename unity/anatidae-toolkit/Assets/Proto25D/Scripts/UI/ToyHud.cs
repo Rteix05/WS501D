@@ -117,6 +117,38 @@ public class ToyHud : MonoBehaviour
         GUI.Label(r, s, St(size, c, a));
     }
 
+    static readonly Color Orange = new Color(1f, .55f, .12f);
+    void DrawBoss(ToyBoss b, float W)
+    {
+        float since = Time.time - b.DernierCoup;
+        float shake = since < .35f ? Mathf.Sin(since * 70f) * (1f - since / .35f) * 8f : 0f;
+        float bw = 760, bx = W / 2 - bw / 2 + shake, by = 156;
+        Color acc = b.Vaincu ? Dim : b.EnRepos ? Teal : Red;
+        var r = new Rect(bx, by, bw, 84); Card(r, acc, 30);
+        // nom à gauche, état à droite
+        Outlined(new Rect(r.x + 26, r.y + 6, 400, 34), b.nomAffiche, 26, Gold, TextAnchor.MiddleLeft);
+        string etat; Color ec;
+        if (b.Vaincu) { etat = "K.O. !"; ec = Gold; }
+        else if (b.EnRepos) { etat = "AU REPOS · GLISSE-LUI DESSUS !"; ec = new Color(.55f, 1f, .9f, .75f + .25f * Mathf.Sin(Time.time * 8f)); }
+        else { etat = "REPOS DANS " + Mathf.CeilToInt(b.AvantRepos) + " s"; ec = new Color(.82f, .78f, 1f); }
+        Txt(new Rect(r.x + 26, r.y + 6, bw - 52, 34), etat, 19, ec, TextAnchor.MiddleRight);
+        // jauge
+        float gx = r.x + 24, gw = bw - 48, gy = r.y + 46, gh = 24;
+        Box(new Rect(gx, gy, gw, gh), new Color(.05f, .03f, .12f, .95f), gh / 2, new Color(.05f, .03f, .12f), 3);
+        float fg = b.PvFantome, fl = b.PvLisse;
+        if (fg > fl) Box(new Rect(gx + 3, gy + 3, Mathf.Max(gh - 6, (gw - 6) * fg), gh - 6), new Color(1f, .95f, .8f, .9f), (gh - 6) / 2, Color.clear, 0);
+        if (fl > 0f)
+        {
+            Color hc = since < .15f ? Color.white : Color.Lerp(Orange, Red, 1f - fl);
+            Box(new Rect(gx + 3, gy + 3, Mathf.Max(gh - 6, (gw - 6) * fl), gh - 6), hc, (gh - 6) / 2, Color.clear, 0);
+            Box(new Rect(gx + 10, gy + 5, Mathf.Max(4, (gw - 6) * fl - 16), 4), new Color(1, 1, 1, .45f), 2, Color.clear, 0);
+        }
+        for (int i = 1; i < b.pvMax; i++)                                             // crans : un par PV
+        { float cx = gx + 3 + (gw - 6) * i / (float)b.pvMax; Box(new Rect(cx - 1.5f, gy + 4, 3, gh - 8), new Color(.05f, .03f, .12f, .75f), 1, Color.clear, 0); }
+        // repos : la part de repos restante court sous la jauge
+        if (b.EnRepos) Box(new Rect(gx, gy + gh + 4, gw * b.Repos01, 5), Teal, 2.5f, Color.clear, 0);
+    }
+
     void OnGUI()
     {
         if (Proto25DPlayer.All.Count == 0) { Active = false; return; }
@@ -199,6 +231,10 @@ public class ToyHud : MonoBehaviour
                 Outlined(new Rect(kr.x + 18 + i * 52, kr.y + 8 + bob, 52, 54), "★", got ? 48 : 40, got ? Gold : Dim);
             }
         }
+
+        // ---- barre de vie du boss (sous le compte à rebours) : nom, PV, part perdue qui s'efface, état (repos = vulnérable)
+        var boss = ToyBoss.Barre;
+        if (boss) DrawBoss(boss, W);
 
         // ---- progression de la maison (bas centre) ; dans le tuto, la barre de dialogue prend sa place
         if (tuto) { GUI.matrix = m; return; }

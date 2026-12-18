@@ -12,6 +12,11 @@
  Contact = −1 PV et le fil ramène le jouet (solo/coop), OUT! en versus (zone ToyHazard « Danger »). Après un coup,
  le boss marque une pause.
 
+ Combat contre Ginger (18/12/2026) : barre de vie de boss affichée par ToyHud. Ginger réagit moins vite (temps de réaction
+ avant de faire demi-tour, ne saute pas sur un jouet en l'air) : on l'esquive en passant au-dessus de lui (grappin, double
+ saut). Toutes les 15 s de chasse, il se pose 8 s pour faire sa toilette (REPOS, inoffensif) : une GLISSADE sur lui pendant
+ ce repos lui retire 1 PV, et chaque coup ramène la fin du repos à 3 s au plus. À 0 PV : K.O.
+
  Cinématique : quand un jouet atteint « déclencheur » dans la pièce, les jouets sont figés, la caméra (ToyCameraBlender34)
  glisse vers le boss, bandes noires et nom du boss, puis retour au jeu. Une seule fois par session : après une
  réapparition, le boss reprend directement.
@@ -62,6 +67,39 @@ public class ToyBoss : MonoBehaviour
     [Tooltip("Objets du décor (autres scènes) masqués au lancement : leur nom commence par…")] public string masquerDecor = "";
     public ToyHazard zoneDanger;
 
+    [Header("Combat (barre de vie, repos, glissade)")]
+    [Tooltip("Barre de vie de boss, repos régulier et dégâts par glissade (Ginger)")] public bool combat = false;
+    public int pvMax = 6;
+    [Tooltip("Secondes de chasse entre deux repos")] public float intervalleRepos = 15f;
+    [Tooltip("Durée du repos (s) : inoffensif, vulnérable à la glissade")] public float dureeRepos = 8f;
+    [Tooltip("Après un coup, il ne reste au plus que ça de repos (s)")] public float reposApresDegat = 3f;
+    [Tooltip("Délai entre deux coups (s)")] public float invulnerable = 0.6f;
+    [Tooltip("Temps de réaction avant un demi-tour (s) : on peut lui passer par-dessus")] public float reactionDemiTour = 0.55f;
+    [Tooltip("Distance (le long du couloir) à laquelle une glissade le touche")] public float porteeGlissade = 0.22f;
+
+    /// Boss dont la barre de vie s'affiche (ToyHud) : en combat, sorti, pas encore oublié après son K.O.
+    public static ToyBoss Barre
+    {
+        get
+        {
+            if (ToyScreens.InLobby || !ToyScreens.InGame) return null;
+            foreach (var b in All)
+                if (b.combat && b.state != State.Dormant && b.state != State.Intro && (b.state != State.Vaincu || b.stateT < 4f)) return b;
+            return null;
+        }
+    }
+    public int Pv { get; private set; }
+    /// 0..1 : vie affichée (suit Pv en douceur), et part « fantôme » qui descend plus lentement après un coup.
+    public float PvLisse { get; private set; } = 1f;
+    public float PvFantome { get; private set; } = 1f;
+    public float DernierCoup { get; private set; } = -9f;
+    public bool EnRepos => state == State.Repos;
+    public bool Vaincu => state == State.Vaincu;
+    /// 0..1 du repos écoulé (pour la jauge de vulnérabilité)
+    public float Repos01 => state == State.Repos ? Mathf.Clamp01(reposReste / Mathf.Max(0.01f, dureeRepos)) : 0f;
+    /// Secondes avant le prochain repos
+    public float AvantRepos => Mathf.Max(0f, intervalleRepos - cycleT);
+
     [Header("Cinématique")]
     public Transform pot;            // Ginger : pot de whey (point d'apparition)
     public Animator potAnim;
@@ -71,7 +109,7 @@ public class ToyBoss : MonoBehaviour
     public float dureeCinematique = 3.2f;
     public float vitesseCinematique = 1f;
 
-    enum State { Dormant, Intro, Patrouille, Poursuite, Attaque, Pause, Saut, Attrape }
+    enum State { Dormant, Intro, Patrouille, Poursuite, Attaque, Pause, Saut, Attrape, Repos, Vaincu }
     State state = State.Dormant;
     static readonly HashSet<string> introSeen = new HashSet<string>();
     /// Nouvelle partie (rechargement de la scène) : les apparitions des boss se rejouent. Un retour au point de reprise les garde.
@@ -84,6 +122,7 @@ public class ToyBoss : MonoBehaviour
     string curAnim;
     Vector3 jumpFrom, jumpTo; float jumpDur;
     float title;                      // 0..1 pour l'affichage du nom
+    float cycleT, reposReste, invulJusqua, demiTourT, coupAnimT, survolJusqua; bool cibleEnAir;
     float bars;                       // 0..1 bandes noires
 
     void OnEnable() { All.Add(this); }
@@ -112,6 +151,7 @@ public class ToyBoss : MonoBehaviour
         gameOver = 0f;
         transform.position = spawnPos; vy = 0f; facing = -1f; patrolDir = -1f;
         state = State.Dormant; stateT = 0f; title = 0f; bars = 0f;
+        Pv = pvMax; PvLisse = PvFantome = 1f; cycleT = 0f; reposReste = 0f; invulJusqua = 0f; demiTourT = 0f; coupAnimT = 0f; DernierCoup = -9f; survolJusqua = 0f;
         if (zoneDanger) zoneDanger.gameObject.SetActive(false);
         bool seen = introSeen.Contains(name);
         if (kind == Kind.Chat)
@@ -140,9 +180,25 @@ public class ToyBoss : MonoBehaviour
         if (state == State.Intro) return;
 
         var target = Target(party, out float dist, out float dy); targetDy = target ? dy : 0f;
+        cibleEnAir = target && (!target.IsGrounded || target.IsGrappling);
         float s = Along(transform.position);
+        // Ginger : un jouet qui lui passe par-dessus (saut, grappin) ne se blesse pas en lui retombant sur le dos
+        if (kind == Kind.Chat && target && cibleEnAir && dy > 0.06f && Mathf.Abs(dist) < 0.6f) survolJusqua = Time.time + 0.4f;   // + 0,4 s après la réception
+        if (kind == Kind.Chat && zoneDanger && (state == State.Poursuite || state == State.Patrouille || state == State.Saut))
+            zoneDanger.gameObject.SetActive(Time.time >= survolJusqua);
+        if (combat) Combat(dt);
         switch (state)
         {
+            case State.Repos:
+                Gravity(dt);
+                if (coupAnimT > 0f) { coupAnimT -= dt; Play("HitReact", 0.05f); }
+                else Play(reposReste < 0.8f ? "GetUp" : "Groom");
+                reposReste -= dt;
+                if (reposReste <= 0f) { Go(State.Poursuite); cycleT = 0f; }
+                break;
+            case State.Vaincu:
+                Gravity(dt); Play(stateT < 0.6f ? "Stagger" : "Fall");
+                break;
             case State.Patrouille:
                 if (target && Mathf.Abs(dist) < detection && SameLevel(dy)) { Go(State.Poursuite); break; }
                 if (s <= xMin + rayon + 0.02f) patrolDir = 1f; else if (s >= xMax - rayon - 0.02f) patrolDir = -1f;
@@ -151,7 +207,14 @@ public class ToyBoss : MonoBehaviour
             case State.Poursuite:
                 if (!target || Mathf.Abs(dist) > abandon || (kind == Kind.Aspirateur && !SameLevel(dy)))
                 { Go(kind == Kind.Aspirateur ? State.Patrouille : State.Pause); break; }
-                if (Mathf.Abs(dist) < distanceAttaque && SameLevel(dy))
+                if (kind == Kind.Chat && reactionDemiTour > 0f)
+                {
+                    // le jouet est passé derrière lui (par-dessus) : il s'arrête net, puis fait demi-tour
+                    if (Mathf.Sign(dist) != facing && Mathf.Abs(dist) > 0.02f) demiTourT += dt; else demiTourT = 0f;
+                    if (demiTourT > 0f && demiTourT < reactionDemiTour) { Idle("SuddenStop"); break; }
+                }
+                if (kind == Kind.Chat && Time.time < survolJusqua) { Idle("LookAround"); break; }   // il le regarde passer au-dessus
+                if (Mathf.Abs(dist) < distanceAttaque && SameLevel(dy) && !(kind == Kind.Chat && cibleEnAir))
                 {
                     attackDir = Mathf.Sign(dist); attackTarget = target;
                     bool versus = party && party.mode == ToyPartyManager.Mode.OutVersus;
@@ -194,7 +257,42 @@ public class ToyBoss : MonoBehaviour
         Face();
     }
 
-    void Go(State st) { state = st; stateT = 0f; afterHit = false; if (zoneDanger) zoneDanger.gameObject.SetActive(st == State.Patrouille || st == State.Poursuite || st == State.Attaque || st == State.Saut); }
+    void Go(State st) { state = st; stateT = 0f; afterHit = false; demiTourT = 0f; if (zoneDanger) zoneDanger.gameObject.SetActive(st == State.Patrouille || st == State.Poursuite || st == State.Attaque || st == State.Saut); }
+    // ------------------------------------------------------------------ combat (Ginger)
+    void Combat(float dt)
+    {
+        float f = pvMax > 0 ? Pv / (float)pvMax : 0f;
+        PvLisse = Mathf.MoveTowards(PvLisse, f, dt * 2.5f);
+        if (Time.time - DernierCoup > 0.6f) PvFantome = Mathf.MoveTowards(PvFantome, PvLisse, dt * 0.6f);
+        if (state == State.Vaincu || state == State.Attrape) return;
+
+        // chasse : toutes les « intervalleRepos » secondes, il se pose (pas en plein saut ni en pleine attaque)
+        if (state != State.Repos)
+        {
+            cycleT += dt;
+            if (cycleT >= intervalleRepos && state != State.Saut && state != State.Attaque)
+            { Go(State.Repos); reposReste = dureeRepos; coupAnimT = 0f; Gravity(dt); }
+            return;
+        }
+
+        // repos : une glissade sur lui le blesse
+        if (Time.time < invulJusqua) return;
+        var party = ToyPartyManager.Instance; Vector3 me = transform.position;
+        foreach (var p in Proto25DPlayer.All)
+        {
+            if (party && !party.InPlay(p)) continue;
+            if (!p.IsSliding) continue;
+            Vector3 q = p.transform.position;
+            if (Mathf.Abs(Along(q) - Along(me)) > porteeGlissade || Mathf.Abs(q.y - me.y) > 0.15f) continue;
+            Pv = Mathf.Max(0, Pv - 1); DernierCoup = Time.time; invulJusqua = Time.time + invulnerable;
+            ToyCameraManager.Shake(me, 0.008f); ToyCameraManager.Kick(-2f);
+            facing = Mathf.Sign(Along(q) - Along(me)); if (facing == 0f) facing = 1f;
+            if (Pv <= 0) { Go(State.Vaincu); ToyCameraManager.Shake(me, 0.014f); return; }
+            reposReste = Mathf.Min(reposReste, reposApresDegat); coupAnimT = 0.45f; curAnim = null;
+            break;
+        }
+    }
+
     void Idle(string clip) { Gravity(Time.deltaTime); Play(clip); }
     float Along(Vector3 p) => Vector3.Dot(p, R);
     static bool SameLevel(float dy) => Mathf.Abs(dy) < 0.10f;
@@ -256,7 +354,7 @@ public class ToyBoss : MonoBehaviour
             && Mathf.Abs(h.normal.y) < 0.4f)
         {
             // mur : le chat saute dessus s'il est à sa portée
-            if (porteeSaut > 0f && TopAt(pos + R * dir * (h.distance + rayon + 0.05f), pos.y, porteeSaut, out float top) && top > pos.y + 0.03f)
+            if (porteeSaut > 0f && !cibleEnAir && TopAt(pos + R * dir * (h.distance + rayon + 0.05f), pos.y, porteeSaut, out float top) && top > pos.y + 0.03f)
             {
                 jumpFrom = pos; jumpTo = new Vector3(0, top, 0) + Flat(pos + R * dir * (h.distance + rayon + 0.06f));
                 jumpDur = 0.45f; Go(State.Saut); return true;
@@ -265,7 +363,7 @@ public class ToyBoss : MonoBehaviour
         }
         Vector3 next = pos + R * (ns - s);
         bool ledge = !(TopAt(next, pos.y, 0.05f, out float gy) && gy >= pos.y - 0.02f);
-        if (ledge && porteeSaut > 0f && vy == 0f && targetDy > -0.05f)   // (si la cible est plus bas, il saute simplement en bas)
+        if (ledge && porteeSaut > 0f && vy == 0f && targetDy > -0.05f && !cibleEnAir)   // (si la cible est plus bas, il saute simplement en bas)
         {
             // bord : le chat franchit le vide s'il y a où atterrir devant (au même niveau ou plus haut, à 0,8 m au plus)
             for (float d = 0.12f; d <= 0.8f; d += 0.04f)

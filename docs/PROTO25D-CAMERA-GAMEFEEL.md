@@ -294,7 +294,12 @@ Modèles de l'équipe (`blender/RobotVacuum.glb`, `Ginger.glb`, `WheyPot.glb`), 
 
 - **Cinématique** (`ToyBoss`) : un jouet passe le déclencheur de la pièce (Ginger : dès l'entrée dans la cuisine, `xMin` + 0,3, une fois la cinématique de passage finie) → jouets figés (`Proto25DPlayer.Frozen`), caméra qui glisse vers le boss (`ToyCameraBlender34.CineWeight`), bandes noires, nom et sous-titre. Pas de défilement ni d'élimination hors cadre pendant ce temps. Une fois par session : après une réapparition, le boss reprend directement.
 - Contact = zone `ToyHazard` « Danger » : −1 PV et fil de remontage (OUT! en versus) ; le boss fait ensuite une pause de 2 s.
-- Réglages dans l'Inspector de `Boss_Ginger` : pièce, déclencheur, vitesses (marche 0,20–0,25, poursuite 0,42, sprint 0,52–0,62 m/s ; la course du jouet est à 0,60), saut, attaque, cadrage et durée de la cinématique.
+- Réglages dans l'Inspector de `Boss_Ginger` : pièce, déclencheur, vitesses (marche 0,22, poursuite 0,36, sprint 0,48 m/s depuis le 18/12 ; la course du jouet est à 0,60), saut, attaque, cadrage et durée de la cinématique.
+- **Combat contre Ginger (18/12)**, section « Combat » de `ToyBoss` (case `combat`) :
+  - **barre de vie de boss** sous le compte à rebours (`ToyHud`) : nom, 6 PV en crans, part perdue qui s'efface, état (« REPOS DANS 12 s » ou « AU REPOS · GLISSE-LUI DESSUS ! »), puis « K.O. ! » ;
+  - **moins réactif** : il s'arrête net 0,55 s avant de faire demi-tour, ne saute pas sur un jouet en l'air, et regarde passer un jouet qui lui saute par-dessus (grappin, double saut). Son contact est coupé pendant le survol et 0,4 s après la réception ;
+  - **repos automatique** toutes les 15 s de chasse, pendant 8 s : il fait sa toilette, inoffensif ;
+  - pendant le repos, une **glissade sur lui = −1 PV** (0,6 s entre deux coups), et chaque coup ramène la fin du repos à **3 s** au plus. À 0 PV : K.O., il reste au sol.
 
 ## Persos jouables et passages entre pièces (11/12/2026)
 
