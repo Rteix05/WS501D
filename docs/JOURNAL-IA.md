@@ -1159,3 +1159,32 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Lanceurs** (`ToyLauncher`) :
   - le sursaut visuel faisait bondir le mur du fond de la cuisine et le ciel du jardin : le builder avait pris le plus gros objet proche, et les maillages ont leur pivot à l'origine. Le sursaut se fait maintenant autour du bas des pièces (`popGroup`), et le builder ignore les objets de plus de 1,2 m ;
   - panne aléatoire de la roue avant du vélo (30 %) : la roue s'écrase et tremble, petit saut mou. Bot : 2 pannes sur 10.
+
+## Jardin : treillis sans obstacles (Adam, 18/12/2026)
+- **Demande** : les plantes collées au mur du jardin, qu'on doit grimper, blessaient le jouet et le faisaient reculer ; puis « supprime les épines, on doit juste grimper sans obstacles ».
+- **Outil** : Claude Code (Unity par la ligne de commande).
+- **Changement** (scène Niveau, à la demande d'Adam) : suppression des 3 branches d'épines `Grimpe_Branche_Epines_1..3` et de la guêpe `Grimpe_Guepe` (racine `Ajouts_17-12_Jardin`, ajoutées le 17/12). Le script `ToyGuepeVol.cs` n'est plus utilisé.
+- **Vérifié en Play** : les 4 jouets montent le treillis d'une traite et se hissent sur le rebord en haut.
+
+## Grappin : pose de suspension et caméra qui monte (Adam, 18/12/2026)
+- **Demande** : « on dirait qu'il nage dans l'air » au grappin ; quand il prend le chemin du grappin, laisser la caméra monter un peu pour voir ce qu'il fait.
+- **Outil** : Claude Code (Unity par la ligne de commande, rendus de contrôle en Play pour les 4 jouets).
+- **Cause** : l'état `Grappin` jouait le clip `Grapple` en boucle (bras et jambes qui battent), accéléré par la vitesse du balancement. Le jouet faisait aussi demi-tour à chaque élan, quand on poussait en arrière.
+- **Changements** :
+  - `Proto25DPlayer` : clip figé sur une pose de suspension (`grappleHoldPose` = 0,875 : bras vers la corde, jambes pendantes). Le mouvement vient du balancement, de l'inclinaison le long de la corde et des jambes qui traînent (`ToyGrappleFx`). Au grappin, le jouet garde le sens de l'accroche.
+  - `ToyCameraBlender34` : au grappin, la visée monte vers l'ancre (`grappinSuiviAncre` = 0,45, au plus `grappinMonteeMax` = 0,45 m), et l'ancre est gardée dans le cadre. Le lissage vertical fait la transition, à l'accroche comme au lâcher.
+- **Vérifié** : sur le grappin G2 du jardin, la caméra monte de 0,3 m pendant le balancement, et la corde et l'ancre sont visibles. La pose est propre pour Cosmo, Clic, Banane et DuckBot. Compilation sans erreur.
+
+## Grimpe sur le treillis : animation, orientation et caméra (Adam, 18/12/2026)
+- **Demande** : « c'est pas encore réglé l'animation de monter en utilisant les plantes de mur ».
+- **Cause** : la zone de grimpe (`ToyClimbZone`) ne déclenchait pas l'état `Grimper` : le jouet jouait le saut ou la chute en montant, de profil, et la caméra restait au sol (il sortait par le haut de l'image).
+- **Changements** :
+  - `Proto25DPlayer` : `IsClimbing` (accroché à une zone de grimpe). L'état `Grimper` est joué, au rythme de la montée, et se fige quand on s'arrête. Le jouet se tourne vers le mur, à mi-chemin avec l'axe de la caméra (`climbFaceCamera` = 0,5), parce que la caméra du jardin est très de biais : face au mur pile, on le voyait de profil.
+  - `ToyProcedural`, `ToyPersonality` : pas d'étirement ni de pose « en l'air » pendant la grimpe.
+  - `ToyCameraBlender34` : la visée suit la montée du jouet sur le treillis (`grimpeSuivi`).
+- **Vérifié** : rendus en Play de Cosmo, Clic, Banane et DuckBot, vus de dos en train de grimper.
+- **Banane Agent** (« il fait pas d'animation dans ça ») : il n'avait pas de clip de grimpe et jouait son saut. Nouveau clip `BananaAgent/Animations/Banane_Climb.anim` (0,8 s en boucle), calculé par code sur son squelette, ses axes pris sur ses os (le modèle est en Z vers le haut) :
+  - les bras montent chacun leur tour contre le mur, l'autre main tient le treillis à hauteur d'épaule ;
+  - les jambes alternent (genou remonté vers le mur, puis jambe tendue qui pousse) ;
+  - buste penché vers le mur, avec un léger roulis et un petit rebond à chaque prise.
+  - Branché sur l'état `Grimper` dans `Persos/BananaAgent.overrideController`, le contrôleur que lit le jeu. `Proto25DSkinsBuilder` le reprendra seul, par son nom.

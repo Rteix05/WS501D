@@ -137,6 +137,9 @@ public class Proto25DPlayer : MonoBehaviour
     public float Facing => facing;
     public Vector3 Velocity => rb ? rb.linearVelocity : Vector3.zero;
     public ToyClimbZone climbZone;                      // zone de grimpe en cours (posée par ToyClimbZone)
+    /// Accroché à une zone de grimpe (treillis de rosiers du jardin) : face au mur, animation « Climb » (18/12/2026).
+    public bool IsClimbing => climbZone != null;
+    [Tooltip("Treillis : 0 = face au mur, 1 = dos à la caméra")] [Range(0f, 1f)] public float climbFaceCamera = 0.5f;
     public bool HasMoveInput { get; private set; }      // un input de mouvement ce frame (annule l'emote et sa caméra)
 
     // ---------- entrées (clavier + borne si configurée) ----------
@@ -250,7 +253,7 @@ public class Proto25DPlayer : MonoBehaviour
         Vector3 v = rb.linearVelocity;
         float vx = Vector3.Dot(v, right), vy = v.y;
         float x = InX();
-        if (Mathf.Abs(x) > 0.1f && wallLock <= 0f) facing = Mathf.Sign(x);
+        if (Mathf.Abs(x) > 0.1f && wallLock <= 0f && !grappling) facing = Mathf.Sign(x);   // au grappin : il garde le sens de l'accroche (plus de demi-tour à chaque élan, 18/12/2026)
 
         if (firing) UpdateHook(dt);
         if (grappling) { Swing(x, dt); return; }
@@ -665,6 +668,7 @@ public class Proto25DPlayer : MonoBehaviour
         Vector3 hand = HandPoint;
         float ahead = Vector3.Dot(best.position - hand, right);
         swingDir = Mathf.Abs(ahead) > 0.03f ? Mathf.Sign(ahead) : facing;
+        facing = swingDir;
         anchor = best; swingT = 0f; stuckSwing = 0f;
         ropeLen = Vector3.Distance(hand, best.position);
         if (T.grappleZoya)
@@ -906,6 +910,17 @@ public class Proto25DPlayer : MonoBehaviour
         if (pivot)
         {
             float yaw = !float.IsNaN(lobbyYaw) ? yawRight + lobbyYaw : !float.IsNaN(turnYaw) ? yawRight + turnYaw : facing > 0 ? yawRight : yawRight + 180f;
+            // sur le treillis (18/12/2026) : le jouet se tourne vers le mur. La caméra du jardin est très de biais :
+            // face au mur pile, on le voyait de profil ; on le tourne à mi-chemin entre le mur et l'axe de la caméra,
+            // pour qu'on le voie de dos en train de grimper
+            if (IsClimbing && float.IsNaN(lobbyYaw) && float.IsNaN(turnYaw))
+            {
+                var camM = Camera.main;
+                Vector3 away = camM ? Vector3.ProjectOnPlane(transform.position - camM.transform.position, Vector3.up).normalized : depth;
+                float side = Mathf.Sign(Vector3.Dot(away, depth)); if (side == 0f) side = 1f;
+                Vector3 look = Vector3.Slerp(depth * side, away, climbFaceCamera);
+                yaw = yawRight + Vector3.SignedAngle(right, look, Vector3.up);
+            }
             // au grappin : le corps s'aligne sur la toile (jambes devant), en pivotant autour de la MAIN
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             float targetTilt = 0f;
@@ -948,7 +963,13 @@ public class Proto25DPlayer : MonoBehaviour
         oneShotLock -= Time.deltaTime;
         if (emoting) return;                                                    // l'emote tourne en boucle jusqu'au prochain input
         float vx = Mathf.Abs(Vector3.Dot(rb.linearVelocity, right)), vy = rb.linearVelocity.y;
-        if (grappling) { Play("Grapple"); if (anim["Grapple"] != null) anim["Grapple"].speed = 0.6f + Mathf.Abs(swingSpeed) * 0.5f; return; }
+        if (IsClimbing && anim["Climb"] != null) { Play("Climb"); anim["Climb"].speed = Mathf.Clamp(rb.linearVelocity.magnitude / 0.42f, 0f, 1.3f); return; }
+        if (grappling)
+        {   // pose de suspension fixe (18/12/2026) : le clip en boucle donnait l'impression de nager dans l'air
+            Play("Grapple");
+            var gs = anim["Grapple"]; if (gs != null) { gs.speed = 0f; gs.normalizedTime = grappleHoldPose; }
+            return;
+        }
         if (oneShotLock > 0 && !(grounded && oneShot != "Landing")) return;     // laisse finir l'animation ponctuelle
         if (sliding) Play("Slide");
         else if (!grounded) { if (vy > 0.1f) { if (current != "Jump") Play("Jump"); } else Play("Falling"); }
@@ -959,6 +980,9 @@ public class Proto25DPlayer : MonoBehaviour
         wasGroundedAnim = grounded;
     }
     bool wasGroundedAnim = true;
+    [Tooltip("Grappin : moment (0-1) du clip Grapple gardé comme pose de suspension fixe")] [Range(0f, 1f)] public float grappleHoldPose = 0.875f;
+    bool grapplePosed;
+    static readonly int HGrappinState = Animator.StringToHash("Grappin");
     Quaternion pivotBase; bool pivotBaseSet;
 
     /// Animator : l'état est choisi par les transitions du contrôleur ; ici on ne fait que nourrir les paramètres
@@ -977,8 +1001,17 @@ public class Proto25DPlayer : MonoBehaviour
         animator.SetBool(HEmote, emoting);
         if (!climbParamChecked) { climbParamChecked = true; foreach (var prm in animator.parameters) if (prm.nameHash == HClimb) hasClimbParam = true; }
         climbAnimT -= dt;
-        if (hasClimbParam) animator.SetBool(HClimb, !grounded && !grappling && (wallRunT > 0f || climbAnimT > 0f));
-        animator.SetFloat(HSwing, 0.5f + Mathf.Abs(swingSpeed) * 0.3f, 0.1f, dt);
+        if (hasClimbParam) animator.SetBool(HClimb, IsClimbing || (!grounded && !grappling && (wallRunT > 0f || climbAnimT > 0f)));
+        // sur le treillis : les bras et les jambes avancent au rythme de la montée, et s'arrêtent quand on ne bouge plus
+        float climbRate = IsClimbing ? Mathf.Clamp(rb.linearVelocity.magnitude / 0.42f, 0f, 1.3f) : 1f;
+        animator.speed = Mathf.MoveTowards(animator.speed, climbRate, dt * 6f);
+        // grappin (18/12/2026) : le clip « Grapple » en boucle faisait battre bras et jambes, on aurait dit qu'il nageait
+        // dans l'air. On le fige sur une pose de suspension (bras vers la corde, jambes pendantes) ; le balancement,
+        // l'inclinaison et les jambes qui traînent (ToyGrappleFx) donnent le mouvement.
+        if (grappling && !grapplePosed && animator.HasState(0, HGrappinState))
+        { grapplePosed = true; animator.CrossFade(HGrappinState, 0.12f, 0, grappleHoldPose); }
+        if (!grappling) grapplePosed = false;
+        animator.SetFloat(HSwing, grappling ? 0f : 0.5f);
         // cadence : les pieds suivent la vitesse réelle (pas de patinage), bornée pour rester lisible
         animator.SetFloat(HRunRate, Mathf.Clamp(vx / Mathf.Max(0.01f, runSpeed), 0.55f, 1.25f), 0.15f, dt);
     }

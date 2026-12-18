@@ -55,6 +55,9 @@ public class ToyCameraBlender34 : MonoBehaviour
     [Tooltip("… et jusqu'à … m derrière lui")] public float grappinDerriere = 0.3f;
     [Tooltip("… et jusqu'à … m au-dessus de ses pieds")] public float grappinHauteurMax = 1.3f;
     [Tooltip("Les grappins peuvent remonter la visée d'au plus … m (le jouet reste prioritaire)")] public float grappinDecalageMax = 0.12f;
+    [Tooltip("Au grappin : la visée monte vers l'ancre (0 = reste sur le jouet, 1 = sur l'ancre)")] [Range(0f, 1f)] public float grappinSuiviAncre = 0.45f;
+    [Tooltip("Au grappin : la visée monte d'au plus … m au-dessus du cadrage normal")] public float grappinMonteeMax = 0.45f;
+    [Tooltip("Sur le treillis : part de la hauteur du jouet que la visée garde au-dessus de lui (1 = centré sur lui)")] [Range(0f, 2f)] public float grimpeSuivi = 1f;
     [Tooltip("Marge d'écran minimale autour du JOUET (prioritaire sur tout le reste)")] [Range(0f, 0.35f)] public float margeJoueur = 0.15f;
     [Tooltip("Part de la hauteur d'un saut suivie par la caméra (0 = ne suit pas les sauts, 1 = suit tout)")] [Range(0f, 1f)] public float suiviSaut = 0.5f;
     [Tooltip("Rotation de la vue autour du jouet (°) : 0 = vue Blender ; vers 30-60 = plus de profil (on voit mieux le parcours de gauche à droite)")] [Range(-30f, 70f)] public float yawVersProfil = 0f;
@@ -294,6 +297,22 @@ public class ToyCameraBlender34 : MonoBehaviour
         foreach (var p in inPlay) lift = Mathf.Max(lift, p.transform.position.y - FeetY(p));
         float pivotY = groundMid + pivotHeight + lift * suiviSaut;
         if (gTop > float.MinValue) pivotY += Mathf.Clamp((gTop - pivotY) * 0.5f, 0f, grappinDecalageMax);
+        // au grappin (18/12/2026) : la caméra monte avec le jouet, entre lui et l'ancre, pour qu'on voie la corde,
+        // l'ancre et où il va. Le lissage vertical fait la transition, à l'accroche comme au lâcher.
+        float montee = 0f;
+        foreach (var p in inPlay)
+        {
+            if (!p.IsGrappling || !p.Anchor) continue;
+            float yToy = p.transform.position.y + pivotHeight, yAnc = p.Anchor.position.y;
+            montee = Mathf.Max(montee, Mathf.Lerp(yToy, yAnc, grappinSuiviAncre) - pivotY);
+            softPts.Add(p.Anchor.position);
+        }
+        pivotY += Mathf.Clamp(montee, 0f, grappinMonteeMax);
+        // sur le treillis (18/12/2026) : la caméra suit la montée du jouet (sinon il sortait par le haut de l'image)
+        float grimpe = 0f;
+        foreach (var p in inPlay)
+            if (p.IsClimbing) grimpe = Mathf.Max(grimpe, p.transform.position.y + pivotHeight * grimpeSuivi - pivotY);
+        pivotY += Mathf.Max(grimpe, 0f);
         Vector3 pivot = R * (centerProg * Dir + look) + D * Vector3.Dot(lp, D) + Vector3.up * pivotY;
         framePoint = R * (centerProg * Dir) + D * Vector3.Dot(lp, D) + Vector3.up * groundMid;
 
