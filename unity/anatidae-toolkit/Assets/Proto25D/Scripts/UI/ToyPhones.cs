@@ -75,7 +75,7 @@ public class ToyPhones : MonoBehaviour
     // { t:"state", id, s:"titre|persos|jeu|pause|fin|nom|scores", me:{perso,hp,max,ready}, time, total, keys, keysTotal,
     //   panic, players:[{j,perso,ready,hp,out}], score, win } — la page du téléphone en déduit l'écran à montrer.
     float nextState; ToyHud hud;
-    static string PersoId(Proto25DPlayer p)
+    public static string PersoId(Proto25DPlayer p)
     {
         var sk = p ? p.GetComponent<ToySkin>() : null;
         string n = (sk ? sk.Nom : "Cosmo").ToLowerInvariant();
@@ -108,7 +108,7 @@ public class ToyPhones : MonoBehaviour
             int hp = me ? me.hp : 0, max = me ? me.maxHp : 3;
             bool panic = rest < 60f || hp == 1;
             OutPhones.SendJson($"{{\"t\":\"state\",\"id\":{pc.Id},\"s\":\"{s}\",\"me\":{{\"perso\":\"{PersoId(me)}\",\"hp\":{hp},\"max\":{max},\"ready\":{(ToyScreens.IsReady(i) ? "true" : "false")}}}," +
-                $"\"time\":{F(rest)},\"total\":{F(total)},\"keys\":{kg},\"keysTotal\":{kt},\"panic\":{(panic ? "true" : "false")},\"players\":{players},\"score\":{ToyScreens.Score},\"win\":{(ToyScreens.Won ? "true" : "false")}}}");
+                $"\"time\":{F(rest)},\"total\":{F(total)},\"keys\":{kg},\"keysTotal\":{kt},\"panic\":{(panic ? "true" : "false")},\"players\":{players},\"score\":{ToyScreens.Score},\"hl\":\"{ToyDemo.Highlight}\",\"win\":{(ToyScreens.Won ? "true" : "false")}}}");
         }
     }
 

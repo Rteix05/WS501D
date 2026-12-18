@@ -81,7 +81,7 @@ public class ToyProcedural : MonoBehaviour
 
         // ---- squash & stretch (ressort amorti autour de 0)
         // en l'air, le jouet s'étire selon sa vitesse verticale (montée comme chute), puis le ressort le ramène
-        float sTarget = !player.IsGrounded && !player.IsGrappling ? Mathf.Clamp(Mathf.Abs(vel.y) * airStretch, 0f, 0.08f) : 0f;
+        float sTarget = !player.IsGrounded && !player.IsGrappling && !player.IsClimbing ? Mathf.Clamp(Mathf.Abs(vel.y) * airStretch, 0f, 0.08f) : 0f;
         sv += (-springK * (s - sTarget) - springDamp * sv) * dt; s += sv * dt;
         s = Mathf.Clamp(s, -maxSquash, 0.25f);
         if (scaler && baseScale != Vector3.zero)
@@ -93,7 +93,7 @@ public class ToyProcedural : MonoBehaviour
         else if (player.IsGrounded && !player.IsGrappling && !player.IsEmoting)
             target = Mathf.Clamp(ax * leanPerAccel, -maxLean, maxLean) + leanPerSpeed * Mathf.Clamp01(vx / Mathf.Max(0.01f, player.runSpeed)) * 0.5f;
         else if (player.IsWallSliding) target = -wallLean;
-        else if (!player.IsGrounded && !player.IsGrappling)
+        else if (!player.IsGrounded && !player.IsGrappling && !player.IsClimbing)
             target = airLean * Mathf.Clamp(vx / Mathf.Max(0.01f, player.runSpeed), -1f, 1.5f) - Mathf.Clamp(vel.y * 4f, -6f, 6f);   // penché vers l'avant en vol, redressé en montée
         lean = Mathf.Lerp(lean, Mathf.Clamp(target, -maxLean, maxLean), 1f - Mathf.Exp(-leanSmooth * dt));
         Vector3 leanAxis = Vector3.Cross(Vector3.up, dir);

@@ -84,17 +84,19 @@ public class ToyPersonality : MonoBehaviour
         if (!player) return;
         float dt = Time.deltaTime; if (dt <= 0f) return;
         t += dt;
-        bool g = player.IsGrounded, grap = player.IsGrappling || player.IsFiring, emote = player.IsEmoting;
+        bool g = player.IsGrounded, grap = player.IsGrappling || player.IsFiring || player.IsClimbing, emote = player.IsEmoting;
         Vector3 v = player.Velocity;
         float vx = Vector3.Dot(v, player.right), spd = Mathf.Abs(vx);
         Vector3 fwd = player.right * player.Facing, up = Vector3.up, side = player.depth;
 
-        // ---- sources de panique
-        airT = !g && !grap && !player.IsWallSliding && v.y < -0.2f ? airT + dt : 0f;
+        // ---- sources de panique (aucune dans le lobby : le jouet est posé sur son socle, en idle, 18/12/2026)
+        bool lobby = !float.IsNaN(player.lobbyYaw);
+        airT = !lobby && !g && !grap && !player.IsWallSliding && v.y < -0.2f ? airT + dt : 0f;
         float fallW = Mathf.Clamp01((airT - fallPanicTime) * 4f);
         hurtT -= dt;
-        float danger = DangerNear();
-        bool teeter = g && !grap && !emote && spd < 0.05f && !player.HasMoveInput && EdgeAhead();
+        float danger = lobby ? 0f : DangerNear();
+        if (lobby) { hurtT = 0f; frightT = 0f; }
+        bool teeter = !lobby && g && !grap && !emote && spd < 0.05f && !player.HasMoveInput && EdgeAhead();
         teeterW = Mathf.MoveTowards(teeterW, teeter ? 1f : 0f, dt * (teeter ? 3f : 6f));
         frightT -= dt;
         float target = Mathf.Max(danger, hurtT > 0f ? 1f : 0f, fallW * 0.8f, teeterW * 0.6f, frightT > 0f ? 0.75f : 0f);

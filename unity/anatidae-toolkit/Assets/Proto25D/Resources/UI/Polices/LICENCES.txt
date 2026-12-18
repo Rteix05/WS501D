@@ -1,0 +1,5 @@
+Polices du tutoriel (maquettes de Mathys, page Figma « Interface - Mathys »), toutes libres :
+- Bungee.ttf : Bungee, David Jonathan Ross, SIL Open Font License 1.1 (github.com/google/fonts, ofl/bungee)
+- SpaceMono-Bold.ttf : Space Mono, Colophon Foundry, SIL Open Font License 1.1 (github.com/google/fonts, ofl/spacemono)
+- Archivo-Bold.ttf : Archivo, Omnibus-Type, SIL Open Font License 1.1 (github.com/Omnibus-Type/Archivo)
+- PermanentMarker.ttf : Permanent Marker, Font Diner, Apache License 2.0 (github.com/google/fonts, apache/permanentmarker)

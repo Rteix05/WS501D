@@ -493,6 +493,60 @@ public static class Proto25DBuilder
     }
 
     // ---------------------------------------------------------------- build WebGL séparé
+    // Accès anticipé (17/12/2026) : écran de mot de passe avant le chargement du jeu. Le jeu (.data, .wasm) n'est
+    // téléchargé qu'une fois le mot de passe accepté ; il est retenu dans le navigateur. Protection côté client
+    // seulement (empreinte FNV-1a du mot de passe dans la page) : ça écarte les curieux, ce n'est pas un vrai verrou.
+    // Manettes téléphone de la bêta en ligne (18/12/2026) : relais serveur-manettes hébergé sur Render (render.yaml).
+    // La page en https le donne au jeu (window.outManettes) ; servie en http (borne locale), le jeu garde localhost:8080.
+    const string ManettesEnLigne = "out-manettes.onrender.com";
+
+    const string BetaGate = @"<style>
+      #out-gate { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+        background: radial-gradient(ellipse at 50% 30%, #3b2a6b 0%, #1a1030 55%, #0d0818 100%); font-family: 'Segoe UI', Arial, sans-serif; color: #fff4e0; }
+      #out-gate form { width: min(440px, 88vw); padding: 36px 34px 30px; border-radius: 22px; background: rgba(20, 12, 40, .82);
+        border: 2px solid rgba(255, 196, 60, .55); box-shadow: 0 18px 60px rgba(0, 0, 0, .55); text-align: center; }
+      #out-gate img { width: 62%; max-width: 260px; margin: -4px auto 10px; display: block; }
+      #out-gate h1 { margin: 0 0 6px; font-size: 15px; letter-spacing: .22em; color: #ffc43c; font-weight: 800; }
+      #out-gate p { margin: 0 0 20px; font-size: 14px; opacity: .8; }
+      #out-gate input { width: 100%; box-sizing: border-box; padding: 14px 16px; border-radius: 12px; border: 2px solid #5b4a8a;
+        background: #120b24; color: #fff; font-size: 18px; letter-spacing: .18em; text-align: center; text-transform: uppercase; outline: none; }
+      #out-gate input:focus { border-color: #ffc43c; }
+      #out-gate button { margin-top: 14px; width: 100%; padding: 14px; border: 0; border-radius: 12px; cursor: pointer;
+        background: linear-gradient(#ffd45c, #f0a020); color: #2a1600; font-size: 20px; font-weight: 900; letter-spacing: .12em; }
+      #out-gate .err { color: #ff6b6b; min-height: 20px; margin-top: 10px; font-size: 14px; }
+    </style>
+    <div id=""out-gate"" style=""display: none"">
+      <form autocomplete=""off"">
+        <img src=""logo.png"" alt=""OUT!"" onerror=""this.style.display='none'"">
+        <h1>ACCÈS ANTICIPÉ</h1>
+        <p>Bêta privée : entre le mot de passe pour jouer.</p>
+        <input type=""password"" placeholder=""MOT DE PASSE"" aria-label=""Mot de passe"">
+        <button type=""submit"">ENTRER</button>
+        <div class=""err""></div>
+      </form>
+    </div>
+    <script>
+      (function () {
+        var CLE = 'out-beta-acces', EMPREINTE = 0x18363e15;
+        function fnv(s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+        var lancer = window.createUnityInstance;
+        window.createUnityInstance = function (canvas, config, progres) {
+          return new Promise(function (ok, ko) {
+            function go() { var g = document.getElementById('out-gate'); if (g) g.remove(); if (!config.workerUrl) config.workerUrl = 'Build/worker-vide.js'; config.cacheControl = function (u) { return u && (u === config.dataUrl || /\.bundle/.test(u)) ? 'must-revalidate' : 'no-store'; }; lancer(canvas, config, progres).then(ok, ko); }
+            var memo = null; try { memo = localStorage.getItem(CLE); } catch (e) {}
+            if (memo === String(EMPREINTE)) { go(); return; }
+            var gate = document.getElementById('out-gate'), form = gate.querySelector('form'), champ = gate.querySelector('input'), err = gate.querySelector('.err');
+            gate.style.display = 'flex'; champ.focus();
+            form.addEventListener('submit', function (e) {
+              e.preventDefault();
+              if (fnv(champ.value.trim().toUpperCase()) === EMPREINTE) { try { localStorage.setItem(CLE, String(EMPREINTE)); } catch (x) {} go(); }
+              else { err.textContent = 'Mot de passe incorrect.'; champ.value = ''; champ.focus(); }
+            });
+          });
+        };
+      })();
+    </script>";
+
     [MenuItem("Anatidae/Proto 2,5D/4. Build WebGL (proto25d)")]
     public static void BuildWebGL()
     {
@@ -503,7 +557,13 @@ public static class Proto25DBuilder
         string target = Path.Combine(arcade, "public", "proto25d");
         string merged = Proto25DSceneSplit.MergeForBuild();  // les 3 scènes additives fusionnées en une copie temporaire
         var opts = new BuildPlayerOptions { scenes = new[] { merged }, locationPathName = target, target = BuildTarget.WebGL, options = BuildOptions.None };
-        var report = BuildPipeline.BuildPlayer(opts);
+        // en ligne (Vercel, 100 Mo max par envoi) : gzip + décompression dans le navigateur, sans réglage du serveur.
+        // Les réglages du projet (build de la borne) sont rétablis après.
+        var oldFmt = PlayerSettings.WebGL.compressionFormat; bool oldFallback = PlayerSettings.WebGL.decompressionFallback;
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true;
+        UnityEditor.Build.Reporting.BuildReport report;
+        try { report = BuildPipeline.BuildPlayer(opts); }
+        finally { PlayerSettings.WebGL.compressionFormat = oldFmt; PlayerSettings.WebGL.decompressionFallback = oldFallback; }
         if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) { Debug.LogError("[Proto25D] Build échoué : " + report.summary.result); return; }
         string html = Path.Combine(target, "index.html");
         if (File.Exists(html))
@@ -512,10 +572,16 @@ public static class Proto25DBuilder
             t = t.Replace("style=\"width: 1920px; height: 1080px; background: #231F20\"", "style=\"display: block; width: 100vw; height: 100vh; object-fit: contain; background: #111111\"");
             t = t.Replace("// matchWebGLToCanvasSize: false,", "matchWebGLToCanvasSize: false, //");
             t = t.Replace("<body style=\"text-align: center; padding: 0; border: 0; margin: 0;\">", "<body style=\"text-align: center; padding: 0; border: 0; margin: 0; overflow: hidden; background: #111111;\">");
+            t = t.Replace("<title>Unity Web Player | OUT!</title>", "<title>OUT! — bêta (accès anticipé)</title>");
+            t = t.Replace("<script src=\"Build/proto25d.loader.js\"></script>", "<script src=\"Build/proto25d.loader.js\"></script>\n<script>window.outManettes = '" + ManettesEnLigne + "';</script>\n" + BetaGate);
             File.WriteAllText(html, t);
+            // le chargeur de 6000.0.40 (gzip + décompression dans le navigateur) réclame un workerUrl que la page ne donne pas
+            File.WriteAllText(Path.Combine(target, "Build", "worker-vide.js"), "// vide\n");
+            string logo = Path.Combine(Application.dataPath, "Proto25D", "Resources", "UI", "Menu", "logo-out.png");
+            if (File.Exists(logo)) File.Copy(logo, Path.Combine(target, "logo.png"), true);
         }
         File.WriteAllText(Path.Combine(target, "info.json"),
-            "{\n  \"name\": \"Proto 2,5D – Chambre + Couloir\",\n  \"description\": \"Prototype de test : Cosmo traverse la chambre puis le couloir (caméra 2,5D figée).\",\n  \"creator\": \"Groupe WS501D\",\n  \"year\": 2026,\n  \"type\": \"Arcade\",\n  \"players\": \"1\",\n  \"config\": { \"scoreType\": \"score\", \"scoreSort\": \"desc\" }\n}\n");
+            "{\n  \"name\": \"OUT! – bêta\",\n  \"description\": \"Accès anticipé : fuis le carton des dons et traverse toute la maison avant l'aube.\",\n  \"creator\": \"Groupe WS501D\",\n  \"year\": 2026,\n  \"type\": \"Arcade\",\n  \"players\": \"1-2\",\n  \"config\": { \"scoreType\": \"score\", \"scoreSort\": \"desc\" }\n}\n");
         string cap = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Proto25D_Captures", "04_chambre_bureau.png"));
         if (File.Exists(cap)) File.Copy(cap, Path.Combine(target, "thumbnail.png"), true);
         Debug.Log("[Proto25D] Build OK -> " + target);
