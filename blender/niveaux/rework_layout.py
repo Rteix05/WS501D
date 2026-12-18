@@ -139,7 +139,7 @@ CUISINE = dict(
               ("G3 crochet au-dessus de la poêle", 36.40, 2.55)],   # 13/12 : pour monter sur l'étagère haute,
     leviers=[("cuillère (tiroir du milieu)", 32.215, 0.25), ("loquet de la barrière", 43.40, 1.00)],
     cles=[("K1 fond de l'évier", 34.70, 0.73), ("K2 bout de l'étagère haute", 42.45, 2.25), ("K3 gamelle du chat", 41.86, 0.11)],
-    dangers=[("plaques chaudes (gauche)", 36.36, 36.52, 0.92), ("plaques chaudes (droite)", 36.76, 36.92, 0.92)],   # 13/12 : on peut sautiller entre les plaques,
+    dangers=[("plaques chaudes (gauche)", 36.29, 36.49, 0.92), ("plaques chaudes (droite)", 36.79, 36.99, 0.92)],   # 13/12 : on peut sautiller entre les plaques,
     chemins={
         "1. Principal (boucle forcée)": ((255, 205, 40), [
             (29.2, 0.0, "m"), (29.75, 0.0, "m"), (29.92, 0.12, "s"), (30.25, 0.30, "s"), (30.62, 0.46, "s"),
