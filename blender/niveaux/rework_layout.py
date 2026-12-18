@@ -39,7 +39,7 @@ COULOIR = dict(
         P("console d'entrée", 21.05, 22.45, 0.80), P("tablette de la console", 21.10, 22.40, 0.25),
         P("carton 1", 22.60, 23.10, 0.62), P("carton 2", 23.10, 23.60, 0.84),
         P("carton 3", 23.60, 24.10, 1.06), P("carton 4", 24.10, 24.60, 1.28),
-        P("carton des DONS (ouvert)", 24.60, 25.20, 1.50),
+        P("carton des DONS (ouvert)", 24.60, 25.20, 1.50, "rabats"),
         P("étagère à chapeaux", 18.40, 24.40, 1.72),
         P("cimaise haute (cadres)", 19.00, 27.40, 2.20),
         P("armoire à chaussures", 27.75, 28.65, 1.30),
@@ -393,7 +393,7 @@ def dessiner(piece, rapport, fichier):
         if pl["sorte"] == "sol":
             continue
         col = {"plat": (80, 230, 120), "instable": (255, 150, 30), "lanceur": (255, 60, 220), "levier": (255, 60, 220),
-               "piege": (60, 200, 255), "danger": (255, 60, 60), "caisse": (200, 170, 120), "trampoline": (255, 60, 220)}[pl["sorte"]]
+               "piege": (60, 200, 255), "danger": (255, 60, 60), "caisse": (200, 170, 120), "trampoline": (255, 60, 220), "rabats": (200, 170, 120)}[pl["sorte"]]
         d.line([p(pl["x0"], pl["h"]), p(pl["x1"], pl["h"])], fill=col, width=5)
     # dangers
     for (n, a, b, h) in piece["dangers"]:
