@@ -99,6 +99,10 @@ public class OutPhones : MonoBehaviour
 {
     // Serveur-manettes (dépôt WS501D/serveur-manettes, lancé avec npm start sur le même PC)
     public static string ServerHost = "localhost:8080";
+    /// Relais en ligne (bêta sur https) : wss:// et https:// au lieu de ws:// et http://.
+    public static bool Secure;
+    static string Ws => Secure ? "wss" : "ws";
+    static string Http => Secure ? "https" : "http";
 
     [Serializable]
     public class Msg
@@ -125,6 +129,7 @@ public class OutPhones : MonoBehaviour
     [DllImport("__Internal")] static extern int OutPhonesIsOpen();
     [DllImport("__Internal")] static extern void OutPhonesSend(string msg);
     [DllImport("__Internal")] static extern string OutPhonesPoll();
+    [DllImport("__Internal")] static extern string OutPhonesServer();
     void Connect(string url) => OutPhonesConnect(url);
     bool IsOpen() => OutPhonesIsOpen() == 1;
     void RawSend(string s) => OutPhonesSend(s);
@@ -163,7 +168,15 @@ public class OutPhones : MonoBehaviour
     void OnDestroy() { try { socket?.Dispose(); } catch { } }
 #endif
 
-    void Awake() => Instance = this;
+    void Awake()
+    {
+        Instance = this;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // page en https (bêta en ligne) : relais hébergé donné par la page (window.outManettes), sinon le serveur local
+        var online = OutPhonesServer();
+        if (!string.IsNullOrEmpty(online)) { ServerHost = online; Secure = true; }
+#endif
+    }
 
     public static void Send(Msg m) { if (Instance != null) Instance.RawSend(JsonUtility.ToJson(m)); }
     /// Message JSON déjà prêt (ex. l'état du jeu envoyé au téléphone par ToyPhones).
@@ -176,7 +189,7 @@ public class OutPhones : MonoBehaviour
             retryAt = Time.unscaledTime + 3f;
             if (RoomCode != null) DropAll();
             RoomCode = null;
-            Connect($"ws://{ServerHost}/ws?role=host");
+            Connect($"{Ws}://{ServerHost}/ws?role=host");
         }
         foreach (var raw in Poll()) Handle(raw);
     }
@@ -221,7 +234,7 @@ public class OutPhones : MonoBehaviour
     System.Collections.IEnumerator LoadQr()
     {
         string code = RoomCode;
-        using var req = UnityWebRequestTexture.GetTexture($"http://{ServerHost}/qr.png?r={code}");
+        using var req = UnityWebRequestTexture.GetTexture($"{Http}://{ServerHost}/qr.png?r={code}");
         yield return req.SendWebRequest();
         if (req.result == UnityWebRequest.Result.Success && code == RoomCode) {
             Qr = DownloadHandlerTexture.GetContent(req);

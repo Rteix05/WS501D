@@ -496,6 +496,10 @@ public static class Proto25DBuilder
     // Accès anticipé (17/12/2026) : écran de mot de passe avant le chargement du jeu. Le jeu (.data, .wasm) n'est
     // téléchargé qu'une fois le mot de passe accepté ; il est retenu dans le navigateur. Protection côté client
     // seulement (empreinte FNV-1a du mot de passe dans la page) : ça écarte les curieux, ce n'est pas un vrai verrou.
+    // Manettes téléphone de la bêta en ligne (18/12/2026) : relais serveur-manettes hébergé sur Render (render.yaml).
+    // La page en https le donne au jeu (window.outManettes) ; servie en http (borne locale), le jeu garde localhost:8080.
+    const string ManettesEnLigne = "out-manettes.onrender.com";
+
     const string BetaGate = @"<style>
       #out-gate { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
         background: radial-gradient(ellipse at 50% 30%, #3b2a6b 0%, #1a1030 55%, #0d0818 100%); font-family: 'Segoe UI', Arial, sans-serif; color: #fff4e0; }
@@ -569,7 +573,7 @@ public static class Proto25DBuilder
             t = t.Replace("// matchWebGLToCanvasSize: false,", "matchWebGLToCanvasSize: false, //");
             t = t.Replace("<body style=\"text-align: center; padding: 0; border: 0; margin: 0;\">", "<body style=\"text-align: center; padding: 0; border: 0; margin: 0; overflow: hidden; background: #111111;\">");
             t = t.Replace("<title>Unity Web Player | OUT!</title>", "<title>OUT! — bêta (accès anticipé)</title>");
-            t = t.Replace("<script src=\"Build/proto25d.loader.js\"></script>", "<script src=\"Build/proto25d.loader.js\"></script>\n" + BetaGate);
+            t = t.Replace("<script src=\"Build/proto25d.loader.js\"></script>", "<script src=\"Build/proto25d.loader.js\"></script>\n<script>window.outManettes = '" + ManettesEnLigne + "';</script>\n" + BetaGate);
             File.WriteAllText(html, t);
             // le chargeur de 6000.0.40 (gzip + décompression dans le navigateur) réclame un workerUrl que la page ne donne pas
             File.WriteAllText(Path.Combine(target, "Build", "worker-vide.js"), "// vide\n");
