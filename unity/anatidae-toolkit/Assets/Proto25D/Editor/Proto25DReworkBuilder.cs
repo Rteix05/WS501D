@@ -186,6 +186,19 @@ public static class Proto25DReworkBuilder
                 grapple.Add(go.transform);
                 var v = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.DestroyImmediate(v.GetComponent<Collider>());
                 v.transform.SetParent(go.transform, false); v.transform.localScale = Vector3.one * 0.03f; v.GetComponent<MeshRenderer>().sharedMaterial = M("LD_Grappin_Or");
+                if (room.key == "CI" && g.name.StartsWith("G2"))   // 18/12/2026 : la lanterne du hall se balance quand on s'y accroche
+                {
+                    var lamp = decorRs.Where(m => m.name.StartsWith("CI_G2_") && !m.name.Contains("Rosace")).ToList();
+                    var rosace = decorRs.FirstOrDefault(m => m.name == "CI_G2_Rosace");
+                    if (lamp.Count > 0)
+                    {
+                        var sw = new GameObject("Balancier_CI_G2 lanterne").AddComponent<ToySwingLamp>(); sw.transform.SetParent(r, true);
+                        sw.pivot = rosace ? new Vector3(go.transform.position.x, rosace.bounds.min.y, go.transform.position.z) : go.transform.position + Vector3.up * 1.0f;
+                        sw.axis = depth; sw.visuals = lamp.Select(m => m.transform).ToArray(); sw.grapplePoint = go.transform; sw.lightName = "CI_LUM_G2_Lanterne";
+                        sw.length = Mathf.Max(0.3f, sw.pivot.y - go.transform.position.y);
+                        foreach (var m in lamp) GameObjectUtility.SetStaticEditorFlags(m.gameObject, 0);   // static = regroupé au rendu : ne bougerait pas
+                    }
+                }
                 if (room.key == "JD" && g.name.StartsWith("G2")) ToyProps.GrappleHook(r, go.transform.position, depth, 0.44f, M("N2_Aspirateur_Noir"), M("LD_Grappin_Or"));   // crochet visible au mur (le mur de la maison est à 0,44 m de la voie)
             }
             // ---- leviers : relié à la porte la plus proche, sinon au tiroir le plus proche

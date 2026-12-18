@@ -97,6 +97,34 @@ public class ToyCameraBlender34 : MonoBehaviour
     /// Vue arrière en cours (0 = vue 3/4, 1 = vue de derrière).
     public static float RearWeight => Live ? instance.rearW : 0f;
 
+    [Header("Vue plongeante (escalier) : la caméra monte et regarde vers le bas (18/12/2026)")]
+    [Tooltip("Vue plongeante dans l'escalier de l'étage (palier + volée), réglée dans le code")] public bool plongeeEscalier = true;
+    [Tooltip("Zones en plus (boîtes orientées, repère du monde) où la caméra plonge quand le jouet de tête y est")] public PlongeeZone[] zonesPlongee = new PlongeeZone[0];
+    static readonly PlongeeZone[] zonesEscalier = { PlongeeZone.Palier, PlongeeZone.Escalier };
+    [Tooltip("Durée de la bascule vers la vue plongeante et retour (s)")] public float plongeeLissage = 0.35f;
+    float plongeeW, plongeeVel, plPitch, plAhead, plDown, plYaw, plRecul = 1f;
+    [System.Serializable] public struct PlongeeZone
+    {
+        public string nom;
+        [Tooltip("Centre de la boîte (monde)")] public Vector3 centre;
+        [Tooltip("Taille de la boîte (dans son repère)")] public Vector3 taille;
+        [Tooltip("Rotation de la boîte (°) : penchée comme la volée de marches")] public Vector3 rotation;
+        [Tooltip("Plongée ajoutée à la vue 3/4 (°)")] public float plongee;
+        [Tooltip("La visée part de … m devant le jouet, dans le sens du parcours")] public float devant;
+        [Tooltip("… et de … m sous ses pieds (on voit les marches suivantes)")] public float dessous;
+        [Tooltip("Recul multiplié par … (vue plus large)")] public float recul;
+        [Tooltip("La caméra tourne de … ° vers le profil (on voit la volée de côté, la barrière ne passe plus devant)")] public float profil;
+        public bool Contient(Vector3 p) { var l = Quaternion.Inverse(Quaternion.Euler(rotation)) * (p - centre); return Mathf.Abs(l.x) <= taille.x * 0.5f && Mathf.Abs(l.y) <= taille.y * 0.5f && Mathf.Abs(l.z) <= taille.z * 0.5f; }
+        /// Palier avant la descente (cartons de repli + barrière bébé, X -11,1 à -12,35) : la caméra plonge DÈS l'approche,
+        /// sinon on est sur la barrière sans voir les marches derrière elle (retour de test du 18/12/2026).
+        public static PlongeeZone Palier => new PlongeeZone { nom = "Palier avant l'escalier (cartons, barrière)", centre = new Vector3(-11.72f, 0.45f, -1.95f),
+            taille = new Vector3(1.25f, 1.1f, 1.5f), rotation = Vector3.zero, plongee = 28f, devant = 0.45f, dessous = 0.2f, recul = 1.6f, profil = 35f };
+        /// Volée de l'étage vers le couloir du bas : marches de X -12,3 à -15,3 (Unity), de Y 0 à -2,6, couloir Z -1,4 à -2,45.
+        /// La boîte suit la pente et couvre de 25 cm sous les marches à 1,35 m au-dessus (les sauts) : pas le couloir du bas, dessous.
+        public static PlongeeZone Escalier => new PlongeeZone { nom = "Escalier étage -> couloir du bas", centre = new Vector3(-14.16f, -0.88f, -1.95f),
+            taille = new Vector3(4.8f, 1.6f, 1.5f), rotation = new Vector3(0f, 0f, 40.9f), plongee = 28f, devant = 0.15f, dessous = 0.08f, recul = 1.6f, profil = 35f };
+    }
+
     [Header("Défilement automatique façon SpeedRunners")]
     [Tooltip("En OUT! (versus)")] public bool autoScrollVersus = true;
     [Tooltip("En solo / coop (sortie du cadre = -1 PV + fil de remontage)")] public bool autoScrollSoloCoop = true;
@@ -341,6 +369,25 @@ public class ToyCameraBlender34 : MonoBehaviour
         Vector3 f0 = q0 * Vector3.forward, u0 = q0 * Vector3.up;
         Quaternion q1 = Quaternion.LookRotation(f0 - 2f * Vector3.Dot(f0, R) * R, u0 - 2f * Vector3.Dot(u0, R) * R);
         Quaternion rot = Quaternion.Slerp(q0, q1, mirror);
+
+        // escalier : vue plongeante. La caméra monte autour du point visé et regarde vers le bas, la visée part devant et
+        // sous le jouet : on voit les marches à venir au lieu du plancher de l'étage et de la barrière (18/12/2026)
+        float wantPl = 0f;
+        for (int zi = 0, zn = (plongeeEscalier ? zonesEscalier.Length : 0) + (zonesPlongee != null ? zonesPlongee.Length : 0); zi < zn; zi++)
+        {
+            var z = plongeeEscalier && zi < zonesEscalier.Length ? zonesEscalier[zi] : zonesPlongee[zi - (plongeeEscalier ? zonesEscalier.Length : 0)];
+            if (z.Contient(lp + Vector3.up * 0.05f)) { wantPl = 1f; plPitch = z.plongee; plAhead = z.devant; plDown = z.dessous; plRecul = Mathf.Max(1f, z.recul); plYaw = z.profil; break; }
+        }
+        plongeeW = init ? Mathf.SmoothDamp(plongeeW, wantPl, ref plongeeVel, plongeeLissage) : wantPl;
+        if (!init) plongeeVel = 0f;
+        if (plongeeW > 0.001f)
+        {
+            var yq = Quaternion.AngleAxis(-plYaw * plongeeW * Mathf.Sign(Vector3.Dot(R, Vector3.left) + 1e-4f), Vector3.up);
+            offset = yq * offset; rot = yq * rot;
+            var pq = Quaternion.AngleAxis(plPitch * plongeeW, rot * Vector3.right);
+            offset = pq * offset * Mathf.Lerp(1f, plRecul, plongeeW); rot = pq * rot;
+            pivot += (R * (Dir * plAhead) + Vector3.down * plDown) * plongeeW;
+        }
 
         // mur de bout de pièce entre le jouet et la caméra (départ contre le mur gauche de la chambre) : la caméra
         // tourne autour du jouet (vue plus de profil) au lieu de passer derrière le mur, puis revient à la vue 3/4 (17/12/2026)

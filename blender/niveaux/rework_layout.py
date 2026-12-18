@@ -43,6 +43,7 @@ COULOIR = dict(
         P("étagère à chapeaux", 18.40, 24.40, 1.72),
         P("cimaise haute (cadres)", 19.00, 27.40, 2.20),
         P("armoire à chaussures", 27.75, 28.65, 1.30),
+        P("dessus de la lanterne G2", 27.76, 28.04, 2.58),   # 18/12/2026 : on se pose sur la lanterne pour prendre K2
     ],
     blocs=[
         B("dessous du banc", 18.20, 19.60, 0.41, 0.44, "plafond"),
@@ -62,6 +63,7 @@ COULOIR = dict(
         B("", 27.75, 28.65, 0.0, 1.30),
         B("porte de la cuisine", 28.98, 29.02, 0.0, 2.10, "porte"),
         B("chapeau melon", 21.90, 22.10, 1.72, 1.84, "obstacle"), B("vase", 23.00, 23.12, 2.20, 2.36, "obstacle"),
+        B("lanterne G2 (abat-jour)", 27.76, 28.04, 2.44, 2.58),
     ],
     grappins=[("G1 lampe suspendue", 18.50, 2.45), ("G2 suspension du hall", 27.90, 2.45)],
     leviers=[("poignée de porte", 28.95, 1.05)],
@@ -118,7 +120,8 @@ CUISINE = dict(
     ],
     blocs=[
         B("dessous de la table", 30.94, 31.89, 0.64, 0.66, "plafond"),
-        B("meubles bas", 32.25, 41.60, 0.0, 0.86), B("cuisinière", 36.24, 37.04, 0.0, 0.90),
+        B("meubles bas", 32.25, 34.30, 0.0, 0.86), B("meubles bas (après l'évier)", 35.00, 41.60, 0.0, 0.86),
+        B("sous l'évier", 34.30, 35.00, 0.0, 0.67),   # 18/12/2026 : le bloc ne couvre plus la cuve, on descend dans l'évier chercher K1 B("cuisinière", 36.24, 37.04, 0.0, 0.90),
         B("placard haut", 31.95, 34.45, 1.50, 2.25),
         B("", 29.865, 29.975, 0.0, 0.12), B("", 30.16, 30.44, 0.0, 0.30), B("", 30.55, 30.97, 0.43, 0.46),
         B("", 32.50, 32.64, 0.90, 1.12), B("", 32.80, 32.98, 0.90, 1.08), B("", 33.90, 34.16, 0.90, 1.05),

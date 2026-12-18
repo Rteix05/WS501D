@@ -1554,6 +1554,7 @@ MonoBehaviour:
   maxHp: 3
   hp: 3
   controllableSelf: 1
+  climbZone: {fileID: 0}
   emoteClip: Gangnam
 --- !u!136 &451457791
 CapsuleCollider:
@@ -1736,6 +1737,7 @@ MonoBehaviour:
   hauteurVisee: 0.12
   dureeCinematique: 3.2
   vitesseCinematique: 1
+  potReposY: 1.8
 --- !u!1 &534061268
 GameObject:
   m_ObjectHideFlags: 0
@@ -2689,6 +2691,7 @@ MonoBehaviour:
     cameraDebut: {x: 0.3, y: 0.12, z: 0.55}
     cameraFin: {x: 0.05, y: 0.08, z: 0.45}
     duree: 5
+    xReprise: 8.3
   - titre: LE COULOIR DU BAS
     sousTitre: "Le carton des dons attend pr\xE8s de l'entr\xE9e."
     x: 15.05
@@ -2706,6 +2709,7 @@ MonoBehaviour:
     cameraDebut: {x: 0.4, y: 0.2, z: 0.55}
     cameraFin: {x: -0.3, y: 0.12, z: 0.75}
     duree: 2.6
+    xReprise: 0
   - titre: LA CUISINE
     sousTitre: "\xC7a sent les croquettes\u2026 et le chat."
     x: 29.05
@@ -2723,6 +2727,7 @@ MonoBehaviour:
     cameraDebut: {x: 0.45, y: 0.05, z: 0.5}
     cameraFin: {x: -0.3, y: 0.16, z: 0.72}
     duree: 2.6
+    xReprise: 0
   - titre: LE SALON
     sousTitre: "L'aube pointe par la baie vitr\xE9e."
     x: 43.6
@@ -2740,6 +2745,7 @@ MonoBehaviour:
     cameraDebut: {x: 0.45, y: 0.05, z: 0.5}
     cameraFin: {x: -0.3, y: 0.16, z: 0.72}
     duree: 2.6
+    xReprise: 0
   - titre: LE JARDIN
     sousTitre: Dehors ! Encore un effort avant le lever du jour.
     x: 59.7
@@ -2757,6 +2763,7 @@ MonoBehaviour:
     cameraDebut: {x: 0.5, y: 0.1, z: 0.6}
     cameraFin: {x: -0.35, y: 0.22, z: 0.9}
     duree: 2.9
+    xReprise: 0
   aideDuree: 1.1
   fov: 42
 --- !u!4 &610382692
@@ -3110,7 +3117,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 888337769}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.01983959, y: 0.9752013, z: -0.19745268, w: -0.09798597}
+  m_LocalRotation: {x: -0.018310571, y: 0.9759306, z: -0.19760036, w: -0.09043426}
   m_LocalPosition: {x: -0.20003189, y: 0.51022494, z: 0.36629122}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -8352,7 +8359,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1166140436}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.012662488, y: 0.98134714, z: -0.17954816, w: -0.06752788}
+  m_LocalRotation: {x: -0.012401712, y: 0.9815359, z: -0.1787101, w: -0.067053765}
   m_LocalPosition: {x: -0.14403862, y: 0.6671821, z: 0.7842974}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -8399,8 +8406,28 @@ MonoBehaviour:
   margeCadrage: 0.08
   reculCentreMax: 0.45
   zoomSmooth: 0.5
+  coopCadrerTous: 1
+  reculMaxCoop: 2.4
+  ecartMaxCoop: 2.2
+  defilementCoop: 0
+  vueArriere: 1
+  vueArriereEcartHauteur: 0.35
+  vueArriereDelai: 0.25
+  vueArriereTransition: 0.8
+  vueArriereDistance: 1.1
+  vueArriereMarge: 0.55
+  vueArriereHauteur: 0.42
+  vueArriereCote: 0.12
+  vueArriereFov: 62
+  vueArriereCiel: 0.5
+  vueArriereSol: 0.16
+  vueArriereGrappinMax: 1
+  plongeeEscalier: 1
+  zonesPlongee: []
+  plongeeLissage: 0.35
   autoScrollVersus: 1
   autoScrollSoloCoop: 1
+  autoScrollSolo: 0
   scrollDelai: 2
   scrollVitesseDepart: 0.25
   scrollAcceleration: 0.008
@@ -8419,6 +8446,9 @@ MonoBehaviour:
   collisionMurs: 0
   rayonCollision: 0.06
   distanceMini: 0.35
+  contournerMursDeBout: 1
+  orbiteMax: 75
+  orbiteLissage: 0.45
 --- !u!1001 &1188222864
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -8941,7 +8971,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1919879347}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.019770138, y: 0.67291254, z: -0.017996315, w: 0.73923886}
+  m_LocalRotation: {x: 0.019908858, y: 0.66717005, z: -0.01784274, w: 0.7444256}
   m_LocalPosition: {x: -6.4953117, y: 0.29410148, z: -1.3860927}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
