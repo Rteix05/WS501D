@@ -1205,3 +1205,32 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - les jambes alternent (genou remonté vers le mur, puis jambe tendue qui pousse) ;
   - buste penché vers le mur, avec un léger roulis et un petit rebond à chaque prise.
   - Branché sur l'état `Grimper` dans `Persos/BananaAgent.overrideController`, le contrôleur que lit le jeu. `Proto25DSkinsBuilder` le reprendra seul, par son nom.
+
+## Test de la map de Rahman (PR #22) dans Unity (Adam, 18/12/2026, branche `test/map-rahman-22`)
+- **Demande** : « fais la branche de test et réexporte sa map ».
+- **Outils** : Claude Code, Blender 5.2 en ligne de commande, Unity par la ligne de commande.
+- **Constat** : la PR #22 modifie `derniereversionrafael.blend`, alors que la map du jeu vient de `derniereversionpourraf.blend`. Le fichier de Rahman n'a pas les corrections du 13/12, le levier-cuillère de la cuisine ni les chaussures du couloir. Il contient un Ginger et un pot de whey immobiles dans la cuisine.
+- **Fait sur une copie** (le `.blend` de Rahman n'est pas modifié) :
+  - corrections du 13/12 (`corrections_ld_13-12.py`) ;
+  - levier-cuillère et chaussures repris de la map actuelle ;
+  - export des 6 pièces (`export_unity_proto25d.py`). Mêmes lumières par pièce qu'avant.
+- **Scène Niveau** : les pièces y sont des copies (« Construire la scène » les détache des FBX). Les objets déjà présents prennent la nouvelle forme seuls. Sans relancer la construction, un script ajoute les 172 nouveaux objets, avec les matériaux URP comme le builder :
+  - Ginger et le pot de la cuisine ne sont pas ajoutés : le jeu les fait apparaître ;
+  - pas de collision sur ces détails (le builder en aurait mis sur la chaîne du grappin G2 et dans le bac de départ) ;
+  - l'ancienne planche du pot du jardin est masquée, sa collision est gardée.
+- **Vérifié en Play** : départ (bac à jouets), étagère à chapeaux, cimaise haute (vase, cadres et leurs images), grappin G2, cuisine, pots du jardin. Le jouet tient debout partout. Compilation sans erreur.
+- **Rabats du carton DONS** (« normalement il y a des changements sur le carton ») : `ToyFlaps` posé à la main sur `Col_CI_plat_carton des DONS (ouvert)`, comme le fait `Proto25DReworkBuilder` (sorte `rabats`), sans relancer « Construire la scène ». Rabats `CI_Carton_5b_Rabat_0` et `_1`, charnières sur les bords du carton (X 24,60 et 25,20). Vérifié en Play : relevés au repos (−55°), couchés quand le jouet atterrit (+70°), redressés dès qu'il saute.
+
+## Aspirateur-robot du couloir du bas retiré (Adam, 18/12/2026)
+- **Demande** : « enlève l'aspirateur ».
+- **Changement** (scène Niveau, branche `test/map-rahman-22`) : suppression de `Gameplay_Maison_RDC/Gameplay_CI/Danger_CI_Aspirateur` (X 25,4), avec sa zone de danger (`ToyHazard`) et le robot `Aspirateur_Robot` (`ToyBossAttacks`). Aucun script n'en dépend. La station de recharge (décor de la map) est gardée.
+- **Vérifié en Play** : plus aucun aspirateur dans le jeu, aucun coup reçu dans le couloir du bas. Les erreurs de la console viennent d'URP et du serveur des scores, pas de ce changement.
+- **À savoir** : il est encore décrit dans `rework_layout.py` et `Rework_Gameplay.json` (danger « aspirateur-robot », X 22,6–28,5). « Construire la scène » le remettrait.
+
+## Station de recharge retirée et dernière version de la map de Rahman (Adam, 18/12/2026, branche `test/map-rahman-22`)
+- **Demandes** : « enlève aussi le truc où il se charge » puis « récupère la PR de Rahman, la dernière ».
+- **Station** : `CI_Station_Aspirateur` (X 26,45, 22 pièces) et `N3_Station_Aspirateur` (X 28,07) retirés de la scène Niveau. Ils restent dans le `.blend` : un réexport + « Construire la scène » les remettrait.
+- **PR #22 (2 nouveaux commits)** fusionnée : plaques de la cuisinière agrandies et écartées, miroir remonté, carton des dons de la chambre fermé, cimaise haute décalée de 20 cm, `ToyFlaps` qui ferme le carton à plat sans rebond. Carte réexportée comme la fois d'avant (copie + corrections du 13/12 + levier-cuillère et chaussures).
+- **Correction de la première synchro** : les objets que Rahman a **déplacés** gardaient leur ancienne place dans la scène (elle contient des copies détachées des FBX). Ils sont recalés sur sa map seulement si la scène n'avait pas été retouchée à la main : 6 dans la chambre (rabats du carton), 20 dans le couloir du bas (cimaise haute et ses pièces, miroir…), 21 dans la cuisine, 7 dans le salon. Le tabouret de l'étage garde la version de la scène (même hauteur, élargi par Rafael).
+- **Scène** : zones de danger des plaques recalées (X 36,29–36,49 et 36,79–36,99), réglages de `ToyFlaps` du carton du couloir mis aux nouvelles valeurs (55°, amorti 34).
+- **Vérifié en Play** : le carton se ferme quand le jouet est dessus et se rouvre quand il part ; plus de station ; on traverse sa zone (X 25,6 → 27,7) sans coup ni blocage ; une plaque fait mal, l'espace entre les deux non ; la collision de la cimaise haute suit le visuel (X 19,00–27,40). Console sans erreur.

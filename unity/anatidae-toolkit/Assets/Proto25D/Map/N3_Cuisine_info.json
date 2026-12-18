@@ -251,22 +251,22 @@
  ],
  "emissive": [
   {
-   "name": "N3_LED_Chaude",
+   "name": "N3_Resistance_Incandescente",
    "color": [
     1.0,
-    0.6499999761581421,
-    0.3499999940395355
+    0.1599999964237213,
+    0.014999999664723873
    ],
-   "strength": 12.0
+   "strength": 2.200000047683716
   },
   {
-   "name": "N3_Aube_Dehors",
+   "name": "LD_Grappin_Or",
    "color": [
     1.0,
-    0.44999998807907104,
-    0.2800000011920929
+    0.75,
+    0.10000000149011612
    ],
-   "strength": 6.0
+   "strength": 4.0
   },
   {
    "name": "N3_Vitre_Aube",
@@ -278,13 +278,22 @@
    "strength": 2.5
   },
   {
-   "name": "SAL_Ampoule_Chaude",
+   "name": "N3_Email_Interieur",
    "color": [
     1.0,
-    0.699999988079071,
-    0.4000000059604645
+    0.75,
+    0.44999998807907104
    ],
-   "strength": 30.0
+   "strength": 0.4000000059604645
+  },
+  {
+   "name": "N3_GP_Mecanisme",
+   "color": [
+    0.8999999761581421,
+    0.10000000149011612,
+    1.0
+   ],
+   "strength": 3.0
   },
   {
    "name": "N3_LED_Cyan",
@@ -296,6 +305,24 @@
    "strength": 10.0
   },
   {
+   "name": "N3_Aube_Dehors",
+   "color": [
+    1.0,
+    0.44999998807907104,
+    0.2800000011920929
+   ],
+   "strength": 6.0
+  },
+  {
+   "name": "N3_LED_Chaude",
+   "color": [
+    1.0,
+    0.6499999761581421,
+    0.3499999940395355
+   ],
+   "strength": 12.0
+  },
+  {
    "name": "N3_Ciel_Aube_Rework",
    "color": [
     1.0,
@@ -305,31 +332,13 @@
    "strength": 4.0
   },
   {
-   "name": "N3_Email_Interieur",
+   "name": "SAL_Ampoule_Chaude",
    "color": [
     1.0,
-    0.75,
-    0.44999998807907104
+    0.699999988079071,
+    0.4000000059604645
    ],
-   "strength": 0.4000000059604645
-  },
-  {
-   "name": "N3_Resistance_Incandescente",
-   "color": [
-    1.0,
-    0.1599999964237213,
-    0.014999999664723873
-   ],
-   "strength": 2.200000047683716
-  },
-  {
-   "name": "N3_GP_Mecanisme",
-   "color": [
-    0.8999999761581421,
-    0.10000000149011612,
-    1.0
-   ],
-   "strength": 3.0
+   "strength": 30.0
   }
  ],
  "world": [
