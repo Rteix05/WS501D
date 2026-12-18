@@ -102,7 +102,9 @@ public class ToyBoss : MonoBehaviour
         ResetBoss();
     }
 
-    public static void ResetAll() { foreach (var b in All) b.ResetBoss(); }
+    /// Autres boss (aspirateur du salon) : remis à zéro en même temps.
+    public static event System.Action ResetAllEvent;
+    public static void ResetAll() { foreach (var b in All) b.ResetBoss(); ResetAllEvent?.Invoke(); }
 
     void ResetBoss()
     {

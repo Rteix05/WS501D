@@ -1191,3 +1191,26 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Changement** (scène Niveau, partie de la dernière version de `feat/map-details-test`) : suppression de `Danger_CI_Aspirateur` (zone de danger, robot `ToyBossAttacks` et son modèle), de `CI_Station_Aspirateur` (22 pièces) et de `N3_Station_Aspirateur`. Rien d'autre ne change dans la scène (73 objets retirés, aucun ajouté).
 - **Git** : le pilote UnityYAMLMerge de `outils/config-git-unity.ps1` passe en `merge -h -p --force --fallback none`. Avant, git lui donnait des fichiers temporaires sans extension `.unity` : il ne savait pas les fusionner et ouvrait une fenêtre d'erreur (« Couldn't locate merge tool… »). Chacun doit relancer le script une fois.
 - **Vérifié en Play** : plus d'aspirateur, on traverse sa zone (X 25,6 → 27,7) sans coup. Console sans erreur (hors serveur des scores).
+
+## Boss du salon : l'aspirateur-robot sort de sous le canapé (Adam, 18/12/2026, branche `feat/boss-aspirateur-salon`)
+- **Demande** : « mets l'aspirateur comme boss dans le salon, il sort du canapé ou quelque chose comme ça, fais un magnifique truc ».
+- **Outils** : Claude Code, Unity par la ligne de commande (tests en Play, captures).
+- **Nouveau script** `Scripts/Boss/ToyAspirateurBoss.cs` :
+  - **cachette** : il dort sous le canapé (X 48,55), sur le couloir de jeu. Le canapé laisse 18 cm, le robot en fait 9 ;
+  - **apparition (6 s)** quand un jouet passe X 46,2. Caméra au ras du sol face au canapé, deux yeux rouges qui clignotent puis s'allument dans le noir, coussins qui tremblent puis sautent. Puis explosion de poussière : il jaillit de sous le canapé vers la caméra en tournoyant, dérape, se cabre face à nous (titre « L'ASPIRATEUR-ROBOT – il dormait sous le canapé… plus maintenant ! ») et regagne le couloir ;
+  - **territoire** : le sol du salon entre le pouf et l'âtre (X 47,30–52,20) ;
+  - **trois attaques**, chacune annoncée (il tremble, ses yeux clignotent) :
+    - **aspiration** : tire vers sa bouche les jouets au sol ou sur un meuble bas ;
+    - **charge tournoyante** le long du sol ;
+    - **geyser de poussière** : colonne de 1,2 m sous un jouet perché (coussins, guéridon, meuble TV), annoncée par des bouffées au même endroit ;
+  - **dégâts** par `ToyPartyManager.HurtByDanger` (PV et fil, OUT! en versus). Après un coup, il recule et se calme ;
+  - **dessin** : le modèle `RobotVacuum.fbx` est animé par le code (penché, tourné, secoué), sans le balai-anse. Poussière en particules (texture ronde générée), lumière rouge des yeux ;
+  - **reprise** : `ToyBoss.ResetAll` le remet à zéro aussi (événement `ResetAllEvent`, une ligne ajoutée dans `ToyBoss`).
+- **Scène Jeu** (`Proto25D_Couloir`) : `OUT_BOSS/Boss_Aspirateur` placé par le menu « 8b. Boss aspirateur (salon) » de `Proto25DBossBuilder`, sans refaire Ginger. Rien d'autre ne change dans la scène.
+- **Corrections pendant les tests** :
+  - posé d'abord à la hauteur de l'étage (Z 0 au lieu de −2,60) ;
+  - lueur rouge trop forte ;
+  - coussins projetés à plusieurs mètres : leurs objets ont leur origine au centre du monde, on les tourne maintenant autour de leur propre centre ;
+  - geyser presque invisible : il était freiné et coupé au premier coup ;
+  - dans le jeu, le sol sous le canapé se voit mal : une lueur rouge au sol trahit le robot.
+- **Vérifié en Play** : cinématique complète, aspiration, geyser et charge font chacun perdre 1 PV. Aucune erreur venant du script.
