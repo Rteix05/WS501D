@@ -1026,14 +1026,14 @@
    "dangers": [
     {
      "name": "plaques chaudes (gauche)",
-     "x0": 36.36,
-     "x1": 36.52,
+     "x0": 36.29,
+     "x1": 36.49,
      "h": 0.92
     },
     {
      "name": "plaques chaudes (droite)",
-     "x0": 36.76,
-     "x1": 36.92,
+     "x0": 36.79,
+     "x1": 36.99,
      "h": 0.92
     }
    ],
