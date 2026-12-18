@@ -74,6 +74,9 @@ public class ToyBoss : MonoBehaviour
     enum State { Dormant, Intro, Patrouille, Poursuite, Attaque, Pause, Saut, Attrape }
     State state = State.Dormant;
     static readonly HashSet<string> introSeen = new HashSet<string>();
+    /// Nouvelle partie (rechargement de la scène) : les apparitions des boss se rejouent. Un retour au point de reprise les garde.
+    public static void ResetIntros() => introSeen.Clear();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() { introSeen.Clear(); CinematicPlaying = false; }
     Vector3 R = new Vector3(-1, 0, 0), D = new Vector3(0, 0, -1);
     Vector3 spawnPos, potPos; Quaternion potRot;
     float targetDy; bool afterHit, grab; Proto25DPlayer attackTarget; float gameOver;
@@ -330,6 +333,7 @@ public class ToyBoss : MonoBehaviour
         state = State.Dormant;
         Proto25DPlayer.Frozen = false; CinematicPlaying = false; ToyCameraBlender34.CineWeight = 0f;
         ToyKey.Count.Clear();
+        ResetIntros(); ToyRoomTransition.ResetSeen();                       // on recommence du début : passages et apparition de Ginger se rejouent
         var scene = gameObject.scene;
 #if UNITY_EDITOR
         UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scene.path, new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));

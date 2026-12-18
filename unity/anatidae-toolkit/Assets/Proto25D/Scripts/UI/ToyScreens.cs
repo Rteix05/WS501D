@@ -329,7 +329,7 @@ public class ToyScreens : MonoBehaviour
     }
     void Reload(bool toTitle)
     {
-        SkipTitle = !toTitle; ToyRoomTransition.ResetSeen();             // nouvelle partie : les passages se rejouent
+        SkipTitle = !toTitle; ToyRoomTransition.ResetSeen(); ToyBoss.ResetIntros();   // nouvelle partie : passages et apparitions des boss se rejouent
         Time.timeScale = 1f; Proto25DPlayer.Frozen = false; ToyBoss.CinematicPlaying = false; ToyCameraBlender34.CineWeight = 0f;
         ToyKey.Count.Clear();
         var pl = FindFirstObjectByType<Proto25DPlayer>(); var scene = pl ? pl.gameObject.scene : gameObject.scene;

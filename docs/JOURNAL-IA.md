@@ -1159,3 +1159,20 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Lanceurs** (`ToyLauncher`) :
   - le sursaut visuel faisait bondir le mur du fond de la cuisine et le ciel du jardin : le builder avait pris le plus gros objet proche, et les maillages ont leur pivot à l'origine. Le sursaut se fait maintenant autour du bas des pièces (`popGroup`), et le builder ignore les objets de plus de 1,2 m ;
   - panne aléatoire de la roue avant du vélo (30 %) : la roue s'écrase et tremble, petit saut mou. Bot : 2 pannes sur 10.
+
+## Manettes téléphone dans la bêta en ligne, caméra coop (Rafael, 18/12/2026)
+- **Demande** : « réactive les manettes, on doit les inclure au build, et on va travailler la caméra sur le mode coop ». Choix de Rafael : relais hébergé sur Render, et une caméra coop qui cadre les deux jouets.
+- **Outils** : Claude Code (Opus 5.5), Unity MCP (tests en jeu), Node (test du relais).
+- **Constat** : la bêta en ligne cherchait le serveur des manettes à `ws://localhost:8080`, donc sur le PC de chaque joueur. Vercel ne peut pas héberger ce relais.
+- **Relais** :
+  - `render.yaml` (service `out-manettes`) ;
+  - `server.js` : adresse publique via `RENDER_EXTERNAL_URL`, au plus 200 parties, pas de partie « au hasard » pour un téléphone sans code en ligne, ping toutes les 25 s ;
+  - `OutPhones` : wss/https quand la page en https donne `window.outManettes` (`OutPhones.jslib`, `OutPhonesServer`) ;
+  - `Proto25DBuilder` : écrit cette adresse dans la page (`ManettesEnLigne`).
+  - Testé en local : salle, téléphone et commandes relayés, QR vers l'adresse en ligne.
+  - Reste à faire par Rafael : créer le service sur Render (compte), puis refaire le build et le redéployer.
+- **Caméra coop** (`ToyCameraBlender34`) : voir `PROTO25D-CAMERA-GAMEFEEL.md` (Modes et retardataires). Vérifié en jeu avec deux jouets écartés de 1,2, 2 et 2,6 m.
+- **Cinématiques après un game over** (« les transitions de caméra entre les niveaux et l'apparition de Ginger, on ne les a plus si on rejoue directement ») : quand Ginger attrapait le jouet, `ToyBoss.RestartGame` rechargeait la scène sans vider les mémoires statiques « déjà vu » (`ToyRoomTransition.seen`, `ToyBoss.introSeen`), qui survivent au rechargement. Elles sont maintenant vidées à chaque nouvelle partie (game over de Ginger, `ToyScreens.Reload`) et au lancement du mode Play. Un retour au point de reprise les garde. Vérifié en jeu : après le game over, Ginger est de nouveau caché dans le pot sur l'étagère et aucun passage n'est marqué comme vu.
+- **Coop dessus / dessous du lit** (« quand des joueurs passent au-dessus ou en dessous, fais une vue de derrière en third person type GTA », « une vue un peu plus large pour que le joueur du haut voie aussi un peu le ciel pour les points d'ancrage ») : vue arrière dans `ToyCameraBlender34`, et recentrage vertical du cadrage coop. Testé par Unity MCP avec deux fausses manettes téléphone qui courent sur et sous le lit, vidéo enregistrée image par image. Corrections après les vidéos : champ élargi de 52 à 62°, ciel et ancrages gardés au-dessus du jouet du haut, marge sous le jouet du bas (il passait sous la barre de progression).
+- **Logo du lobby** (« le logo OUT! est dans downloads ») : `Resources/UI/Menu/logo-out.png` remplacé par le logo « OUT! — Logo » de Mathis (réveil dans le O), exporté de Figma par Rafael (`Logo OUT!.png`, marges vides rognées, 661 × 303). Vérifié dans le lobby. Le build WebGL reprend ce même fichier pour l'écran de mot de passe de la bêta.
+- **Jouets du lobby en idle** (« ils sont en mode panique ou falling, c'est pas idle ») : l'Animator jouait bien Idle, mais `ToyPersonality` croyait le jouet au bord d'un vide sur son socle (réflexe « vacille au bord ») et montait la panique à 0,6, d'où les bras qui moulinent. Dans le lobby, panique, vacillement et chute sont désactivés ; les petites animations de repos (regard autour) restent. Vérifié : panique 0 pour les deux jouets, capture du lobby.
