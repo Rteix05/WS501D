@@ -84,7 +84,7 @@ public class ToyPersonality : MonoBehaviour
         if (!player) return;
         float dt = Time.deltaTime; if (dt <= 0f) return;
         t += dt;
-        bool g = player.IsGrounded, grap = player.IsGrappling || player.IsFiring, emote = player.IsEmoting;
+        bool g = player.IsGrounded, grap = player.IsGrappling || player.IsFiring || player.IsClimbing, emote = player.IsEmoting;
         Vector3 v = player.Velocity;
         float vx = Vector3.Dot(v, player.right), spd = Mathf.Abs(vx);
         Vector3 fwd = player.right * player.Facing, up = Vector3.up, side = player.depth;
