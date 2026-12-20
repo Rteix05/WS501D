@@ -278,7 +278,7 @@ Touches de debug :
 ## Interface du jeu (HUD, 11/12/2026)
 
 - **Script** : `Assets/Proto25D/Scripts/UI/ToyHud.cs`. Il se crée tout seul au lancement (aucun objet à ajouter dans les scènes) et dessine l'interface en IMGUI à l'échelle 1920×1080. Il suit la maquette Figma.
-- **Éléments** : vies de chaque joueur (cœurs, ou « EN JEU / OUT ! » en mode versus), compte à rebours « avant l'aube » (`totalSeconds`, 10 min par défaut, rouge sous 1 min), mode (solo / coop / OUT!), numéro et nom de la pièce, clés de la pièce, barre de progression de la maison (chambre → couloir → couloir d'en bas → cuisine → salon → jardin) avec le jeton du joueur, et pastilles des joueurs, avec le visage de chaque personnage dans un anneau de sa couleur (`Resources/UI/Head_0..3.png` : J1 rouge, J2 bleu, J3 orange, J4 vert, découpés dans la maquette Figma). Design façon BD : ombres dures, cœur qui tremble quand on perd une vie, segments du chrono, étoiles de clés, autocollant « VITE !! » sous 1 min ou à 1 vie.
+- **Éléments** : vies de chaque joueur (cœurs, ou « EN JEU / OUT ! » en mode versus), compte à rebours « avant l'aube » (`totalSeconds`, 5 min par défaut (10 min puis 7 min avant, le 18/12), rouge sous 1 min), mode (solo / coop / OUT!), numéro et nom de la pièce, clés de la pièce, barre de progression de la maison (chambre → couloir → couloir d'en bas → cuisine → salon → jardin) avec le jeton du joueur, et pastilles des joueurs, avec le visage de chaque personnage dans un anneau de sa couleur (`Resources/UI/Head_0..3.png` : J1 rouge, J2 bleu, J3 orange, J4 vert, découpés dans la maquette Figma). Design façon BD : ombres dures, cœur qui tremble quand on perd une vie, segments du chrono, étoiles de clés, autocollant « VITE !! » sous 1 min ou à 1 vie.
 - **Pièce en cours** : déterminée par le X du joueur le plus avancé (bornes dans `ToyHud.RoomX`, reprises des `*_info.json`).
 - **Dans `ToyPartyManager`** : l'ancien affichage de débogage ne s'affiche plus quand `ToyHud.Active` ; la bannière centrale est conservée. `ModeName` est devenu public et `IsOut(p)` a été ajouté.
 - **Pas encore dans le jeu** : jauge « vide / ok / surcharge » (mécanique à définir), compteur de pièces (remplacé par les clés), les portraits sont ceux de la maquette (à remplacer par des rendus des vrais modèles), message « VITE !! ».
@@ -390,3 +390,224 @@ Tout est dessiné en IMGUI dans le style du HUD de Rahman (cartes violettes, ban
   - Ginger est en place, le pot gris caché ;
   - console : 0 erreur ;
   - manettes téléphone testées par Rafael sur un vrai téléphone.
+
+## Chargement et présentation de la map (18/12/2026)
+Script `Scripts/UI/ToyIntroPartie.cs`, qui démarre seul et reste entre les scènes. Il s'inspire des écrans de chargement de Fortnite et de la présentation des manches de Fall Guys.
+- **Écran de chargement**
+  - Illustration plein écran qui zoome doucement, choisie au hasard dans `Resources/UI/Chargement/` : 7 plans du jeu, dont l'aspirateur et Ginger.
+  - Logo, étiquette « NIVEAU 1 · mode », titre « LA NUIT DE CLIC », mission, une astuce au hasard, têtes des joueurs avec « PRÊT », barre de progression en %.
+  - Affiché au lancement, à chaque rechargement de scène (recommencer, game over de Ginger) et au « JOUER » du lobby.
+- **Survol** (une vraie partie seulement, pas le tuto)
+  - Il commence après un volet de bandes de couleur, part de l'arrivée (fond du jardin) et remonte jusqu'au départ.
+  - Arrêts de 2 s sur les deux boss, avec une carte « BOSS » : **l'aspirateur-robot** sous le canapé, qui dort mais dont les yeux rouges s'allument (`ToyAspirateurBoss.Apercu`), et **Ginger** sur le plan de travail à côté de son pot (`ToyBoss.Apercu`).
+  - Bandeau en bas à gauche : étiquette verte avec la pièce, et la mission.
+  - Les pièces séparées par un mur sont reliées par un volet, et non par un mouvement de caméra.
+  - B1, Espace, F, Entrée ou un clic : passer.
+- **Décompte** : la caméra rejoint les jouets, puis « 3, 2, 1, COURS ! ».
+- Pendant tout ça : jouets figés, HUD caché, chrono arrêté. Durée totale : environ 25 s, dont 15 s de survol.
+- **Réglages** : les plans sont dans `ToyIntroPartie.Plans` (X Blender, sol, recul, hauteur, durée, pause, boss). `ToyIntroPartie.Pose(t, …)` sert à prévisualiser le trajet dans l'éditeur.
+
+## Conseils en jeu et combat de l'aspirateur (18/12/2026)
+- **`Scripts/UI/ToyConseils.cs`** : une bulle « CONSEIL » apparaît en bas de l'écran quand un jouet entre dans une zone (X Blender + hauteur au-dessus du sol). Chaque conseil ne s'affiche qu'une fois par partie. Rien en démo, au lobby ni pendant une cinématique.
+  - **Escalier** : les flèches jaunes propulsent.
+  - **Couloir du bas** :
+    - porte de la cuisine fermée : la poignée s'attrape par le haut ;
+    - **en haut du carton des DONS : DEMI-TOUR** sur l'étagère à chapeaux, vers la gauche ;
+    - bout de l'étagère : grappin sur la lampe, puis la cimaise vers la droite ;
+    - lanterne, puis armoire, puis poignée.
+  - **Cuisine** :
+    - le grille-pain lance au-dessus des plaques ;
+    - **demi-tour** sur l'étagère basse ;
+    - grappin sur la poêle ;
+    - barrière bébé : le loquet s'ouvre depuis le dessus du frigo.
+  - **Salon** :
+    - les coussins bougent ;
+    - **demi-tour** en haut de la bibliothèque, sur l'étagère à plantes ;
+    - grappin sur la suspension en rotin ;
+    - la poignée de la porte-fenêtre se prend depuis l'étagère.
+  - **Boss** : à la fin de leur cinématique, une carte rouge « COMMENT BATTRE GINGER / L'ASPIRATEUR-ROBOT » s'affiche, puis un rappel la première fois qu'ils se mettent au repos ou en recharge.
+  - Les zones sont dans `ToyConseils.Conseils`.
+- **Aspirateur-robot, nommé « ASPIRO » : mêmes règles que Ginger.**
+  - Barre de vie de 6 PV.
+  - Toutes les 15 s, il se met **EN RECHARGE** pendant 8 s : il s'arrête et ses yeux faiblissent et clignotent.
+  - Une glissade sur lui enlève 1 PV (un seul coup par glissade), et la recharge restante tombe à 3 s.
+  - À 0 PV : K.O. (il penche, fume, yeux éteints).
+  - La barre du HUD lit l'interface `IBossBarre`, commune aux deux boss. Le texte affiché : « RECHARGE DANS N s », puis « EN RECHARGE · GLISSE-LUI DESSUS ! ».
+
+## Écrans de défaite et rabats du carton (18/12/2026)
+- **`Scripts/UI/ToyEcransDefaite.cs`**
+  - **Retour au point de reprise** (solo : plus de cœurs ; coop : tous K.O.), environ 3,2 s par-dessus le jeu :
+    - flash rouge, puis « PLUS DE CŒURS ! » (ou « TOUS K.O. ! ») qui claque ;
+    - les 3 cœurs se fendent, puis se remplissent un à un ;
+    - une carte « FIL DE REMONTAGE · RETOUR AU POINT DE REPRISE » avec le nom de la pièce, pendant que le fil ramène le jouet.
+    - Elle remplace l'ancien bandeau de texte.
+  - **GAME OVER** (Ginger attrape un jouet arrêté) :
+    - écran assombri, bandes rayées rouge et noir ;
+    - « GAME OVER » qui claque et tremble ;
+    - la cause, et un conseil ;
+    - un résumé : pièce atteinte, clés, temps ;
+    - « ON RECOMMENCE DU DÉBUT… » avec une barre, jusqu'au rechargement. Il remplace l'ancien texte de `ToyBoss`.
+  - Les bulles de conseil sont cachées pendant ces écrans.
+- **Carton des DONS (`ToyFlaps`)** : l'angle « fermé » de chaque rabat est maintenant calculé au démarrage, à l'angle où il est à plat (55°).
+  - La scène Niveau demandait 70° : les rabats s'enfonçaient de 6 cm sous le dessus de la collision, et les jouets semblaient léviter.
+  - Fermés, les rabats affleurent maintenant la collision (−1,096 contre −1,100).
+
+## Coups de panique et chrono à 5 min (18/12/2026)
+- **Chrono « avant l'aube » : 5 min** (`ToyHud.totalSeconds` = 300 ; la carte du lobby affiche 5:00).
+- **`Scripts/UI/ToyPanique.cs`** : toutes les 15 s de jeu, un coup de panique d'environ 2 s.
+  - Les quatre bords de l'écran battent en rouge, comme un cœur (boum-boum), avec le même rouge que le GAME OVER.
+  - Un message claque sous le chrono, avec le temps restant (« PLUS QUE 4:44 AVANT L'AUBE ») :
+    - « DÉPÊCHE-TOI ! », « LE TEMPS PASSE ! », « L'AUBE ARRIVE ! », « PLUS VITE ! », « TIC TAC… », « LE CARTON T'ATTEND ! » ;
+    - dans la dernière minute : « VITE !! », « C'EST LA FIN ! », « COURS !! »…, en plus rouge et plus gros.
+  - Rien quand le chrono est arrêté (lobby, démo, cinématiques, survol) ni pendant un écran de défaite.
+  - Intervalle réglable : `ToyPanique.Intervalle`.
+- **Effets « pulse » du coup de panique** (suite du 18/12), calés sur les deux battements :
+  - un volume de post-process URP global, créé par le script (priorité 50, son poids suit le battement) : vignette rouge, aberration chromatique, légère déformation de l'objectif ;
+  - une petite secousse de la caméra à chaque battement ;
+  - le chrono du HUD qui grossit et rougit (`ToyPanique.Battement`).
+  - Plus fort dans la dernière minute.
+- **Vibration des manettes téléphone** pendant le coup de panique :
+  - le jeu envoie un `buzz` avec le texte `panique` (ou `panique-fin` dans la dernière minute) ;
+  - la page `serveur-manettes/public/index.html` le joue en boum-boum : motif `[90, 200, 130]`, ou `[140, 160, 200, 120, 140]` dans la dernière minute.
+  - Le réglage « Vibrations » de la manette est respecté. Pas de vibration sur iPhone (Safari ne gère pas `navigator.vibrate`).
+- **Correctif : J2 fantôme en solo** (18/12).
+  - **Bug** : une 2ᵉ manette téléphone qui se connectait ajoutait un J2 directement (`ToyPhones.OnJoined` → `EnsurePlayer2`), sans passer par le choix du mode. Le lobby affichait SOLO avec deux jouets, ou une partie solo passait en coop avec un jouet de trop.
+  - **Maintenant** :
+    - J2 n'entre que par le lobby : la manette qui se connecte, B1 de J2 ou un clic sur la place libre passent en COOP ;
+    - une manette qui se connecte pendant une partie solo n'ajoute plus personne ;
+    - au lancement en SOLO, un J2 resté là est retiré ;
+    - si un J2 est présent, le lobby affiche COOP.
+- **Pas de mode solo à plusieurs** (18/12). Quand J2 est au lobby :
+  - le sélecteur de mode ne passe plus que par COOP et OUT! VERSUS (SOLO et TUTORIEL sont sautés) ;
+  - un lancement en SOLO ou en TUTO, par exemple depuis un téléphone, part en COOP ;
+  - le lobby l'indique : « À 2 : PAS DE SOLO · J2 B2 = QUITTER ».
+  - Pour rejouer seul, J2 quitte avec son B2 (pavé 2), ou en déconnectant son téléphone : on revient en SOLO.
+
+## Grimpe libre avec une touche à part (18/12/2026)
+- **Nouvelle touche GRIMPER** :
+  - le bouton GRIMPER de la manette téléphone envoie maintenant le bit 16 (B5), en plus de « haut » (corde du grappin, portes) ;
+  - au clavier : C pour J1, pavé 4 pour J2.
+  - Le jeu se joue au téléphone (TV + téléphone) : la limite des 3 boutons de la borne ne s'applique plus.
+- **`Proto25DPlayer.WallClimb`** : GRIMPER maintenu contre n'importe quel mur, au sol ou en l'air.
+  - Le jouet se colle au mur et monte, **sans limite de hauteur**, à `wallClimbSpeed` = 0,5 m/s.
+  - Avec GLISSE en même temps, il redescend. En lâchant GRIMPER, il se décroche.
+  - Avec SAUT, il fait un saut mural à l'opposé.
+  - En haut du mur :
+    - il se hisse sur le rebord ;
+    - sur un bord fin (rebord du bac, cloison), il bondit par-dessus ;
+    - sous un plafond ou un plateau, il reste accroché.
+  - Pas de poussée contre le mur pendant la grimpe : le frottement bloquait la montée.
+  - Les anciens mouvements restent : glissade le long du mur, saut contre le mur, rattrapage de rebord, course murale, zones de grimpe du jardin.
+- **Tutoriel** : l'étape GRIMPER (« TOUT UN MUR ») explique la touche et fait clignoter le bouton GRIMPER sur le téléphone. Elle est validée aussi par `IsClimbing`.
+
+## Survol : Ginger ne sort plus, son pot est « suspect » (19/12/2026)
+- Pendant le survol de début de partie, Ginger ne se montre plus.
+- Le pot de whey tremble par à-coups, de plus en plus fort (`ToyBoss.Apercu`, appliqué dans `LateUpdate` après l'Animator du pot).
+- La carte affiche « ??? · CE POT EST SUSPECT… » et « il vient de bouger… non ? ».
+- La vraie sortie de Ginger reste réservée au moment où le joueur arrive dans la cuisine.
+
+## UI du grappin : viseur, flèche hors cadre, retour téléphone (19/12/2026)
+- **`Scripts/UI/ToyGrappinUI.cs`** (IMGUI, dessiné au-dessus du HUD) :
+  - **viseur** sur la cible à portée (`AimTarget`) : gros anneau doré qui pulse, avec un halo sombre (lisible sur tous les décors), 4 crochets qui tournent et l'étiquette « GRAPPIN » (« J1 / J2 GRAPPIN » à deux, à la couleur du joueur) ;
+    - nouvelle cible : le viseur se resserre d'un coup ;
+    - lancer : anneau resserré sur le point ;
+    - accroche : éclair blanc.
+  - **flèche hors cadre** : quand la cible est hors de l'image ou cachée sous le HUD (vies, chrono, bandeau de la pièce, barre de progression), une pastille « G » au bord de l'écran pointe vers elle, avec la distance.
+  - L'anneau 3D de visée de `ToyGrappleFx` est coupé quand ce viseur est affiché ; le crochet, la corde et les ondes de choc 3D restent.
+- **Téléphone** :
+  - le jeu envoie `aim` dans l'état ;
+  - un `buzz` « vise » (tic de 25 ms, au plus toutes les 0,5 s) part à chaque nouvelle cible ;
+  - un `buzz` « accroche » (60 ms) part à l'accroche ;
+  - le bouton GRAPPIN de la manette s'allume (halo doré qui pulse) tant qu'une cible est verrouillée.
+- **Manette : plus de « code de la télé » quand on arrive par le QR code** (19/12) :
+  - le code est déjà dans l'adresse, donc l'écran n'affiche que REJOINDRE ;
+  - le bouton reste nécessaire : le navigateur n'autorise le plein écran et le paysage qu'après un appui ;
+  - **saisie du code désactivée pour l'instant** (`SAISIE_CODE = false` dans `index.html`) : sans code dans l'adresse, l'écran affiche seulement « Scanne le QR code affiché sur la télé pour jouer ! », et en cas d'erreur il faut rescanner le QR code.
+- **Salon : 3ᵉ clé déplacée, cheminée à escalader** (19/12, `ToyCorrectifsNiveau.cs`, appliqué au lancement sans toucher la scène Niveau de Rahman) :
+  - la K3 était sous le meuble TV suspendu (interstice de 10 cm, glissade obligatoire) ; elle est maintenant sur le manteau de la cheminée (x −52,62, y −1,33) ;
+  - les deux montants de la cheminée deviennent des blocs pleins (collision) jusqu'au manteau : on y monte avec GRIMPER, puis on continue vers la bibliothèque ;
+  - la K1 était sous le canapé, pile sur Aspiro : elle passe sur la table basse (x −46,26, y −2,04), on y monte par le pouf ;
+  - **à reporter par Rahman** dans sa scène ou dans `rework_layout.py`, puis supprimer la ligne dans `ToyCorrectifsNiveau`.
+- **Clés mises en évidence** (19/12, `ToyKey`) : clé et halo agrandis (×1,45), halo qui respire plus fort, petit rebond, et une colonne de lumière dorée verticale centrée sur la clé (quad additif tourné vers la caméra), visible même quand la clé est au bord du cadre.
+- **Survol** : repères agrandis (anneau, onde, étiquette dorée « CLÉ ! » avec une flèche qui rebondit) et un plan large du salon (arrêt de 1,6 s) qui montre ses 3 clés avant le plan d'Aspiro.
+- **Survol de la map : les clés sont repérées** (19/12) : chaque clé à l'image a un anneau doré qui pulse et l'étiquette « CLÉ » (les clés déjà prises ne sont pas montrées). `ToyKey.Tous` liste les clés.
+- **Ramassage d'une clé façon Subway Surfers** (19/12, `ToyHud.DrawRamassage` / `DrawCles`, icône `ToyIconeCle`) :
+  - la clé jaillit au centre avec des rayons, « CLÉ ! 2 / 3 » et « PLUS QU'UNE À TROUVER ! », puis file vers le panneau de droite ;
+  - le panneau (à la place des étoiles) : icône de la clé, « ENCORE n / PLUS QU'UNE ! / COMPLET ! » et une barre à un segment par clé ; le segment de la nouvelle clé se remplit à son arrivée, le panneau rebondit, et tout passe au vert quand la pièce est complète ;
+  - l'icône est le vrai modèle `Cles/Cle_Remontage`, rendu une fois dans une texture (calque 31, caméra cachée) ; dessin de repli si le rendu échoue ;
+  - l'ancien message « CLÉ ! … » en bas de l'écran est retiré.
+
+## Fil de remontage et corde du grappin retravaillés (20/12/2026)
+- **Fil de remontage** (`Scripts/ToyFilRemontage.cs`, appelé par `ToyPartyManager.Leash`, sans effet sur la physique) :
+  - câble : deux brins dorés torsadés (cordelette), contour encre pour le lire sur tous les décors, lueur additive où des perles de lumière filent vers la clé (le fil s'enroule) ;
+  - lancer (0,2 s, jouet figé) : le fil file de la clé jusqu'au jouet, pend et vibre, puis se tend pendant le tirage ;
+  - au bout du fil, la clé de remontage 3D (`Cles/Cle_Remontage`) apparaît en « pop » et tourne de plus en plus vite ;
+  - arrivée : le fil disparaît, anneau doré et étincelles autour du jouet.
+- **Message du rappel**, au-dessus du jouet :
+  - pastille orange « TROP LENT ! » (sorti du cadre), « CHUTE ! » (tombé) ou rouge « AÏE ! » (danger) ;
+  - sous-titre : « LE FIL TE RAMÈNE » (« … À J1 » en coop) ou le nom du danger ;
+  - rangée de cœurs : le cœur perdu saute et tombe, avec « -1 » à côté ;
+  - coop, retour après un K.O. : « DE RETOUR ! » / « LE FIL TE REMONTE », sans cœur perdu ;
+  - pas de message au retour au point de reprise : les écrans de défaite s'en chargent.
+  - L'autocollant « VITE !! » du HUD est caché pendant ce message.
+- **Bandeau des messages** (`ToyPartyManager.Notify` : levier, pièce, « C'EST PARTI ! »…) : pastille encre au liseré doré, police Bungee, entrée en « pop ». L'ancien « AÏE ! … » du bandeau est remplacé par le message au-dessus du jouet.
+- **Corde du grappin** (`ToyGrappleFx`) :
+  - contour encre derrière la corde ;
+  - lueur rouge additive, qui s'allume au lancer et à l'accroche, et plus fort quand la corde est tendue ;
+  - corde un peu plus épaisse (0,0095).
+- **UI du grappin** (`ToyGrappinUI`) :
+  - viseur et flèche hors cadre en rouge, comme la corde : le doré reste aux clés et au fil de remontage ;
+  - onomatopée de BD « CLAC ! » en étoile à l'accroche, « TCHONG ! » gris quand le crochet rebondit (grappin Zoya) ;
+  - gardées dans l'écran, sous le HUD, car les crochets sont souvent en haut du cadre.
+
+## Playtest par MCP : bugs trouvés et corrigés (20/12/2026)
+Test complet dans Unity (lobby, survol, solo, coop à 2 téléphones simulés, pause, Aspiro, aube, victoire, record, scores).
+- **Corrigés** :
+  - **retour au lobby en pleine partie** : le compteur d'inactivité de 60 s tournait pendant le survol d'intro et les cinématiques (on ne touche à rien) ; il est remis à zéro pendant ces moments (`ToyScreens`) ;
+  - départ ignoré tant que les jouets ne sont pas chargés (un « go » de téléphone reçu juste après un rechargement lançait la partie, puis `Begin()` la renvoyait au lobby) ;
+  - fin de partie possible pendant une cinématique de passage, et titre de pièce dessiné par-dessus les écrans de fin : `CheckEnd` et `ToyRoomTransition` attendent la fin de la transition ou le jeu ;
+  - fondus cassés : le fond des messages restait seul à l'écran en disparaissant (sous-titre « PLUS QUE … AVANT L'AUBE », cartes de conseils, écrans de défaite) : `GUI.DrawTexture` avec couleur ignore `GUI.color`, le fondu est maintenant appliqué au fond ;
+  - « VITE !! » du HUD par-dessus « DÉPÊCHE-TOI ! » / « COURS !! » : caché tant que le message de panique est lisible ;
+  - polices par défaut (Arial) sur les écrans de fin, record et scores, les titres de pièce (« LE SALON ») et les titres de boss (« ASPIRO ») : Bungee + Archivo / mono, comme le reste ;
+  - avertissement « invalid GUI matrix » (échelle 0 au début des animations « pop ») ;
+  - texte de la carte QR qui débordait (3 lignes, police plus petite) ;
+  - clés un peu trop grosses : `Evidence` 1,45 → 1,25.
+- **Pas des bugs** : « Cannot connect to destination host » et « Borne injoignable » en local (pas de serveur de la borne sur localhost:3000).
+- **À signaler** :
+  - Rahman : la route de l'autopilote (`Proto25DAutopilot`) est périmée depuis les corrections du 13/12 (bloquée sur le carton DONS à X 24,3 et grappin attendu à X 18,5) ;
+  - Adam : la commode de la chambre est rendue presque noire.
+
+## Écran « Choisis ton mode » façon Fortnite (20/12/2026)
+- Dans le lobby, un **clic sur la carte MODE DE JEU** ouvre un écran plein (`ToyScreens.DrawMenuMode` / `UpdateMenuMode`). La carte n'a plus de flèches ◀▶ (juste un ▼) ; à la manette, ▲▼ ouvre aussi cet écran.
+  - à gauche, une grille 2 × 2 de vignettes illustrées (images des écrans de chargement : salon = SOLO, escalier = COOP, aspirateur = OUT! VERSUS, chambre = TUTORIEL) avec pastille, nom et nombre de joueurs. Le mode en cours porte « ACTUEL » ;
+  - à droite, un panneau de détail : image, titre, nombre de joueurs, description longue (`ModeDescription`), infos (`ModeInfos`) et bouton VALIDER ;
+  - à deux joueurs, SOLO et TUTORIEL sont grisés avec « PAS À DEUX », et le bouton affiche INDISPONIBLE.
+- Commandes : souris (survol = choisir, clic sur la vignette déjà choisie ou sur VALIDER = valider), ◀▶▲▼ + B1 à la manette, B2 ou RETOUR pour fermer.
+- Correction au passage : le survol de la souris éclaircissait les textes IMGUI (couleur de survol du skin par défaut). Les styles de texte gardent maintenant leur couleur au survol, dans tous les écrans.
+
+## Écran d'accueil avant le lobby (20/12/2026)
+- `ToyScreens.DrawAccueil` : par-dessus la scène 3D du lobby (le jouet choisi reste visible au centre), voile à gauche qui s'estompe vers le jouet, étincelles dorées qui montent :
+  - logo OUT! qui arrive en rebondissant puis oscille ;
+  - étiquette « LA NUIT DE CLIC », titre « AVANT L'AUBE. » et accroche ;
+  - gros bouton JOUER qui pulse (« B1 · ENTRÉE · CLIC »), invitation clignotante, mentions en bas (SAÉ WS501D · MMI Troyes · 2026, version bêta).
+- B1, Entrée, Start, un clic sur JOUER ou n'importe quelle commande du téléphone ferme l'accueil. Le lobby arrive avec un fondu de 0,3 s, et ce premier appui ne lance pas la partie.
+- Quand il s'affiche : au démarrage, après le bouton blanc (dans l'éditeur ; sur la borne, il ramène au menu de la borne), et après 60 s sans rien toucher au lobby (attract). Pas après une partie : on revient directement au lobby.
+- Le QR code du téléphone n'apparaît qu'avec le lobby (`ToyScreens.Accueil`).
+- `Box` et `GBox` de `ToyScreens` suivent maintenant `GUI.color` : les fondus d'écran s'appliquent aussi aux fonds.
+
+## Cinématique d'accroche avant l'accueil (20/12/2026)
+- `Scripts/UI/ToyCinematiqueIntro.cs` : ~17 s, jouée avant l'écran d'accueil (au démarrage, après le bouton blanc, après 60 s sans rien toucher au lobby). Inspirée des courts métrages horreur-comédie de Fortnitemares (référence de Rafael : « Peely & Jones Meets Five Night's at Freddy's », FeraalsVFX) : poursuite de nuit, yeux rouges dans le noir, lumière qui grésille, jump scare final.
+  1. salon : deux yeux rouges s'allument sous le canapé, « MINUIT. » ;
+  2. cuisine : le pot de whey tremble, « …ILS SE SONT RÉVEILLÉS. » ;
+  3. couloir d'en bas, vu de côté : Cosmo détale, Ginger (sprint) et Aspiro (yeux rouges, lueur) à ses trousses, « COSMO A UN PROBLÈME. » ;
+  4. cuisine, de face (la caméra recule devant Cosmo), « DEUX PROBLÈMES. » ;
+  5. gros plan sur Cosmo, Ginger bondit dans le champ (secousse), « COURS ! » puis flash blanc, sur lequel arrive le logo de l'accueil.
+- Habillage : bandes cinéma, horloge de minuit à l'aube qui accélère (rouge à partir de 4 h), voile sombre qui grésille, teinte rouge pendant la poursuite, « B1 : PASSER ».
+- B1, Entrée, Start, un clic ou un bouton du téléphone : passer.
+- **Doublures** : Cosmo (le jouet du J1), Ginger et Aspiro sont des copies des modèles, sans script ni collision, créées le temps de la cinématique (sous un support qui porte l'échelle : l'Animator réécrit celle de la racine du modèle). Les vrais boss et le jouet du lobby ne bougent pas.
+- La poursuite passe à z = −1,75, juste devant le couloir de jeu (encombré à z = −2,15), dégagé de X 17 à 43,5 (sondé). Les doublures sont posées sur le sol par un rayon vers le bas.
+- Les petits objets posés au sol entre la caméra et la poursuite (ballon, chaussures, skate, linge…) sont masqués pendant la cinématique, puis réaffichés.
+- Si un meuble est ajouté devant le couloir de jeu au rez-de-chaussée (z entre −1,6 et −0,3), revérifier les plans 3 à 5.
+- **Reprise (retour de Rafael : passages à travers les tables et étagères, plus de panique)** :
+  - trajets bornés sur les zones libres sondées avec les boîtes des maillages (pas seulement les collisions : les pieds de table n'en ont pas) : z = −1,75, X 15,5 → 28,7 (couloir d'en bas) et X 32,0 → 42,5 (cuisine), caméra de face à z ≈ −1,45 (libre jusqu'à X 43,3). Plans : couloir X 20,3 → 27,9, cuisine X 34,3 → 40,9, gros plan X 41,1 → 41,6. Ginger et Aspiro côte à côte, sans s'emboîter ;
+  - panique : battement de cœur rouge sur les bords de l'écran (deux coups, de 80 à 190 bpm), caméra à l'épaule qui roule légèrement, lignes de vitesse, sous-titres qui tremblent, « !! » doré qui tremble au-dessus de Cosmo et gouttes de sueur, Cosmo penché en avant qui sautille, jambes qui moulinent (animation accélérée) et coups d'œil en arrière ; plans du salon et de la cuisine raccourcis (2,4 s et 2,3 s).

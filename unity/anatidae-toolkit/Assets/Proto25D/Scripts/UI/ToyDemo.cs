@@ -48,9 +48,9 @@ public class ToyDemo : MonoBehaviour
         new Step { titre = "T'ACCROCHER", sous = "GRAPPIN",          bouton = "grappin",
                    borne = "Maintiens {GRAPPIN} (B2) pour t'accrocher au crochet, puis {relâche} pour te lancer !",
                    tel   = "Maintiens {GRAPPIN} pour t'accrocher au crochet, puis {relâche} pour te lancer !" },
-        new Step { titre = "GRIMPER",     sous = "MURS ET REBORDS",  bouton = "saut",
-                   borne = "Face à un {mur}, maintiens {HAUT} (sans sauter) : tu {cours sur le mur} et tu te {hisses} sur le rebord !",
-                   tel   = "Saute contre un {mur} en courant vers lui : tu {cours sur le mur} et tu te {hisses} sur le rebord !" },
+        new Step { titre = "GRIMPER",     sous = "TOUT UN MUR",      bouton = "grimper",
+                   borne = "Contre un {mur}, maintiens {GRIMPER} (C) : tu {montes tout le mur} et tu te {hisses} en haut !",
+                   tel   = "Contre un {mur}, maintiens {GRIMPER} : tu {montes tout le mur} et tu te {hisses} en haut ! {GLISSE} pour redescendre." },
         new Step { titre = "L'ÉCRAN",     sous = "VIES, CHRONO, CLÉS", bouton = "",
                    borne = "Plus de cœur ? Le {fil de remontage} te ramène au dernier point de passage. Pas de panique !",
                    tel   = "Plus de cœur ? Le {fil de remontage} te ramène au dernier point de passage. Pas de panique !" },
@@ -116,7 +116,7 @@ public class ToyDemo : MonoBehaviour
             case S_GLISSE: foreach (var p in Proto25DPlayer.All) if (p && p.IsSliding) ok = true; break;
             case S_GRAPPIN: ok = wasGrappling && !grappling; break;
             case S_GRIMPE:   // course murale, hissage, zone de grimpe… ou monté d'au moins 30 cm sur un meuble
-                foreach (var p in Proto25DPlayer.All) if (p && (p.climbZone || p.IsWallRunning || (p.IsGrounded && p.transform.position.y - startY > 0.3f))) sawClimb = true;
+                foreach (var p in Proto25DPlayer.All) if (p && (p.climbZone || p.IsClimbing || p.IsWallRunning || (p.IsGrounded && p.transform.position.y - startY > 0.3f))) sawClimb = true;
                 ok = sawClimb; break;
             case S_ECRAN: ok = Time.time - stepAt > dureeEcran || (Time.time - stepAt > 1.5f && ToyScreens.Confirm()); break;
         }
@@ -171,7 +171,7 @@ public class ToyDemo : MonoBehaviour
         {
             s = new GUIStyle(GUI.skin.label) { font = f, fontSize = size, alignment = a, wordWrap = wrap, richText = true, clipping = TextClipping.Overflow, padding = new RectOffset() };
             if (!f) s.fontStyle = FontStyle.Bold;
-            s.normal.textColor = c; styles[k] = s;
+            s.normal.textColor = s.hover.textColor = c; styles[k] = s;
         }
         return s;
     }

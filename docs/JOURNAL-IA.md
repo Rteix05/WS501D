@@ -1216,3 +1216,79 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - geyser presque invisible : il était freiné et coupé au premier coup ;
   - dans le jeu, le sol sous le canapé se voit mal : une lueur rouge au sol trahit le robot.
 - **Vérifié en Play** : cinématique complète, aspiration, geyser et charge font chacun perdre 1 PV. Aucune erreur venant du script.
+
+## 18/12/2026 — Écrans de chargement et présentation de la map (Claude Code, Rafael)
+- **Demande** : écrans de chargement façon Fortnite, et, au lancement d'une partie, une présentation façon Fall Guys qui parcourt la map de la fin au début en montrant bien Ginger et l'aspirateur (version d'Adam, fusionnée avant). Référence : `fallguys _anim.mp4`, dont les images ont été extraites pour en reprendre la structure (chargement, volet, survol avec bandeau, retour aux joueurs).
+- **Fait** :
+  - `ToyIntroPartie.cs` : chargement, volet, survol, décompte ;
+  - branchements dans `ToyScreens`, `ToyHud` et `ToyBoss` ;
+  - aperçus de Ginger et de l'aspirateur pendant le survol ;
+  - 7 illustrations de chargement, rendues depuis le jeu (`Resources/UI/Chargement/`).
+- **Corrections** :
+  - le premier trajet traversait des murs (jardin, frigo, gros plan d'un buisson, mur de la chambre) : on passe maintenant d'une pièce à l'autre par un volet ;
+  - plans du couloir et du départ recadrés ;
+  - « COURS ! » s'affichait deux fois ;
+  - illustrations des boss refaites, car placer le jouet avait déclenché leur apparition.
+- **Vérifié en Play** : séquence complète (≈ 25 s), jouets figés puis libérés, chrono arrêté pendant le survol. Le chrono passe ensuite de 10 à 7 min, à la demande de Rafael.
+
+## 18/12/2026 — Conseils en jeu et combat de l'aspirateur (Claude Code, Rafael)
+- **Demande** : des petits conseils aux endroits où il faut faire demi-tour (couloir du bas, étagère), une explication pour battre Ginger et l'aspirateur à leur apparition, et le même combat que Ginger pour l'aspirateur.
+- **Fait** :
+  - `ToyConseils.cs` : 13 zones de conseil et des cartes de boss ;
+  - `IBossBarre`, partagé par les deux boss ;
+  - combat de l'aspirateur : recharge, glissade, K.O. ;
+  - barre du HUD élargie quand le nom du boss est long ;
+  - le QR du J1 dans le lobby, déplacé à gauche (il passait derrière le mode de jeu) ;
+  - chrono passé à 7 min.
+- **Corrections** :
+  - le nom « L'ASPIRATEUR-ROBOT » chevauchait l'état dans la barre ;
+  - une même glissade pouvait toucher deux fois ;
+  - le rappel « IL RECHARGE ! » pouvait s'afficher après le K.O.
+- **Vérifié en Play** :
+  - conseil de demi-tour sur le carton des DONS ;
+  - carte « COMMENT BATTRE » à la sortie de l'aspirateur ;
+  - glissade pendant la recharge : 6 → 5 PV, et la recharge restante passe de 5 s à 3 s ;
+  - K.O. affiché ;
+  - console : 0 erreur.
+- **Suite (même jour)** :
+  - le boss du salon s'appelle maintenant « ASPIRO » (scène Jeu, carte de boss, survol) ;
+  - rabats du carton des DONS : angle « à plat » calculé, au lieu des 70° qui les enfonçaient (jouets qui lévitaient) ;
+  - nouveaux écrans « PLUS DE CŒURS ! → RETOUR AU POINT DE REPRISE » et « GAME OVER » (`ToyEcransDefaite.cs`).
+  - Vérifié en Play :
+    - rabats fermés au niveau des pieds du jouet ;
+    - séquence de reprise complète ;
+    - écran GAME OVER.
+  - Incident : une retouche du fichier de scène pendant que Unity l'avait ouverte a bloqué l'éditeur sur « modified externally ». Elle servait à garder le nouveau nom sans les réglages de brouillard que l'enregistrement avait ajoutés. Débloqué avec « Reload ».
+- **Suite** : chrono passé à 5 min ; coups de panique toutes les 15 s (`ToyPanique.cs`, bords rouges qui battent et message qui claque sous le chrono). Vérifié en Play à 15 s : « DÉPÊCHE-TOI ! » et « PLUS QUE 4:44 AVANT L'AUBE ». Première tentative sans effet : le nouveau fichier n'avait pas été importé par Unity (actualisation limitée aux scripts déjà connus).
+- **Suite** : effets « pulse » sur les coups de panique (volume de post-process URP créé par le script : vignette rouge, aberration chromatique, déformation de l'objectif ; secousse de la caméra ; chrono qui bat et rougit). Vérifié en Play : battements à 15,15 s et 15,39 s (force 0,88 et 0,81), puis l'effet retombe.
+- **Suite** : les téléphones vibrent en boum-boum à chaque coup de panique. Vérifié avec `faux-telephone.js` : messages `buzz` « panique » reçus à 15, 30 et 45 s.
+- **Suite** : correctif du J2 fantôme en solo (2ᵉ manette qui ajoutait un J2 sans passer par le choix du mode). Vérifié avec deux fausses manettes :
+  - connectées pendant une partie solo : 1 seul jouet, mode solo ;
+  - J2 présent puis SOLO choisi au lobby : la partie démarre avec 1 jouet.
+- **Suite** : modes solo (SOLO, TUTO) bloqués quand J2 est au lobby ; J2 peut quitter avec B2. Vérifié en Play : avec J2, SOLO devient COOP en une image, et un lancement en TUTO forcé démarre en COOP à 2 jouets.
+- **Suite** : grimpe libre avec une touche à part (GRIMPER du téléphone = B5, C / pavé 4 au clavier).
+  - Vérifié en Play avec une manette téléphone simulée : le jouet monte l'oreiller (0,61 → 0,75), puis la tête de lit (0,75 → 1,06), et se hisse en haut.
+  - Corrigé pendant le test : la poussée contre le mur bloquait la montée par frottement. Ajout aussi d'un bond par-dessus les bords fins (rebord du bac).
+- **19/12** : survol de la map, Ginger remplacé par un teasing (pot de whey qui tremble, carte « CE POT EST SUSPECT… »). Vérifié en Play : 9 images du plan de la cuisine, Ginger invisible, pot qui penche par à-coups.
+- **19/12** : UI du grappin (viseur en surimpression, flèche hors cadre, retour téléphone).
+  - Vérifié en Play :
+    - chambre : le point est caché sous le chrono, la flèche « G 0,8 m » pointe vers lui ;
+    - couloir : viseur « GRAPPIN » en haut du cadre, resserrement au lancer, éclair à l'accroche ;
+    - fausse manette : `buzz` « vise » et « accroche » reçus, ainsi que des états avec `aim` à vrai.
+  - Corrigé pendant le test : les crochets sont souvent au ras du haut de l'image, le viseur s'affiche donc jusqu'au bord.
+- **19/12** : écran de connexion de la manette simplifié quand on arrive par le QR code (seulement REJOINDRE). Vérifié avec une capture de Chrome sans fenêtre en 844 × 390, avec un code dans l'adresse et sans code.
+- **Suite** : saisie du code de la télé désactivée sur la manette (`SAISIE_CODE = false`) ; on ne rejoint plus que par le QR code. Vérifié avec une capture de Chrome sans fenêtre, avec et sans code dans l'adresse.
+- **19/12** : salon (K3 déplacée sur la cheminée, montants de la cheminée escaladables), clés repérées pendant le survol, UI de ramassage façon Subway Surfers (slam au centre + panneau à barre segmentée). Tests en Play : escalade du montant jusqu'au manteau et ramassage de la K3 ; les 3 clés du salon ramassées à la suite (captures des 3 états du panneau). Icône de clé rendue depuis le modèle 3D (orientation corrigée après un 1er essai de profil).
+- **Suite 19/12** : K1 du salon déplacée de sous le canapé (Aspiro) vers la table basse ; clés plus visibles (taille, halo, colonne de lumière) ; repères du survol agrandis et plan large du salon montrant ses 3 clés. Vérifié par captures du survol complet à vitesse normale.
+- **20/12** : fil de remontage refait (cordelette dorée torsadée avec contour et perles de lumière, clé qui tourne au bout, lancer puis tirage, anneau d'arrivée), message du rappel au-dessus du jouet (TROP LENT ! / CHUTE ! / AÏE ! + cœur qui tombe), bandeau des messages restylé, corde du grappin avec contour et lueur, viseur rouge, « CLAC ! » / « TCHONG ! ».
+  - Vérifié en Play par captures au ralenti : rappel après un danger, rappel « TROP LENT ! », lancer du grappin avec accroche.
+  - Corrigé pendant les tests :
+    - l'autocollant « VITE !! » chevauchait le message : il est caché pendant le rappel ;
+    - le cœur qui tombait, puis le « -1 », passaient sur le sous-titre : trajectoire changée et « -1 » mis à droite des cœurs ;
+    - le « CLAC ! » sortait de l'écran (crochet en haut du cadre) : il est gardé dans l'écran.
+    - Un 1er test a été fait par erreur au lobby : la partie y était revenue après 60 s d'inactivité.
+- **20/12** (suite) : playtest du jeu par Unity MCP (Claude pilote l'éditeur : lancement des parties par réflexion, téléphones simulés, captures planche contact). Bugs corrigés : retour au lobby pendant l'intro (inactivité), fondus des fonds de messages, « VITE !! » sur le message de panique, polices par défaut sur fin / record / scores / titres de pièce et de boss, matrice GUI invalide, carte QR, clés trop grosses. Faux bugs écartés : téléphones simulés non enregistrés dans `OutPhones` (bouton resté appuyé), borne absente en local. Détail : `PROTO25D-CAMERA-GAMEFEEL.md`.
+- **20/12** (suite) : écran « Choisis ton mode » façon Fortnite, demandé par Rafael à partir d'une capture de Fortnite (vignettes illustrées + panneau de description), ouvert par un clic sur la carte du mode dans le lobby. Au passage, le survol de la souris ne délave plus les textes des menus.
+- **20/12** (suite) : écran d'accueil avant le lobby (logo, accroche « AVANT L'AUBE. », bouton JOUER) demandé par Rafael ; corrigé après une 1re capture : voile à bord net, jouet trop sombre, transition sans fondu.
+- **20/12** (suite) : cinématique d'accroche avant l'accueil, à la demande de Rafael, inspirée d'un court métrage Fortnitemares × FNAF (référence YouTube de Rafael ; seul le titre a pu être lu, pas la vidéo). Aspiro et Ginger poursuivent Cosmo dans la maison (doublures des modèles). Corrigé au fil des captures : doublure de Cosmo à 5 m (échelle réécrite par l'Animator), plans dans les meubles (poursuite déplacée à z = −1,75 après sondage), ballon au premier plan masqué, lueur et teinte rouges trop fortes.
+- **20/12** (suite) : cinématique d'accroche reprise après le retour de Rafael (« attention aux passages à travers des tables / étagères, accentue l'effet panique ») : sondage des maillages du rez-de-chaussée pour borner les trajets, puis battement de cœur, caméra à l'épaule, lignes de vitesse, « !! » et sueur sur Cosmo. Vérifié sur 3 séries de captures.

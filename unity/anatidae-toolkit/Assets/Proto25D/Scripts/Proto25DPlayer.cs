@@ -2,7 +2,7 @@
  Prototype 2,5D — contrôleur de Cosmo (test de la map « couloir »).
  Déplacement sur un seul axe (le couloir de jeu), profondeur bloquée.
  Touches : ← → / Q D / A : courir   ↑ Z W Espace F : sauter   ↓ S : glisser
-           G / Maj : grappin (maintenir)   H / Ctrl : boost   R : revenir au départ
+           G / Maj : grappin (maintenir)   H / Ctrl : boost   C (J2 : pavé 4) : grimper (maintenir)   R : revenir au départ
  Borne : axe P1_Horizontal / P1_Vertical, B1 saut, B2 grappin, B3 boost (si les axes existent).
 */
 using UnityEngine;
@@ -179,6 +179,8 @@ public class Proto25DPlayer : MonoBehaviour
     /// Saut « franc » (pas les touches Haut, qui servent à grimper le long de la corde) : lâcher + saut au grappin.
     bool JumpReleaseDown() => controllable && !Auto && ((UseSet(0) && KD(KeyCode.F)) || (UseSet(1) && (KD(KeyCode.Keypad1) || (Solo && KD(KeyCode.Space)))) || BtnDown(P + "_B1"));
     bool BoostDown() => controllable && ((UseSet(0) && KD(KeyCode.H)) || (UseSet(1) && (KD(KeyCode.Keypad3) || (Solo && KD(KeyCode.LeftControl)))) || BtnDown(P + "_B3"));
+    /// Touche GRIMPER maintenue (bouton GRIMPER du téléphone = B5, C au clavier pour J1, pavé 4 pour J2).
+    bool ClimbHeld() => controllable && !Auto && ((UseSet(0) && K(KeyCode.C)) || (UseSet(1) && K(KeyCode.Keypad4)) || Btn(P + "_B5"));
     bool EmoteDown() => controllable && ((UseSet(0) && KD(KeyCode.E)) || (UseSet(1) && KD(KeyCode.Keypad0)));
 
     // ---------- emote : immobile au sol, E (ou rester accroupi 0,4 s sans bouger) ; le moindre mouvement l'annule ----------
@@ -255,6 +257,7 @@ public class Proto25DPlayer : MonoBehaviour
         if (firing) UpdateHook(dt);
         if (grappling) { Swing(x, dt); return; }
         if (climbZone && climbZone.Drive(this, rb, x, InUp(), InDown(), JumpDown(), dt)) return;   // grimpe au mur (ToyClimbZone, treillis du jardin)
+        if (WallClimb(x, dt)) return;                                         // grimpe libre : GRIMPER maintenu contre n'importe quel mur
 
         // glissade
         bool ceiling = CeilingAbove();
@@ -409,6 +412,63 @@ public class Proto25DPlayer : MonoBehaviour
                 && Mathf.Abs(h.normal.y) < 0.3f) return s;
         return 0f;
     }
+    // ---------- grimpe libre (18/12/2026) ----------
+    // GRIMPER maintenu contre un mur (au sol ou en l'air) : le jouet s'y colle et monte, sans limite de hauteur.
+    // GRIMPER + GLISSE (bas) : il redescend. En haut du mur, il se hisse sur le rebord. SAUT : saut mural à l'opposé.
+    // Lâcher GRIMPER : on se décroche (glissade le long du mur si on pousse vers lui).
+    [Tooltip("Vitesse de la grimpe libre (m/s)")] public float wallClimbSpeed = 0.5f;
+    bool climbing; float climbSide, climbRegrab;
+    public bool IsClimbing => climbing;
+    public event System.Action ClimbStarted;
+    bool WallClimb(float x, float dt)
+    {
+        climbRegrab -= dt;
+        bool held = ClimbHeld();
+        if (!climbing)
+        {
+            if (!held || sliding || climbRegrab > 0f || wallClimbSpeed <= 0f) return false;
+            float side = Mathf.Abs(x) > 0.1f ? WallAhead(Mathf.Sign(x)) : 0f;
+            if (side == 0f) side = WallAhead(facing);
+            if (side == 0f) side = WallAhead(-facing);
+            if (side == 0f) return false;
+            climbing = true; climbSide = side; facing = side; usedDouble = false; carry = false; launched = false;
+            ClimbStarted?.Invoke();
+        }
+        Vector3 v;
+        if (buffer > 0f)
+        {   // saut mural : on repart à l'opposé du mur
+            climbing = false; climbRegrab = 0.3f; buffer = 0f;
+            float vyJ = Mathf.Sqrt(2f * FreeG * jumpHeight * T.wallJumpHeightMul);
+            facing = -climbSide; wallLock = T.wallJumpLock;
+            rb.linearVelocity = right * (-climbSide * T.wallJumpPush) + Vector3.up * vyJ;
+            Jumped?.Invoke(false); WallJumped?.Invoke(-climbSide); if (animator) animator.SetTrigger(HJump);
+            return true;
+        }
+        if (!held) { climbing = false; return false; }
+        float dir = InDown() ? -1f : 1f;
+        if (dir < 0f && grounded) { climbing = false; return false; }      // redescendu jusqu'au sol
+        if (WallAhead(climbSide) == 0f)
+        {   // plus de mur à hauteur du corps : en haut, on se hisse sur le rebord ; sinon on se décroche
+            climbing = false; climbRegrab = 0.3f;
+            if (dir > 0f && TryLedge(climbSide, height * 1.3f, out float rise))
+            {
+                v = right * (climbSide * runSpeed * 0.6f) + Vector3.up * Mathf.Sqrt(2f * FreeG * (rise + 0.02f));
+                rb.linearVelocity = v; mantleCd = 0.3f; climbAnimT = 0.35f; Mantled?.Invoke();
+                return true;
+            }
+            if (dir > 0f)
+            {   // bord fin (rebord du bac, cloison) : pas de place pour se poser, on bondit par-dessus
+                rb.linearVelocity = right * (climbSide * runSpeed * 0.7f) + Vector3.up * Mathf.Sqrt(2f * FreeG * height * 0.8f);
+                mantleCd = 0.3f; climbAnimT = 0.35f; Mantled?.Invoke();
+                return true;
+            }
+            return false;
+        }
+        float vy = dir > 0f ? (HeadFree(transform.position, 0.015f) ? wallClimbSpeed : 0f) : -wallClimbSpeed * 1.4f;
+        rb.linearVelocity = Vector3.up * vy;                                   // pas de poussée contre le mur : le frottement bloquerait la montée
+        facing = climbSide; climbAnimT = 0.2f;
+        return true;
+    }
     bool TryMantle(float dir, out float rise) => TryLedge(dir, T.mantleHeight, out rise);
     bool TryLedge(float dir, float maxH, out float rise)
     {
@@ -548,6 +608,8 @@ public class Proto25DPlayer : MonoBehaviour
     public Transform Anchor => anchor;
     /// Crochet en vol (lancé, pas encore accroché).
     public bool IsFiring => firing;
+    /// Point vers lequel vole le crochet (null : tir dans le vide, grappin Zoya).
+    public Transform HookTarget => firing ? hookTarget : null;
     public Vector3 HookPosition => firing ? hookPos : (anchor ? anchor.position : HandPoint);
     /// Point visé (réticule) : le point que G accrocherait maintenant.
     public Transform AimTarget { get; private set; }

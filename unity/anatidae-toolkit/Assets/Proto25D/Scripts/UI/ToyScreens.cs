@@ -57,13 +57,20 @@ public class ToyScreens : MonoBehaviour
     }
 
     bool started;
+    // ---- écran d'accueil (avant le lobby) : au démarrage, après le bouton blanc et après 60 s sans rien toucher au lobby
+    static bool accueilDemande = true;
+    bool accueil; float accueilAt, accueilFin = -99f;
+    public static bool Accueil => instance && instance.accueil && Current == Screen.Titre;
+    void FermerAccueil() { accueil = false; accueilFin = Time.unscaledTime; shown = Time.unscaledTime; idle = 0f; }
+    void OuvrirAccueil() { accueil = true; accueilAt = Time.unscaledTime; idle = 0f; ToyCinematiqueIntro.Finie = () => { accueilAt = Time.unscaledTime; shown = Time.unscaledTime; }; ToyCinematiqueIntro.Jouer(); }   // la cinématique d'accroche d'abord
+
     void Begin()
     {
         started = true;
         bool demo = demoNext; demoNext = false;
         ToyDemo.Active = demo;
         if (demo) { SkipTitle = false; bool direct = demoDirect; demoDirect = false; Go(direct ? Screen.Jeu : Screen.Persos); }   // tuto : on choisit son jouet (sauf « refaire le tuto »)
-        else if (SkipTitle) { SkipTitle = false; Go(Screen.Jeu); }
+        else if (SkipTitle) { SkipTitle = false; Go(Screen.Jeu); ToyIntroPartie.Lancer(); }
         else Go(Screen.Titre);
     }
 
@@ -71,11 +78,13 @@ public class ToyScreens : MonoBehaviour
 
     void Go(Screen s)
     {
-        Current = s; shown = Time.unscaledTime; idle = 0;
+        Current = s; shown = Time.unscaledTime; idle = 0; modeMenu = false;
         Proto25DPlayer.Frozen = s != Screen.Jeu;
         Time.timeScale = s == Screen.Pause ? 0f : 1f;
         ToyPhones.ShowQr = false;                                          // titre : carte « manette téléphone » ; choix du jouet : case vide de J2
         if (s == Screen.Persos || s == Screen.Titre) { ready[0] = ready[1] = false; }
+        if (s == Screen.Titre && accueilDemande) { accueilDemande = false; OuvrirAccueil(); }
+        if (s != Screen.Titre) accueil = false;
         if (s == Screen.Titre) { var pm = ToyPartyManager.Instance; lobbyMode = !PlayerOf(1) ? 0 : pm && pm.mode == ToyPartyManager.Mode.OutVersus ? 2 : 1; }
         if (s == Screen.Scores || s == Screen.Fin || s == Screen.Titre) StartCoroutine(Fetch());
     }
@@ -115,14 +124,19 @@ public class ToyScreens : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape)) { QuitToBorne(); return; }
         ReadMouse();
         Lobby();
-        idle = AnyInput() ? 0f : idle + Time.unscaledDeltaTime;
+        // pendant ce qu'on regarde sans jouer (survol de la map, cinématiques, écrans de défaite), l'inactivité ne compte pas
+        bool spectacle = ToyIntroPartie.EnCours || ToyBoss.CinematicPlaying || ToyRoomTransition.Playing || ToyEcransDefaite.Actif;
+        idle = AnyInput() || spectacle ? 0f : idle + Time.unscaledDeltaTime;
         if (idle > inactivite && Current != Screen.Titre) { QuitToBorne(); return; }
+        if (idle > inactivite && Current == Screen.Titre && !accueil && !modeMenu) OuvrirAccueil();   // lobby abandonné : retour à l'accueil (cinématique comprise)
         if (Time.unscaledTime - shown < .25f) { Remember(); return; }      // pas de double appui au changement d'écran
 
         switch (Current)
         {
             case Screen.Titre:
-                UpdateLobby();
+                if (accueil && ToyCinematiqueIntro.EnCours) { if (Ok(0) || Ok(1) || StartDown() || Input.GetMouseButtonDown(0)) ToyCinematiqueIntro.Passer(); }
+                else if (accueil) { if (Ok(0) || Ok(1) || StartDown() || Clicked(700)) FermerAccueil(); }
+                else UpdateLobby();
                 break;
             case Screen.Persos:
                 for (int i = 0; i < 2; i++)
@@ -198,6 +212,8 @@ public class ToyScreens : MonoBehaviour
     void OnPhone(int i, string c, string v)
     {
         idle = 0f;
+        if (accueil && Current == Screen.Titre && ToyCinematiqueIntro.EnCours) { ToyCinematiqueIntro.Passer(); return; }
+        if (accueil && Current == Screen.Titre) { FermerAccueil(); if (c == "ready" || c == "go") return; }   // une touche du téléphone ouvre le lobby
         var pm = ToyPartyManager.Instance;
         switch (c)
         {
@@ -282,7 +298,7 @@ public class ToyScreens : MonoBehaviour
     // ------------------------------------------------------------------ fin de partie et score
     void CheckEnd()
     {
-        if (ToyDemo.Active || ToyBoss.CinematicPlaying) return;
+        if (ToyDemo.Active || ToyBoss.CinematicPlaying || ToyRoomTransition.Playing) return;
         float lead = float.MinValue; foreach (var p in Proto25DPlayer.All) lead = Mathf.Max(lead, -p.transform.position.x);
         float fin = GameObject.Find("Map_JD_Jardin") ? xArrivee : 59.3f;   // sans le jardin, la sortie est au bout du salon
         bool arrived = lead >= fin, dawn = ToyHud.Remaining <= 0f;
@@ -329,6 +345,7 @@ public class ToyScreens : MonoBehaviour
     }
     void Reload(bool toTitle)
     {
+        ToyIntroPartie.Charger();                                          // écran de chargement pendant le rechargement
         SkipTitle = !toTitle; ToyRoomTransition.ResetSeen(); ToyBoss.ResetIntros();   // nouvelle partie : passages et apparitions des boss se rejouent
         Time.timeScale = 1f; Proto25DPlayer.Frozen = false; ToyBoss.CinematicPlaying = false; ToyCameraBlender34.CineWeight = 0f;
         ToyKey.Count.Clear();
@@ -348,7 +365,8 @@ public class ToyScreens : MonoBehaviour
 #if UNITY_WEBGL && !UNITY_EDITOR
         BackToMenu();
 #else
-        if (Current == Screen.Titre) return;
+        if (Current == Screen.Titre) { if (!accueil) OuvrirAccueil(); return; }
+        accueilDemande = true;
         Reload(true);
 #endif
     }
@@ -357,11 +375,12 @@ public class ToyScreens : MonoBehaviour
     GUIStyle St(int size, Color c, TextAnchor a = TextAnchor.MiddleCenter)
     {
         string k = size + "|" + c + "|" + a;
-        if (!styles.TryGetValue(k, out var s)) { s = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = FontStyle.Bold, alignment = a, wordWrap = false, clipping = TextClipping.Overflow }; s.normal.textColor = c; styles[k] = s; }
+        if (!styles.TryGetValue(k, out var s)) { s = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = FontStyle.Bold, alignment = a, wordWrap = false, clipping = TextClipping.Overflow }; s.normal.textColor = s.hover.textColor = c; styles[k] = s; }
         return s;
     }
     static void Box(Rect r, Color fill, float radius, Color edge, float bw = 3f)
     {
+        fill *= GUI.color; edge *= GUI.color;                               // DrawTexture avec couleur ignore GUI.color : on applique les fondus ici
         GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, fill, Vector4.zero, new Vector4(radius, radius, radius, radius));
         if (bw > 0) GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, edge, new Vector4(bw, bw, bw, bw), new Vector4(radius, radius, radius, radius));
     }
@@ -392,6 +411,15 @@ public class ToyScreens : MonoBehaviour
         Outlined(r, s, size, Color.white);
         GUI.matrix = m;
     }
+    /// Autocollant avec la police Bungee (écran de fin).
+    void StickerF(Rect r, string s, int size, Color fill, float angle)
+    {
+        var m = GUI.matrix; Rot(angle, r.center);
+        Box(new Rect(r.x + 4, r.y + 7, r.width, r.height), new Color(0, 0, 0, .4f), r.height / 2, Color.clear, 0);
+        Box(r, fill, r.height / 2, Color.white, 6);
+        OutF(new Rect(r.x, r.y + 2, r.width, r.height), s, fBungee, size, Color.white, 3f);
+        GUI.matrix = m;
+    }
     static int HeadOf(string nom)
     {
         nom = (nom ?? "").ToLowerInvariant();
@@ -418,7 +446,10 @@ public class ToyScreens : MonoBehaviour
         LoadKit();
         switch (Current)
         {
-            case Screen.Titre: DrawLobby(W, t); break;
+            case Screen.Titre:
+                if (accueil) { if (!ToyCinematiqueIntro.EnCours) DrawAccueil(W, t, 1f); }
+                else { DrawLobby(W, t); float f = (t - accueilFin) / .3f; if (f < 1f) DrawAccueil(W, t, 1f - Ease(f)); }   // l'accueil s'efface, le lobby arrive
+                break;
             case Screen.Persos: DrawPersos(W, t); break;
             case Screen.Pause: DrawPause(W, t); break;
             case Screen.Fin: DrawFin(W, t); break;
@@ -456,8 +487,8 @@ public class ToyScreens : MonoBehaviour
     }
     static void GBox(Rect r, Color top, Color bottom, float radius, Color edge, float bw = 0f)
     {
-        var R = new Vector4(radius, radius, radius, radius);
-        GUI.DrawTexture(r, Grad(top, bottom), ScaleMode.StretchToFill, true, 0, Color.white, Vector4.zero, R);
+        var R = new Vector4(radius, radius, radius, radius); edge *= GUI.color;
+        GUI.DrawTexture(r, Grad(top, bottom), ScaleMode.StretchToFill, true, 0, GUI.color, Vector4.zero, R);
         if (bw > 0) GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, edge, new Vector4(bw, bw, bw, bw), R);
     }
     static void Shadow(Rect r, float radius, float dy = 10f, float a = .45f) => Box(new Rect(r.x + 2, r.y + dy, r.width, r.height), new Color(0, 0, 0, a), radius, Color.clear, 0);
@@ -472,7 +503,8 @@ public class ToyScreens : MonoBehaviour
         {
             s = new GUIStyle(GUI.skin.label) { font = f, fontSize = size, alignment = a, wordWrap = wrap, clipping = TextClipping.Overflow, padding = new RectOffset() };
             if (!f) s.fontStyle = FontStyle.Bold;
-            s.normal.textColor = c; styles[k] = s;
+            s.normal.textColor = s.hover.textColor = s.active.textColor = s.focused.textColor = c;   // sinon le survol de la souris éclaircit le texte
+            styles[k] = s;
         }
         return s;
     }
@@ -594,6 +626,17 @@ public class ToyScreens : MonoBehaviour
     const float SocleH = .03f;
     GameObject cat; Animator catAnim; float catDir = 1f, catPause, catX = 47.8f; string catClip;
     int lobbyMode; bool phone2Was;
+    bool modeMenu; int modeSel; float modeMenuAt;                       // menu déroulant du mode de jeu (clic sur la carte MODE DE JEU)
+    static readonly int[] ModeOrdre = { 0, 1, 2, 3 };                     // SOLO, COOP, OUT! VERSUS, TUTORIEL
+    static readonly string[] ModeImage = { "UI/Chargement/chargement_salon", "UI/Chargement/chargement_escalier", "UI/Chargement/chargement_aspirateur", "UI/Chargement/chargement_chambre" };
+    static readonly string[] ModeJoueurs = { "1 JOUEUR", "2 JOUEURS", "2 JOUEURS", "1 JOUEUR" };
+    static readonly string[] ModeDescription = {
+        "Toi seul contre la nuit. Fuis le carton des dons et traverse les six pièces de la maison avant l'aube : ramasse les clés, échappe à Ginger et à Aspiro. Si tu traînes, le fil de remontage te ramène… et te coûte un cœur.",
+        "Deux jouets, un seul fil de remontage. Avancez ensemble : celui qui traîne est ramené auprès de l'autre. Entraidez-vous pour les clés et les boss, et sortez de la maison avant l'aube.",
+        "La course à deux façon OUT! : la caméra suit le premier jouet. Sors du cadre et c'est OUT ! Le dernier jouet encore à l'écran gagne la manche.",
+        "Apprends les gestes dans la chambre : courir, sauter, glisser, grimper, grappin… Sept étapes validées par le geste, puis tu pars directement dans le couloir." };
+    static readonly string[] ModeInfos = { "6 PIÈCES · 5:00 AVANT L'AUBE · 3 CŒURS", "6 PIÈCES · COOPÉRATION · FIL PARTAGÉ", "ÉLIMINATION · CAMÉRA SUR LE LEADER", "7 ÉTAPES · ENVIRON 2 MIN" };
+    bool ModeBloque(int m) => PlayerOf(1) && (m == 0 || m == 3);            // à deux : pas de mode solo
     static readonly string[] HeadIds = { "clic", "kwak", "cosmo", "banane" };
 
     Vector3 SlotPos(int i, Proto25DPlayer refP)
@@ -729,14 +772,37 @@ public class ToyScreens : MonoBehaviour
 
     void PlayFromLobby()
     {
+        if (!started) return;                                                // jouets pas encore là : Begin() repasserait au lobby juste après le départ
         var pm = ToyPartyManager.Instance;
+        if (PlayerOf(1) && (lobbyMode == 0 || lobbyMode == 3)) lobbyMode = 1;   // plusieurs joueurs : jamais de mode solo (SOLO, TUTO)
         if (lobbyMode == 3) { if (pm) pm.mode = ToyPartyManager.Mode.Solo; demoNext = true; demoDirect = true; Reload(false); return; }   // tuto avec le jouet choisi
         if (pm) pm.mode = lobbyMode == 0 ? ToyPartyManager.Mode.Solo : lobbyMode == 1 ? ToyPartyManager.Mode.Coop : ToyPartyManager.Mode.OutVersus;
-        Go(Screen.Jeu); ToyPartyManager.Notify("C'EST PARTI !");
+        Go(Screen.Jeu); ToyIntroPartie.Lancer();                          // chargement, survol de la map (arrivée → départ), puis 3, 2, 1
+    }
+
+    void OuvrirMenuMode() { modeMenu = true; modeSel = lobbyMode; modeMenuAt = Time.unscaledTime; }
+
+    // écran des modes ouvert (grille 2×2 façon Fortnite) : flèches / souris pour choisir, B1 ou VALIDER pour lancer ce mode, B2 ou RETOUR pour fermer
+    void UpdateMenuMode()
+    {
+        int k = System.Array.IndexOf(ModeOrdre, modeSel); if (k < 0) k = 0;
+        int dx = stepX(0) != 0 ? stepX(0) : stepX(1), dy = -StepYAny();
+        if (dx != 0) k = (k % 2 == 0) == (dx > 0) ? k + (dx > 0 ? 1 : -1) : k;   // colonnes 0/1
+        if (dy != 0) k = (k + 2 * (dy > 0 ? 1 : -1) + 4) % 4;                     // lignes
+        modeSel = ModeOrdre[Mathf.Clamp(k, 0, ModeOrdre.Length - 1)];
+        for (int i = 0; i < ModeOrdre.Length; i++)
+        {
+            int m = ModeOrdre[i];
+            if (Hover(640 + m)) modeSel = m;
+            if (Clicked(640 + m)) { if (modeSel == m && !ModeBloque(m)) { SetMode(m); modeMenu = false; return; } modeSel = m; }
+        }
+        if ((Ok(0) || Clicked(648)) && !ModeBloque(modeSel)) { SetMode(modeSel); modeMenu = false; return; }
+        if (Back(0) || Clicked(647)) modeMenu = false;
     }
 
     void UpdateLobby()
     {
+        if (modeMenu) { UpdateMenuMode(); return; }
         for (int i = 0; i < 2; i++)
         {
             var p = PlayerOf(i); if (!p) continue;
@@ -745,12 +811,13 @@ public class ToyScreens : MonoBehaviour
             if (dx != 0) { var sk = Skin(p); sk.Next(dx); }
             for (int j = 0; j < ToySkin.Count; j++) if (Clicked(303 + i * 20 + j) && !ToySkin.Locked(j)) { var sk = Skin(p); sk.Apply(j); sk.Save(); }
         }
-        int dm = -stepY(0);
-        if (Clicked(610)) dm = -1; if (Clicked(611) || Clicked(612)) dm = 1;
-        if (dm != 0) SetMode((lobbyMode + dm + 4) % 4);
+        if (Clicked(612) || stepY(0) != 0) { OuvrirMenuMode(); return; }   // clic sur la carte ou ▲▼ : écran des modes
         // J2 rejoint : B1 du J2 (pavé 1), clic sur la place libre, ou un 2e téléphone qui se connecte
         bool ph2 = ToyPhones.Slots[1] != null && ToyPhones.Slots[1].Connected;
         if (!PlayerOf(1) && lobbyMode != 3 && (Ok(1) || Clicked(630) || (ph2 && !phone2Was))) SetMode(1);   // pas de J2 dans le tuto
+        if (PlayerOf(1) && (lobbyMode == 0 || lobbyMode == 3)) lobbyMode = 1;   // un J2 est là (F2…) : l'écran affiche COOP, pas SOLO
+        // J2 quitte le lobby : B2 de J2 (pavé 2), ou son téléphone se déconnecte → retour en solo
+        if (PlayerOf(1) && (Back(1) || (phone2Was && !ph2))) { SetMode(0); ToyPartyManager.Notify("J2 A QUITTÉ — SOLO"); }
         phone2Was = ph2;
         if (Clicked(601) || Back(0)) { won = false; remaining = 1; Go(Screen.Scores); return; }
         if (Ok(0) || StartDown() || Clicked(620)) PlayFromLobby();
@@ -788,7 +855,7 @@ public class ToyScreens : MonoBehaviour
         string top = "—";
         var hs = Anatidae.HighscoreManager.Highscores;
         if (Anatidae.HighscoreManager.HasFetchedHighscores && hs != null && hs.Count > 0) top = hs[0].name + "  " + hs[0].score.ToString("N0");
-        string[,] rows = { { "PIÈCES", "6" }, { "AVANT L'AUBE", "10:00" }, { "RECORD", top } };
+        string[,] rows = { { "PIÈCES", "6" }, { "AVANT L'AUBE", "5:00" }, { "RECORD", top } };
         for (int k = 0; k < 3; k++)
         {
             var rr = new Rect(lp.x + 20, lp.y + 212 + k * 54, lp.width - 40, 46); Box(rr, new Color(1, 1, 1, .05f), 23, GlassEdge, 1);
@@ -870,19 +937,13 @@ public class ToyScreens : MonoBehaviour
         var mc = new Rect(ox + 1880 - 560 + sx, 748, 560, 104);
         Shadow(mc, 26, 8, .45f); Box(mc, new Color(.08f, .06f, .18f, .92f), 26, over == 612 ? Gold : GlassEdge, 2);
         Mono(new Rect(mc.x + 24, mc.y - 30, 300, 26), "MODE DE JEU", 17, Gold, TextAnchor.MiddleLeft);
-        var mt = new Rect(mc.x + 74, mc.y + 22, 60, 60); GBox(mt, C(MenuGrad[lobbyMode, 0]), C(MenuGrad[lobbyMode, 1]), 30, Ink, 3);
+        if (PlayerOf(1)) Mono(new Rect(mc.xMax - 344, mc.y - 30, 320, 26), "À 2 : PAS DE SOLO · J2 B2 = QUITTER", 14, Muted, TextAnchor.MiddleRight);
+        var mt = new Rect(mc.x + 24, mc.y + 22, 60, 60); GBox(mt, C(MenuGrad[lobbyMode, 0]), C(MenuGrad[lobbyMode, 1]), 30, Ink, 3);
         TF(mt, MenuTag[lobbyMode], fBungee, 20, MenuDarkText[lobbyMode] ? BrownInk : Cream);
         TF(new Rect(mt.xMax + 16, mc.y + 14, 300, 44), Menu[lobbyMode], fBungee, 28, Cream, TextAnchor.MiddleLeft, true);
         TF(new Rect(mt.xMax + 16, mc.y + 56, 320, 30), MenuSub[lobbyMode], fArchivo, 18, Muted, TextAnchor.MiddleLeft);
         Hot(mc, 612);
-        for (int sd = 0; sd < 2; sd++)
-        {
-            int id = 610 + sd; bool hv = over == id;
-            var ar = new Rect(sd == 0 ? mc.x + 12 : mc.xMax - 60, mc.y + 26, 48, 52);
-            Box(ar, hv ? GlassHi : Glass, 24, hv ? Gold : GlassEdge, hv ? 3 : 2);
-            TF(ar, sd == 0 ? "◀" : "▶", null, 22, hv ? Cream : Gold);
-            Hot(ar, id);
-        }
+        TF(new Rect(mc.xMax - 70, mc.y, 50, mc.height), "▼", null, 22, over == 612 ? Cream : Gold);   // la carte s'ouvre en menu
         var go = new Rect(mc.x, mc.yMax + 16, mc.width, 128); bool gh = over == 620;
         float pul = 1f + .025f * Mathf.Sin(t * 4f) + (gh ? .03f : 0f); var m0 = GUI.matrix; Sca(new Vector2(pul, pul), go.center);
         Shadow(go, 26, 10, .5f); GBox(go, C("#ffe27a"), C("#ffb21f"), 26, Ink, 5);
@@ -891,8 +952,141 @@ public class ToyScreens : MonoBehaviour
         Mono(new Rect(go.x, go.y + 86, go.width, 28), lobbyMode == 3 ? "TUTO · 1 JOUEUR" : lobbyMode == 0 ? "1 JOUEUR" : PlayerOf(1) ? "2 JOUEURS" : "EN ATTENTE DE J2…", 16, BrownInk);
         GUI.matrix = m0; Hot(go, 620);
 
-        Keys(W, new[] { "◀▶", "jouet", "▲▼", "mode", "B1", "jouer", "B2", "scores", "SOURIS", "cliquer" });
+        if (modeMenu) { DrawMenuMode(mc, t); Keys(W, new[] { "◀▶▲▼", "choisir", "B1", "valider", "B2", "retour", "SOURIS", "cliquer" }); }
+        else Keys(W, new[] { "◀▶", "jouet", "▲▼", "modes", "B1", "jouer", "B2", "scores", "SOURIS", "cliquer" });
     }
+
+    // écran des modes façon Fortnite : vignettes illustrées à gauche, détail du mode à droite
+    void DrawMenuMode(Rect mc, float t)
+    {
+        float W = UnityEngine.Screen.width / (UnityEngine.Screen.height / 1080f), ox = (W - 1920) / 2;
+        float u = Mathf.Clamp01((Time.unscaledTime - modeMenuAt) / 0.25f), e = Ease(u);
+        GUI.DrawTexture(new Rect(-10, -10, W + 20, 1100), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.05f, .03f, .12f, .94f * u), Vector4.zero, Vector4.zero);
+        Hot(new Rect(-10, -10, W + 20, 1100), 646);                         // fond : capte la souris (rien dessous ne réagit)
+        float sl = (1f - e) * 60f;
+        TF(new Rect(ox + 80, 58 - sl, 900, 80), "CHOISIS TON MODE", fBungee, 58, Gold, TextAnchor.MiddleLeft);
+        Mono(new Rect(ox + 84, 128 - sl, 900, 30), PlayerOf(1) ? "À 2 JOUEURS : SOLO ET TUTORIEL INDISPONIBLES (J2 : B2 POUR QUITTER)" : "UN SEUL JOUEUR : TOUS LES MODES · À 2, LE J2 REJOINT EN SCANNANT LE QR", 16, Muted, TextAnchor.MiddleLeft);
+
+        // ---- grille 2×2
+        float tw = 560, th = 330, gap = 26, gx = ox + 80, gy = 190;
+        for (int i = 0; i < ModeOrdre.Length; i++)
+        {
+            int m = ModeOrdre[i]; bool off = ModeBloque(m), sel = m == modeSel, cur = m == lobbyMode, hv = over == 640 + m;
+            float d = Ease((Time.unscaledTime - modeMenuAt - i * .05f) / .25f);
+            var r = new Rect(gx + (i % 2) * (tw + gap), gy + (i / 2) * (th + gap) + (1f - d) * 50f, tw, th);
+            var m0 = GUI.matrix; if (sel) Sca(new Vector2(1.03f, 1.03f), r.center);
+            Shadow(r, 18, 10, .5f);
+            var img = Img(ModeImage[m]);
+            GUI.color = new Color(1, 1, 1, d);
+            if (img) GUI.DrawTexture(r, img, ScaleMode.ScaleAndCrop, false, 0, off ? new Color(.35f, .33f, .45f, d) : new Color(1, 1, 1, d), 0, 18);
+            else Box(r, Glass, 18, Color.clear, 0);
+            GUI.DrawTexture(new Rect(r.x, r.y + r.height * .45f, r.width, r.height * .55f), Grad(new Color(.05f, .03f, .12f, 0), new Color(.05f, .03f, .12f, .92f)), ScaleMode.StretchToFill, true, 0, Color.white, 0, 18);
+            GUI.color = Color.white;
+            Box(r, Color.clear, 18, sel ? Gold : hv ? Cream : new Color(1, 1, 1, .25f), sel ? 5 : hv ? 3 : 2);
+            // pastille du mode + nom + joueurs
+            var tg = new Rect(r.x + 20, r.yMax - 84, 60, 60);
+            if (off) Box(tg, Dim, 30, Ink, 3); else GBox(tg, C(MenuGrad[m, 0]), C(MenuGrad[m, 1]), 30, Ink, 3);
+            TF(tg, MenuTag[m], fBungee, 20, MenuDarkText[m] && !off ? BrownInk : Cream);
+            OutF(new Rect(tg.xMax + 16, r.yMax - 92, 440, 50), Menu[m], fBungee, 34, off ? Muted : Cream, 3f, TextAnchor.MiddleLeft);
+            Mono(new Rect(tg.xMax + 18, r.yMax - 44, 300, 24), ModeJoueurs[m], 15, off ? Muted : Gold, TextAnchor.MiddleLeft);
+            if (cur) { var ch = new Rect(r.xMax - 126, r.y + 16, 110, 34); Box(ch, Teal, 17, Ink, 3); TF(ch, "ACTUEL", fBungee, 16, Ink); }
+            if (off) { var ch = new Rect(r.x + 16, r.y + 16, 220, 34); Box(ch, Red, 17, Ink, 3); TF(ch, "PAS À DEUX", fBungee, 16, Cream); }
+            GUI.matrix = m0;
+            Hot(r, 640 + m);
+        }
+
+        // ---- panneau de détail
+        int ms = modeSel; bool bloque = ModeBloque(ms);
+        var pr = new Rect(ox + 1920 - 80 - 580 + (1f - e) * 120f, 190, 580, 2 * th + gap);
+        Shadow(pr, 22, 12, .5f); Box(pr, new Color(.09f, .07f, .2f, .96f), 22, GlassEdge, 2);
+        var im = Img(ModeImage[ms]);
+        var ir = new Rect(pr.x + 2, pr.y + 2, pr.width - 4, 200);
+        if (im) GUI.DrawTexture(ir, im, ScaleMode.ScaleAndCrop, false, 0, Color.white, Vector4.zero, new Vector4(20, 20, 0, 0));
+        GUI.DrawTexture(new Rect(ir.x, ir.y + 100, ir.width, 100), Grad(new Color(.09f, .07f, .2f, 0), new Color(.09f, .07f, .2f, 1)));
+        OutF(new Rect(pr.x + 30, pr.y + 160, pr.width - 60, 70), Menu[ms], fBungee, 46, Cream, 4f, TextAnchor.MiddleLeft);
+        var pj = new Rect(pr.x + 30, pr.y + 236, 170, 34);
+        GBox(pj, C(MenuGrad[ms, 0]), C(MenuGrad[ms, 1]), 17, Ink, 2); TF(pj, ModeJoueurs[ms], fBungee, 16, MenuDarkText[ms] ? BrownInk : Cream);
+        TF(new Rect(pr.x + 30, pr.y + 290, pr.width - 60, 200), ModeDescription[ms], fArchivo, 22, new Color(.88f, .86f, 1f), TextAnchor.UpperLeft, false, true);
+        Box(new Rect(pr.x + 30, pr.y + 492, pr.width - 60, 2), new Color(1, 1, 1, .12f), 1, Color.clear, 0);
+        Mono(new Rect(pr.x + 30, pr.y + 504, pr.width - 60, 26), ModeInfos[ms], 15, Gold, TextAnchor.MiddleLeft);
+        if (bloque) Mono(new Rect(pr.x + 30, pr.y + 532, pr.width - 60, 26), "INDISPONIBLE À DEUX : LE J2 DOIT D'ABORD QUITTER (B2)", 14, Red, TextAnchor.MiddleLeft);
+        // boutons
+        var bv = new Rect(pr.x + 30, pr.yMax - 110, pr.width - 60, 84); bool hvv = over == 648;
+        if (bloque) { Box(bv, Dim, 22, Ink, 4); TF(bv, "INDISPONIBLE", fBungee, 34, Muted); }
+        else
+        {
+            float pul = 1f + .02f * Mathf.Sin(t * 4f) + (hvv ? .03f : 0f); var m1 = GUI.matrix; Sca(new Vector2(pul, pul), bv.center);
+            Shadow(bv, 22, 8, .45f); GBox(bv, C("#ffe27a"), C("#ffb21f"), 22, Ink, 4); TF(bv, "VALIDER", fBungee, 40, BrownInk);
+            GUI.matrix = m1;
+        }
+        Hot(bv, 648);
+        var bb = new Rect(pr.x, pr.yMax + 20, 200, 54); bool hvb = over == 647;
+        Box(bb, hvb ? GlassHi : Glass, 27, hvb ? Gold : GlassEdge, hvb ? 3 : 2); TF(bb, "◀  RETOUR", fBungee, 20, hvb ? Cream : Muted);
+        Hot(bb, 647);
+    }
+
+    // ------------------------------------------------------------------ écran d'accueil : logo, accroche, JOUER (la scène 3D du lobby reste derrière)
+    void DrawAccueil(float W, float t, float k)
+    {
+        float ox = (W - 1920) / 2, a = t - accueilAt, o = 1f - k;            // o : 0 → 1 quand l'accueil part
+        bool actif = k >= 1f;
+        GUI.color = new Color(1, 1, 1, k);
+        GUI.DrawTexture(new Rect(-10, -10, W + 20, 1100), Grad(new Color(.04f, .02f, .1f, .25f), new Color(.04f, .02f, .1f, .6f)));
+        // voile à gauche, qui s'estompe vers le jouet (dégradé horizontal en bandes)
+        GUI.DrawTexture(new Rect(-10, -10, ox + 700, 1100), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.05f, .03f, .14f, .62f * k), 0, 0);
+        for (int b = 0; b < 40; b++) { float f = 1f - (b + .5f) / 40f; GUI.DrawTexture(new Rect(ox + 690 + b * 15, -10, 16, 1100), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.05f, .03f, .14f, .62f * f * f * k), 0, 0); }
+        // étincelles dorées qui montent (poussière dans la lumière de l'aube)
+        for (int i = 0; i < 34; i++)
+        {
+            float sx = Mathf.Repeat(i * 0.6180339f, 1f) * W, sp = 18f + 22f * Mathf.Repeat(i * 0.37f, 1f);
+            float sy = 1100f - Mathf.Repeat(t * sp + i * 97f, 1200f), sz = 3f + 5f * Mathf.Repeat(i * 0.73f, 1f);
+            float tw = .35f + .35f * Mathf.Sin(t * 3f + i);
+            Box(new Rect(sx + Mathf.Sin(t * .7f + i) * 14f, sy, sz, sz), new Color(1f, .82f, .35f, tw), sz / 2, Color.clear, 0);
+        }
+        // logo : arrive en rebondissant, puis respire
+        var logo = Img("UI/Menu/logo-out");
+        float le = BackOut(Mathf.Clamp01(a / .7f)), lh = 300f * (0.6f + 0.4f * le), lw = logo ? lh * logo.width / logo.height : 0f;
+        float lx = ox + 130, ly = 120 - o * 120f;
+        if (logo)
+        {
+            var m0 = GUI.matrix; float rot = Mathf.Sin(t * 1.3f) * 2f * le;
+            GUIUtility.RotateAroundPivot(rot, new Vector2(lx + lw / 2, ly + lh / 2));
+            GUI.color = new Color(1, 1, 1, Mathf.Clamp01(a / .25f) * k);
+            GUI.DrawTexture(new Rect(lx, ly, lw, lh), logo); GUI.color = new Color(1, 1, 1, k); GUI.matrix = m0;
+        }
+        // titre et accroche
+        float te = Ease((a - .45f) / .5f), tx = ox + 150 - (1f - te) * 80f - o * 160f;
+        var cap = new Rect(tx, 470, 300, 40);
+        if (te > 0f)
+        {
+            Box(cap, Gold, 20, Ink, 3); TF(cap, "LA NUIT DE CLIC", fBungee, 20, BrownInk);
+            OutF(new Rect(tx, 520, 900, 80), "AVANT L'AUBE.", fBungee, 66, Cream, 5f, TextAnchor.MiddleLeft);
+            TF(new Rect(tx + 4, 606, 760, 90), "Un jouet mécanique, une maison endormie et le carton des dons qui l'attend.\nRemonte ta clé et file avant le lever du jour !", fArchivo, 24, new Color(.88f, .86f, 1f), TextAnchor.UpperLeft, false, true);
+        }
+        // bouton JOUER
+        float be = BackOut(Mathf.Clamp01((a - .8f) / .45f));
+        var go = new Rect(ox + 150 - o * 160f, 730, 560, 140); bool hv = actif && over == 700;
+        if (be > 0f)
+        {
+            float pul = Mathf.Max(.01f, be * (1f + .035f * Mathf.Sin(t * 4.5f) + (hv ? .04f : 0f))); var m1 = GUI.matrix; Sca(new Vector2(pul, pul), go.center);
+            Shadow(go, 30, 12, .5f); GBox(go, C("#ffe27a"), C("#ffb21f"), 30, Ink, 6);
+            GBox(new Rect(go.x + 14, go.y + 12, go.width - 28, 34), new Color(1, 1, 1, .45f), new Color(1, 1, 1, 0), 17, Color.clear);
+            TF(new Rect(go.x, go.y + 8, go.width, 96), "JOUER", fBungee, 80, BrownInk);
+            Mono(new Rect(go.x, go.y + 98, go.width, 30), "B1 · ENTRÉE · CLIC", 16, BrownInk);
+            GUI.matrix = m1;
+            if (actif) Hot(go, 700);
+        }
+        // invitation qui clignote + bas d'écran
+        if (a > 1.4f && k > .5f)
+        {
+            float bl = .45f + .55f * Mathf.Abs(Mathf.Sin(t * 2.2f));
+            Mono(new Rect(ox + 150, 892, 700, 30), "▶  APPUIE SUR B1 OU TOUCHE TON TÉLÉPHONE", 18, new Color(Gold.r, Gold.g, Gold.b, bl), TextAnchor.MiddleLeft);
+        }
+        Mono(new Rect(ox + 40, 1036, 700, 26), "SAÉ WS501D · MMI TROYES · 2026", 14, new Color(Muted.r, Muted.g, Muted.b, k), TextAnchor.MiddleLeft);
+        Mono(new Rect(ox + 1880 - 400, 1036, 400, 26), "VERSION BÊTA", 14, new Color(Muted.r, Muted.g, Muted.b, k), TextAnchor.MiddleRight);
+        GUI.color = Color.white;
+    }
+    static float BackOut(float x) { x = Mathf.Clamp01(x); const float c1 = 1.70158f, c3 = c1 + 1f; return 1f + c3 * Mathf.Pow(x - 1f, 3) + c1 * Mathf.Pow(x - 1f, 2); }
 
     Vector2? Proj(Vector3 w)
     {
@@ -1025,21 +1219,21 @@ public class ToyScreens : MonoBehaviour
         float a = Mathf.Clamp01((t - shown) * 2f);
         var big = new Rect(W / 2 - 700, 90, 1400, 170);
         var m = GUI.matrix; Sca(Vector2.one * Mathf.Lerp(1.6f, 1f, a), big.center);
-        Outlined(big, won ? "DEHORS !" : "L'AUBE EST LÀ…", won ? 150 : 110, won ? Gold : Red, TextAnchor.MiddleCenter, 7);
+        OutF(big, won ? "DEHORS !" : "L'AUBE EST LÀ…", fBungee, won ? 140 : 100, won ? Gold : Red, 7f);
         GUI.matrix = m;
-        Sticker(new Rect(W / 2 - 260, 270, 520, 70), won ? "LA MAISON EST DERRIÈRE TOI" : "LE CARTON DES DONS T'ATTEND", 26, won ? Teal : Pink, -3f);
+        StickerF(new Rect(W / 2 - 300, 270, 600, 70), won ? "LA MAISON EST DERRIÈRE TOI" : "LE CARTON DES DONS T'ATTEND", 24, won ? Teal : Pink, -3f);
         var r = new Rect(W / 2 - 380, 390, 760, 420); Card(r, Gold, 44);
         string[] lab = { "SECONDES AVANT L'AUBE", "CLÉS RAMASSÉES", won ? "SORTIE DE LA MAISON" : "SORTIE" };
         string[] val = { $"{Mathf.RoundToInt(remaining)} × 10", $"{keys} × 250", won ? "+ 1 000" : "—" };
         for (int i = 0; i < 3; i++)
         {
-            Txt(new Rect(r.x + 50, r.y + 40 + i * 64, 420, 50), lab[i], 26, Lilac, TextAnchor.MiddleLeft);
-            Outlined(new Rect(r.x + 400, r.y + 40 + i * 64, 310, 50), val[i], 32, Color.white, TextAnchor.MiddleRight);
+            TF(new Rect(r.x + 50, r.y + 40 + i * 64, 420, 50), lab[i], fMono, 24, Lilac, TextAnchor.MiddleLeft);
+            OutF(new Rect(r.x + 400, r.y + 40 + i * 64, 310, 50), val[i], fBungee, 30, Color.white, 3f, TextAnchor.MiddleRight);
         }
         Box(new Rect(r.x + 50, r.y + 250, r.width - 100, 6), Edge, 3, Color.clear, 0);
         int shownScore = Mathf.RoundToInt(score * Mathf.Clamp01((t - shown - .4f) / 1.2f));
-        Txt(new Rect(r.x + 50, r.y + 280, 300, 100), "SCORE", 34, Gold, TextAnchor.MiddleLeft);
-        Outlined(new Rect(r.x + 300, r.y + 270, 410, 120), shownScore.ToString("N0"), 84, Gold, TextAnchor.MiddleRight, 5);
+        OutF(new Rect(r.x + 50, r.y + 280, 300, 100), "SCORE", fBungee, 34, Gold, 3f, TextAnchor.MiddleLeft);
+        OutF(new Rect(r.x + 300, r.y + 270, 410, 120), shownScore.ToString("N0"), fBungee, 76, Gold, 5f, TextAnchor.MiddleRight);
         if (t - shown > 1.5f) Hint(W, "B1 : continuer");
     }
 
@@ -1047,8 +1241,8 @@ public class ToyScreens : MonoBehaviour
     {
         Shade(.6f);
         var tr = new Rect(W / 2 - 420, 120, 840, 110); Card(tr, Gold, 44);
-        Outlined(tr, "NOUVEAU RECORD !", 64, Gold, TextAnchor.MiddleCenter, 4);
-        Txt(new Rect(W / 2 - 400, 250, 800, 40), "Entre ton nom pour la borne : " + score.ToString("N0") + " points", 26, Lilac);
+        OutF(tr, "NOUVEAU RECORD !", fBungee, 58, Gold, 4f);
+        TF(new Rect(W / 2 - 400, 250, 800, 40), "Entre ton nom pour la borne : " + score.ToString("N0") + " points", fMono, 24, Lilac, TextAnchor.MiddleCenter, true);
         for (int i = 0; i < 3; i++)
         {
             bool on = i == nameCur; float bob = on ? 6 * Mathf.Sin(t * 6f) : 0;
@@ -1056,7 +1250,7 @@ public class ToyScreens : MonoBehaviour
             Outlined(r, Chars[nameIdx[i]].ToString(), 170, on ? Color.white : Lilac, TextAnchor.MiddleCenter, 5);
             if (on) { Outlined(new Rect(r.x, r.y - 70, r.width, 60), "▲", 50, Gold); Outlined(new Rect(r.x, r.yMax + 10, r.width, 60), "▼", 50, Gold); Hot(new Rect(r.x, r.y - 80, r.width, 76), 510); Hot(new Rect(r.x, r.yMax + 4, r.width, 76), 511); }
         }
-        if (sending) Sticker(new Rect(W / 2 - 200, 760, 400, 70), "ENVOI…", 34, Teal, 0);
+        if (sending) StickerF(new Rect(W / 2 - 200, 760, 400, 70), "ENVOI…", 30, Teal, 0);
         else MenuButton(new Rect(W / 2 - 200, 770, 400, 84), "VALIDER", null, over == 520, 0, null, t, 520);
         Hint(W, "HAUT / BAS : lettre     DROITE ou B1 : suivante     B1 sur la 3e : valider");
     }
@@ -1065,11 +1259,11 @@ public class ToyScreens : MonoBehaviour
     {
         Shade(.65f);
         var tr = new Rect(W / 2 - 420, 50, 840, 110); Card(tr, Gold, 44);
-        Outlined(tr, "MEILLEURS SCORES", 64, Gold, TextAnchor.MiddleCenter, 4);
+        OutF(tr, "MEILLEURS SCORES", fBungee, 58, Gold, 4f);
         var r = new Rect(W / 2 - 460, 200, 920, 740); Card(r, Teal, 44);
         var list = Anatidae.HighscoreManager.Highscores;
         if (!Anatidae.HighscoreManager.HasFetchedHighscores || list == null || list.Count == 0)
-            Txt(new Rect(r.x, r.y + 300, r.width, 60), Anatidae.HighscoreManager.HasFetchedHighscores ? "Aucun score pour l'instant : à toi de jouer !" : "Borne injoignable (serveur Anatidae sur localhost:3000)", 26, Lilac);
+            TF(new Rect(r.x + 40, r.y + 290, r.width - 80, 80), Anatidae.HighscoreManager.HasFetchedHighscores ? "Aucun score pour l'instant : à toi de jouer !" : "Borne injoignable (serveur Anatidae sur localhost:3000)", fMono, 24, Lilac, TextAnchor.MiddleCenter, false, true);
         else
             for (int i = 0; i < Mathf.Min(10, list.Count); i++)
             {
@@ -1077,9 +1271,9 @@ public class ToyScreens : MonoBehaviour
                 var row = new Rect(r.x + 50, r.y + 40 + i * 66, r.width - 100, 58);
                 if (me) Box(row, new Color(1f, .8f, .2f, .18f), 29, Gold, 3);
                 Color c = i == 0 ? Gold : i < 3 ? Color.white : Lilac;
-                Outlined(new Rect(row.x + 20, row.y, 80, row.height), (i + 1) + ".", 34, c, TextAnchor.MiddleLeft);
-                Outlined(new Rect(row.x + 130, row.y, 300, row.height), e.name, 38, c, TextAnchor.MiddleLeft);
-                Outlined(new Rect(row.x + 400, row.y, row.width - 430, row.height), e.score.ToString("N0"), 38, c, TextAnchor.MiddleRight);
+                OutF(new Rect(row.x + 20, row.y, 80, row.height), (i + 1) + ".", fBungee, 30, c, 3f, TextAnchor.MiddleLeft);
+                OutF(new Rect(row.x + 130, row.y, 300, row.height), e.name, fBungee, 34, c, 3f, TextAnchor.MiddleLeft);
+                OutF(new Rect(row.x + 400, row.y, row.width - 430, row.height), e.score.ToString("N0"), fBungee, 34, c, 3f, TextAnchor.MiddleRight);
             }
         Hint(W, "B1 : continuer");
     }

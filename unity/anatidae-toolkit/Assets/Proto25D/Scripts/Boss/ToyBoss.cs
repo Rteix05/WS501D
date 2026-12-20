@@ -26,7 +26,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [DefaultExecutionOrder(60)]
-public class ToyBoss : MonoBehaviour
+public class ToyBoss : MonoBehaviour, IBossBarre
 {
     public enum Kind { Aspirateur, Chat }
     public static readonly List<ToyBoss> All = new List<ToyBoss>();
@@ -36,7 +36,7 @@ public class ToyBoss : MonoBehaviour
 
     public Kind kind = Kind.Aspirateur;
     [Header("Présentation")]
-    public string nomAffiche = "L'ASPIRATEUR-ROBOT";
+    public string nomAffiche = "ASPIRO";
     public string sousTitre = "il aspire tout ce qui traîne";
     public Animator anim;
     [Tooltip("Rotation du modèle pour qu'il regarde dans le sens de la marche (°)")] public float yawOffset = 0f;
@@ -99,6 +99,12 @@ public class ToyBoss : MonoBehaviour
     public float Repos01 => state == State.Repos ? Mathf.Clamp01(reposReste / Mathf.Max(0.01f, dureeRepos)) : 0f;
     /// Secondes avant le prochain repos
     public float AvantRepos => Mathf.Max(0f, intervalleRepos - cycleT);
+    public string NomBarre => nomAffiche;
+    public int PvMax => pvMax;
+    public string TexteRepos => "AU REPOS · GLISSE-LUI DESSUS !";
+    public string MotRepos => "REPOS";
+    /// Ginger est sorti de son pot (intro finie) : sert aux conseils (ToyConseils)
+    public bool EnJeu => state != State.Dormant && state != State.Intro;
 
     [Header("Cinématique")]
     public Transform pot;            // Ginger : pot de whey (point d'apparition)
@@ -143,6 +149,27 @@ public class ToyBoss : MonoBehaviour
 
     /// Autres boss (aspirateur du salon) : remis à zéro en même temps.
     public static event System.Action ResetAllEvent;
+    /// Survol de la map (ToyIntroPartie) : Ginger ne se montre pas (19/12/2026) ; son pot de whey tremble par à-coups,
+    /// comme si quelque chose bougeait dedans (« ce pot est suspect… »).
+    public void Apercu(bool on)
+    {
+        if (kind != Kind.Chat || state != State.Dormant || !pot || introSeen.Contains(name)) return;
+        if (secoue && !on) pot.SetPositionAndRotation(potPos, potRot);
+        secoue = on; secoueT = 0f;
+    }
+    bool secoue; float secoueT;
+    void LateUpdate()
+    {
+        if (!secoue || !pot) return;
+        if (state != State.Dormant) { secoue = false; return; }
+        secoueT += Time.deltaTime;
+        // à-coups : 0,4 s de tremblement toutes les 0,85 s, de plus en plus fort
+        float ph = secoueT % 0.85f, k = ph < 0.4f ? Mathf.Sin(ph / 0.4f * Mathf.PI) : 0f;
+        k *= Mathf.Lerp(0.6f, 1.2f, Mathf.Clamp01(secoueT / 2f));
+        float a = Mathf.Sin(secoueT * 58f) * 7f * k, b = Mathf.Cos(secoueT * 47f) * 4f * k;
+        pot.SetPositionAndRotation(potPos + Vector3.up * (0.008f * k * Mathf.Abs(Mathf.Sin(secoueT * 31f))), potRot * Quaternion.Euler(b, 0f, a));
+    }
+
     public static void ResetAll() { foreach (var b in All) b.ResetBoss(); ResetAllEvent?.Invoke(); }
 
     void ResetBoss()
@@ -150,7 +177,7 @@ public class ToyBoss : MonoBehaviour
         StopAllCoroutines();
         if (cineBoss == this) EndCinematic();
         if (state == State.Attrape) { Proto25DPlayer.Frozen = false; CinematicPlaying = false; }
-        gameOver = 0f;
+        gameOver = 0f; secoue = false;
         transform.position = spawnPos; vy = 0f; facing = -1f; patrolDir = -1f;
         state = State.Dormant; stateT = 0f; title = 0f; bars = 0f;
         Pv = pvMax; PvLisse = PvFantome = 1f; cycleT = 0f; reposReste = 0f; invulJusqua = 0f; demiTourT = 0f; coupAnimT = 0f; DernierCoup = -9f; survolJusqua = 0f;
@@ -246,6 +273,7 @@ public class ToyBoss : MonoBehaviour
                     attackTarget.transform.position = Vector3.Lerp(attackTarget.transform.position, mouth, 1f - Mathf.Exp(-dt * 12f));
                 }
                 if (stateT > 0.9f) Play("GrabHold");
+                if (gameOver <= 0f) ToyEcransDefaite.GameOver("GINGER T'A ATTRAPÉ !", "Ne reste jamais immobile près de lui : il attrape les jouets arrêtés.");
                 gameOver = Mathf.Clamp01(stateT / 0.5f);
                 if (stateT > 3.0f) RestartGame();
                 break;
@@ -434,6 +462,7 @@ public class ToyBoss : MonoBehaviour
         Proto25DPlayer.Frozen = false; CinematicPlaying = false; ToyCameraBlender34.CineWeight = 0f;
         ToyKey.Count.Clear();
         ResetIntros(); ToyRoomTransition.ResetSeen();                       // on recommence du début : passages et apparition de Ginger se rejouent
+        ToyIntroPartie.Charger();
         var scene = gameObject.scene;
 #if UNITY_EDITOR
         UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scene.path, new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
@@ -595,22 +624,10 @@ public class ToyBoss : MonoBehaviour
         ToyCameraBlender34.CineWeight = 0f; bars = 0f; title = 0f;
     }
 
-    void DrawGameOver()
-    {
-        float H = Screen.height, W = Screen.width;
-        if (big == null) { big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold }; small = new GUIStyle(big) { fontStyle = FontStyle.Italic }; }
-        var old = GUI.color;
-        GUI.color = new Color(0, 0, 0, 0.55f * gameOver); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture);
-        big.fontSize = Mathf.RoundToInt(H * 0.12f); small.fontSize = Mathf.RoundToInt(H * 0.04f);
-        GUI.color = new Color(1f, 0.25f, 0.2f, gameOver); GUI.Label(new Rect(0, H * 0.32f, W, H * 0.18f), "GAME OVER", big);
-        GUI.color = new Color(1, 1, 1, gameOver); GUI.Label(new Rect(0, H * 0.50f, W, H * 0.08f), "Ginger t'a attrapé ! On recommence du début…", small);
-        GUI.color = old;
-    }
-
     GUIStyle big, small;
     void OnGUI()
     {
-        if (state == State.Attrape && gameOver > 0f) { DrawGameOver(); return; }
+        if (state == State.Attrape && gameOver > 0f) return;               // écran GAME OVER : ToyEcransDefaite
         if (cineBoss != this || bars <= 0f) return;
         float H = Screen.height, W = Screen.width, bh = H * 0.11f * bars;
         var old = GUI.color;
@@ -620,9 +637,9 @@ public class ToyBoss : MonoBehaviour
         if (title > 0f)
         {
             if (big == null)
-            {
-                big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-                small = new GUIStyle(big) { fontStyle = FontStyle.Italic };
+            {   // police du jeu (Bungee pour le nom, Archivo pour la phrase), comme les écrans et le HUD
+                big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, font = Resources.Load<Font>("UI/Polices/Bungee"), clipping = TextClipping.Overflow };
+                small = new GUIStyle(big) { font = Resources.Load<Font>("UI/Polices/Archivo-Bold") };
             }
             big.fontSize = Mathf.RoundToInt(H * 0.085f); small.fontSize = Mathf.RoundToInt(H * 0.035f);
             float slide = (1f - title) * W * 0.06f;

@@ -147,13 +147,13 @@ public class ToyRoomTransition : MonoBehaviour
 
     void OnGUI()
     {
-        if (current == null || bars <= 0f) return;
+        if (current == null || bars <= 0f || !ToyScreens.InGame) return;   // jamais par-dessus les menus (fin, nom, pause)
         float H = Screen.height, W = Screen.width, bh = H * 0.10f * bars;
         var old = GUI.color;
         GUI.color = Color.black;
         GUI.DrawTexture(new Rect(0, 0, W, bh), Texture2D.whiteTexture);
         GUI.DrawTexture(new Rect(0, H - bh, W, bh), Texture2D.whiteTexture);
-        if (big == null) { big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold }; small = new GUIStyle(big) { fontStyle = FontStyle.Italic }; }
+        if (big == null) { big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, font = Resources.Load<Font>("UI/Polices/Bungee"), clipping = TextClipping.Overflow }; small = new GUIStyle(big) { font = Resources.Load<Font>("UI/Polices/Archivo-Bold") }; }
         big.fontSize = Mathf.RoundToInt(H * 0.06f); small.fontSize = Mathf.RoundToInt(H * 0.028f);
         float slide = (1f - title) * W * 0.05f;
         GUI.color = new Color(0f, 0f, 0f, title * 0.6f);

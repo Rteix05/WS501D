@@ -14,6 +14,10 @@
      et souffle une colonne de poussière vers le haut.
  Le toucher fait aussi mal. Après un coup réussi, il recule et se calme un moment.
 
+ COMBAT (18/12/2026, mêmes règles que Ginger) : barre de vie de boss (6 PV). Toutes les 15 s il se met EN RECHARGE
+ pendant 8 s (yeux faibles qui clignotent, il ne bouge plus) : une glissade sur lui lui enlève 1 PV, et la recharge
+ restante tombe à 3 s. À 0 PV : K.O. (il fume, penché, yeux éteints) et le salon est tranquille.
+
  Les dégâts passent par ToyPartyManager.HurtByDanger (PV et fil en solo/coop, OUT! en versus).
  Coordonnées : X Blender le long du couloir (Unity x = −X).
 */
@@ -22,10 +26,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [DefaultExecutionOrder(60)]
-public class ToyAspirateurBoss : MonoBehaviour
+public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
 {
     [Header("Présentation")]
-    public string nomAffiche = "L'ASPIRATEUR-ROBOT";
+    public string nomAffiche = "ASPIRO";
     public string sousTitre = "il dormait sous le canapé… plus maintenant !";
     public Transform pivot;                       // tourné, penché, secoué par le script (parent du modèle)
     public Transform modele;
@@ -47,7 +51,13 @@ public class ToyAspirateurBoss : MonoBehaviour
     public float hauteurGeyser = 1.2f;
     public float pauseApresCoup = 1.8f;
 
-    enum S { Dort, Intro, Patrouille, Poursuite, Annonce, Aspiration, Charge, Geyser, Recul }
+    [Header("Combat (barre de vie, recharge, glissade) — comme Ginger")]
+    public bool combat = true;
+    public int pvMax = 6;
+    public float intervalleRepos = 15f, dureeRepos = 8f, reposApresDegat = 3f, invulnerable = 0.6f;
+    [Tooltip("Distance (le long du couloir) à laquelle une glissade le touche")] public float porteeGlissade = 0.26f;
+
+    enum S { Dort, Intro, Patrouille, Poursuite, Annonce, Aspiration, Charge, Geyser, Recul, Repos, Vaincu }
     S state = S.Dort, nextAttack;
     float stateT, facing = -1f, patrolDir = 1f, cooldown, floorY, laneZ, spin, chargeLeft;
     bool introDone;
@@ -64,7 +74,38 @@ public class ToyAspirateurBoss : MonoBehaviour
     float bars, title;
 
     public static bool Active { get; private set; }
+    /// Survol de la map (ToyIntroPartie) : il dort encore sous le canapé, mais ses yeux rouges s'allument.
+    public static bool Apercu;
     public int CoussinsTrouves => cushions.Count;
+
+    // ---- combat (IBossBarre, lu par la barre du HUD)
+    static ToyAspirateurBoss inst;
+    int pv; float cycleT, reposReste, invulJusqua, coupT;
+    public static ToyAspirateurBoss Barre
+    {
+        get
+        {
+            if (!inst || !inst.combat || ToyScreens.InLobby || !ToyScreens.InGame) return null;
+            var s = inst.state;
+            if (s == S.Dort || s == S.Intro || (s == S.Vaincu && inst.stateT >= 4f)) return null;
+            return inst;
+        }
+    }
+    /// Sorti de sous le canapé (intro finie) : sert aux conseils (ToyConseils)
+    public static bool EnJeu => inst && inst.state != S.Dort && inst.state != S.Intro;
+    public static bool EnRechargeStatic => inst && inst.state == S.Repos;
+    public string NomBarre => nomAffiche;
+    public int PvMax => pvMax;
+    public float PvLisse { get; private set; } = 1f;
+    public float PvFantome { get; private set; } = 1f;
+    public float DernierCoup { get; private set; } = -9f;
+    public bool EnRepos => state == S.Repos;
+    public bool Vaincu => state == S.Vaincu;
+    public float Repos01 => state == S.Repos ? Mathf.Clamp01(reposReste / Mathf.Max(0.01f, dureeRepos)) : 0f;
+    public float AvantRepos => Mathf.Max(0f, intervalleRepos - cycleT);
+    public string TexteRepos => "EN RECHARGE · GLISSE-LUI DESSUS !";
+    public string MotRepos => "RECHARGE";
+    readonly HashSet<Proto25DPlayer> dejaTouche = new HashSet<Proto25DPlayer>();   // un seul coup par glissade
     public string Etat => state.ToString();
 
     void Start()
@@ -72,6 +113,7 @@ public class ToyAspirateurBoss : MonoBehaviour
         laneZ = transform.position.z;
         floorY = transform.position.y;
         if (Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var h, 1f, Proto25DPlayer.SolidMask, QueryTriggerInteraction.Ignore)) floorY = h.point.y;
+        inst = this;
         BuildFx();
         FindCushions();
         ToyBoss.ResetAllEvent += ResetBoss;
@@ -91,6 +133,7 @@ public class ToyAspirateurBoss : MonoBehaviour
         if (!introDone) { state = S.Dort; transform.position = At(xCanape); facing = -1f; eyes = 0f; }
         else { state = S.Patrouille; transform.position = At(xSortie); eyes = 1f; }
         stateT = 0f; cooldown = 1.5f; spin = 0f; Active = introDone;
+        pv = pvMax; PvLisse = PvFantome = 1f; cycleT = 0f; reposReste = 0f; invulJusqua = 0f; coupT = 0f; DernierCoup = -9f;
         Pose(0, 0, 0, 0);
     }
 
@@ -110,6 +153,7 @@ public class ToyAspirateurBoss : MonoBehaviour
             return;
         }
         if (ToyBoss.CinematicPlaying) return;                              // une autre cinématique : il attend
+        if (combat && Combat(dt)) return;                                  // recharge ou K.O. : géré par Combat
 
         float s = Along(transform.position);
         target = Target(out float d, out float dy);
@@ -194,6 +238,56 @@ public class ToyAspirateurBoss : MonoBehaviour
                 }
                 break;
         }
+    }
+
+    // ------------------------------------------------------------------ combat (mêmes règles que Ginger)
+    /// true : il est en recharge ou K.O., la suite de Update ne joue pas.
+    bool Combat(float dt)
+    {
+        float f = pvMax > 0 ? pv / (float)pvMax : 0f;
+        PvLisse = Mathf.MoveTowards(PvLisse, f, dt * 2.5f);
+        if (Time.time - DernierCoup > 0.6f) PvFantome = Mathf.MoveTowards(PvFantome, PvLisse, dt * 0.6f);
+
+        if (state == S.Vaincu)                                              // K.O. : penché, yeux éteints, il fume
+        {
+            eyes = Mathf.MoveTowards(eyes, 0f, dt * 0.8f);
+            Pose(-8f, 18f * Mathf.Clamp01(stateT / 0.6f), 0, 0);
+            if (Random.value < dt * 6f) psDust.Emit(1);
+            return true;
+        }
+        if (state != S.Repos)
+        {
+            cycleT += dt;
+            bool attaque = state == S.Annonce || state == S.Aspiration || state == S.Charge || state == S.Geyser;
+            if (cycleT < intervalleRepos || attaque) return false;
+            Rate(psSuck, 0); Rate(psTrail, 0); Rate(psGeyser, 0); spin = 0f;
+            Go(S.Repos); reposReste = dureeRepos; coupT = 0f; psDust.Emit(10);
+        }
+
+        // EN RECHARGE : immobile, yeux faibles qui clignotent (batterie faible) ; une glissade sur lui le blesse
+        reposReste -= dt; coupT -= dt;
+        eyes = 0.18f + 0.22f * (Mathf.Sin(Time.time * 6f) > 0f ? 1f : 0f);
+        float hit = Mathf.Max(0f, coupT) / 0.45f;
+        Pose(-5f + 12f * hit, Mathf.Sin(Time.time * 60f) * 10f * hit, 0.003f * Mathf.Abs(Mathf.Sin(Time.time * 3f)), 0);
+        if (reposReste <= 0f) { cycleT = 0f; eyes = 1f; cooldown = 1f; psDust.Emit(12); Pose(0, 0, 0, 0); Go(S.Poursuite); return true; }
+        if (Time.time < invulJusqua) return true;
+        var party = ToyPartyManager.Instance; float me = Along(transform.position);
+        foreach (var p in Proto25DPlayer.All)
+        {
+            if (party && !party.InPlay(p)) continue;
+            if (!p.IsSliding) { dejaTouche.Remove(p); continue; }
+            if (dejaTouche.Contains(p)) continue;
+            Vector3 q = p.transform.position;
+            if (Mathf.Abs(Along(q) - me) > porteeGlissade || q.y - floorY > 0.15f) continue;
+            dejaTouche.Add(p);
+            pv = Mathf.Max(0, pv - 1); DernierCoup = Time.time; invulJusqua = Time.time + invulnerable;
+            ToyCameraManager.Shake(transform.position, 0.008f); ToyCameraManager.Kick(-2f);
+            psDust.Emit(20); coupT = 0.45f;
+            if (pv <= 0) { Go(S.Vaincu); Active = false; ToyCameraManager.Shake(transform.position, 0.014f); psDust.Emit(40); return true; }
+            reposReste = Mathf.Min(reposReste, reposApresDegat);
+            break;
+        }
+        return true;
     }
 
     float Wobble(float f, float a) => a * Mathf.Abs(Mathf.Sin(Time.time * f));
@@ -299,7 +393,7 @@ public class ToyAspirateurBoss : MonoBehaviour
 
     void UpdateEyes(float dt)
     {
-        float v = state == S.Dort ? 0f : eyes;
+        float v = state == S.Dort ? (Apercu ? 1.15f : 0f) : eyes;
         for (int i = 0; i < eyeMats.Count; i++)
         {
             var m = eyeMats[i]; if (!m) continue;
@@ -310,7 +404,7 @@ public class ToyAspirateurBoss : MonoBehaviour
         if (eyeLight)
         {
             bool jeu = state != S.Intro && state != S.Dort;                // en jeu : une flaque rouge au sol le trahit derrière les meubles
-            eyeLight.intensity = Mathf.Clamp(v, 0f, 1.6f) * (jeu ? 0.22f : 0.10f); eyeLight.range = jeu ? 0.65f : 0.45f; eyeLight.enabled = v > 0.01f;
+            eyeLight.intensity = Mathf.Clamp(v, 0f, 1.6f) * (jeu ? 0.22f : Apercu && state == S.Dort ? 0.35f : 0.10f); eyeLight.range = jeu ? 0.65f : 0.45f; eyeLight.enabled = v > 0.01f;
         }
     }
 
@@ -560,7 +654,11 @@ public class ToyAspirateurBoss : MonoBehaviour
         GUI.DrawTexture(new Rect(0, H - bh, W, bh), Texture2D.whiteTexture);
         if (title > 0f)
         {
-            if (big == null) { big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold }; small = new GUIStyle(big) { fontStyle = FontStyle.Italic }; }
+            if (big == null)
+            {   // police du jeu (Bungee pour le nom, Archivo pour la phrase), comme les écrans et le HUD
+                big = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, font = Resources.Load<Font>("UI/Polices/Bungee"), clipping = TextClipping.Overflow };
+                small = new GUIStyle(big) { font = Resources.Load<Font>("UI/Polices/Archivo-Bold") };
+            }
             big.fontSize = Mathf.RoundToInt(H * 0.085f); small.fontSize = Mathf.RoundToInt(H * 0.035f);
             float slide = (1f - title) * W * 0.06f;
             Rect r = new Rect(slide, H * 0.60f, W, H * 0.12f), r2 = new Rect(slide, H * 0.71f, W, H * 0.06f);

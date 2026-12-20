@@ -18,6 +18,7 @@ public class ToyPhones : MonoBehaviour
     public static bool ShowQr = true;
     static ToyPhones instance;
     readonly int[] lastHp = { -1, -1 };
+    readonly Transform[] lastAim = new Transform[2]; readonly float[] aimBuzzAt = { -9f, -9f }; readonly bool[] wasGrap = new bool[2];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -44,7 +45,8 @@ public class ToyPhones : MonoBehaviour
             Slots[i] = pc;
             pc.SetSlot(i, SlotCol[i], "J" + (i + 1));
             pc.Buzz(120, "Tu es J" + (i + 1) + " !");
-            if (i == 1 && ToyPartyManager.Instance) ToyPartyManager.Instance.EnsurePlayer2();
+            // J2 n'entre en jeu que par le lobby (mode COOP / OUT!) : pas pendant une partie solo, ni dans le dos du mode choisi
+            if (i == 1 && ToyPartyManager.Instance && ToyScreens.Current == ToyScreens.Screen.Persos && ToyPartyManager.Instance.mode != ToyPartyManager.Mode.Solo) ToyPartyManager.Instance.EnsurePlayer2();
             ToyPartyManager.Notify($"{(string.IsNullOrEmpty(pc.Name) ? "Téléphone" : pc.Name.ToUpper())} REJOINT EN J{i + 1}");
             return;
         }
@@ -68,6 +70,13 @@ public class ToyPhones : MonoBehaviour
             int i = p.playerIndex;
             if (lastHp[i] >= 0 && p.hp < lastHp[i] && Slots[i] != null) Slots[i].Buzz(250, "Aïe !");
             lastHp[i] = p.hp;
+            // grappin : petit tic quand une cible se verrouille, coup plus franc à l'accroche
+            var aim = p.IsFiring || p.IsGrappling ? null : p.AimTarget;
+            if (aim && aim != lastAim[i] && Time.unscaledTime - aimBuzzAt[i] > 0.5f && Slots[i] != null && Slots[i].Connected) { Slots[i].Buzz(25, "vise"); aimBuzzAt[i] = Time.unscaledTime; }
+            lastAim[i] = aim;
+            bool grap = p.IsGrappling && p.Anchor;
+            if (grap && !wasGrap[i] && Slots[i] != null && Slots[i].Connected) Slots[i].Buzz(60, "accroche");
+            wasGrap[i] = grap;
         }
     }
 
@@ -87,7 +96,7 @@ public class ToyPhones : MonoBehaviour
         if (!hud) hud = FindFirstObjectByType<ToyHud>();
         var pm = ToyPartyManager.Instance;
         string s = ToyScreens.Current.ToString().ToLowerInvariant();
-        float total = hud ? hud.totalSeconds : 600f, rest = ToyHud.Remaining;
+        float total = hud ? hud.totalSeconds : 300f, rest = ToyHud.Remaining;
         int kg = 0, kt = 0; foreach (var k in ToyKey.Count.Values) { kg += k.got; kt += k.total; }
         // joueurs : en jeu d'abord, puis éliminés (ordre du classement de l'écran d'arrivée)
         var list = new System.Collections.Generic.List<Proto25DPlayer>();
@@ -106,9 +115,10 @@ public class ToyPhones : MonoBehaviour
             var pc = Slots[i]; if (pc == null || !pc.Connected) continue;
             Proto25DPlayer me = null; foreach (var p in Proto25DPlayer.All) if (p && p.playerIndex == i) me = p;
             int hp = me ? me.hp : 0, max = me ? me.maxHp : 3;
+            bool aimOn = me && !me.IsFiring && !me.IsGrappling && me.AimTarget;
             bool panic = rest < 60f || hp == 1;
             OutPhones.SendJson($"{{\"t\":\"state\",\"id\":{pc.Id},\"s\":\"{s}\",\"me\":{{\"perso\":\"{PersoId(me)}\",\"hp\":{hp},\"max\":{max},\"ready\":{(ToyScreens.IsReady(i) ? "true" : "false")}}}," +
-                $"\"time\":{F(rest)},\"total\":{F(total)},\"keys\":{kg},\"keysTotal\":{kt},\"panic\":{(panic ? "true" : "false")},\"players\":{players},\"score\":{ToyScreens.Score},\"hl\":\"{ToyDemo.Highlight}\",\"win\":{(ToyScreens.Won ? "true" : "false")}}}");
+                $"\"time\":{F(rest)},\"total\":{F(total)},\"keys\":{kg},\"keysTotal\":{kt},\"panic\":{(panic ? "true" : "false")},\"players\":{players},\"score\":{ToyScreens.Score},\"hl\":\"{ToyDemo.Highlight}\",\"win\":{(ToyScreens.Won ? "true" : "false")},\"aim\":{(aimOn ? "true" : "false")}}}");
         }
     }
 
@@ -124,7 +134,7 @@ public class ToyPhones : MonoBehaviour
         var pc = Of(name); if (pc == null) return 0f;
         return name.EndsWith("Horizontal") ? pc.X : name.EndsWith("Vertical") ? pc.Y : 0f;
     }
-    static int Btn(string name) => name.EndsWith("_B1") ? 1 : name.EndsWith("_B2") ? 2 : name.EndsWith("_B3") ? 3 : 0;
+    static int Btn(string name) => name.EndsWith("_B1") ? 1 : name.EndsWith("_B2") ? 2 : name.EndsWith("_B3") ? 3 : name.EndsWith("_B5") ? 5 : 0;   // B5 : GRIMPER (bit 16)
     public static bool Button(string name) { var pc = Of(name); int b = Btn(name); return pc != null && b > 0 && pc.Button(b); }
     public static bool ButtonDown(string name) { var pc = Of(name); int b = Btn(name); return pc != null && b > 0 && pc.Down(b); }
     public static int Connected { get { int n = 0; foreach (var s in Slots) if (s != null && s.Connected) n++; return n; } }
@@ -132,18 +142,22 @@ public class ToyPhones : MonoBehaviour
     // ------------------------------------------------------------------ QR code (style du HUD)
     void OnGUI()
     {
-        if (!ShowQr || Proto25DPlayer.All.Count == 0 || !OutPhones.Online || OutPhones.Qr == null || Connected >= Slots.Length) return;
-        if (ToyBoss.CinematicPlaying) return;
+        // lobby : la carte J2 a déjà son QR ; celui-ci sert au J1 tant qu'aucun téléphone n'est connecté,
+        // à gauche sous le panneau « La nuit de Clic » (en bas à droite, il passait derrière le choix du mode de jeu)
+        bool lobby = ToyScreens.InLobby;
+        if ((lobby ? Connected > 0 : !ShowQr) || Proto25DPlayer.All.Count == 0 || !OutPhones.Online || OutPhones.Qr == null || Connected >= Slots.Length) return;
+        if (ToyBoss.CinematicPlaying || ToyIntroPartie.EnCours || ToyScreens.Accueil) return;   // accueil : le QR arrive avec le lobby
         float k = Screen.height / 1080f;
         float w = 230 * k, h = 300 * k, x = Screen.width - w - 24 * k, y = Screen.height - h - 110 * k;
+        if (lobby) { x = ((Screen.width / k - 1920f) / 2f + 36f) * k; y = 596 * k; }
         var r = new Rect(x, y, w, h);
         GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.14f, .12f, .26f, .92f), 0, 22 * k);
         GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1f, .78f, .25f), 4 * k, 22 * k);
         float q = w - 40 * k;
         GUI.DrawTexture(new Rect(x + 20 * k, y + 20 * k, q, q), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Color.white, 0, 10 * k);
         GUI.DrawTexture(new Rect(x + 26 * k, y + 26 * k, q - 12 * k, q - 12 * k), OutPhones.Qr);
-        var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = Mathf.RoundToInt(19 * k), wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset() };
+        var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = Mathf.RoundToInt(16 * k), wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset() };
         st.normal.textColor = Color.white;
-        GUI.Label(new Rect(x + 8 * k, y + q + 28 * k, w - 16 * k, 56 * k), $"Joue avec ton téléphone\nJ{Connected + 1} : scanne-moi !", st);
+        GUI.Label(new Rect(x + 8 * k, y + q + 26 * k, w - 16 * k, 56 * k), $"Joue avec\nton téléphone\nJ{Connected + 1} : scanne-moi !", st);
     }
 }

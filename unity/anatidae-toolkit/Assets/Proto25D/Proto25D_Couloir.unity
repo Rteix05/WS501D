@@ -398,7 +398,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2278ca8869b8d2444be734c7c058ea56, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  nomAffiche: L'ASPIRATEUR-ROBOT
+  nomAffiche: ASPIRO
   sousTitre: "il dormait sous le canap\xE9\u2026 plus maintenant !"
   pivot: {fileID: 1149263191}
   modele: {fileID: 260496946}

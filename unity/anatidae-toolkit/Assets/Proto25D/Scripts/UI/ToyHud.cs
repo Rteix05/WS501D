@@ -8,7 +8,7 @@ using UnityEngine;
 public class ToyHud : MonoBehaviour
 {
     public static bool Active;
-    [Tooltip("Durée du compte à rebours « avant l'aube » (secondes)")] public float totalSeconds = 600f;
+    [Tooltip("Durée du compte à rebours « avant l'aube » (secondes)")] public float totalSeconds = 300f;
 
     static readonly string[] RoomName = { "LA CHAMBRE", "LE COULOIR", "LE COULOIR D'EN BAS", "LA CUISINE", "LE SALON", "LE JARDIN" };
     static readonly string[] RoomShort = { "CHAMBRE", "COULOIR", "EN BAS", "CUISINE", "SALON", "JARDIN" };
@@ -28,8 +28,10 @@ public class ToyHud : MonoBehaviour
     }
 
     /// Secondes restantes avant l'aube (fin de partie, score). Le temps ne passe qu'en jeu, et pas dans la démo.
-    public static float Remaining = 600f;
-    void Update() { if (ToyScreens.InGame && !ToyDemo.Active && !ToyBoss.CinematicPlaying) t += Time.deltaTime; Remaining = Mathf.Max(0, totalSeconds - t); }
+    public static float Remaining = 300f;
+    public static ToyHud Instance { get; private set; }
+    void Awake() { Instance = this; }
+    void Update() { ToyIconeCle.Preparer(); if (ToyScreens.InGame && !ToyDemo.Active && !ToyBoss.CinematicPlaying && !ToyIntroPartie.EnCours) t += Time.deltaTime; Remaining = Mathf.Max(0, totalSeconds - t); }
 
     /// Remet le compte à rebours au départ (appelé par le menu au « COURS ! »).
     public static void Relancer() { var h = FindFirstObjectByType<ToyHud>(); if (h) h.t = 0f; }
@@ -60,12 +62,14 @@ public class ToyHud : MonoBehaviour
     }
 
     float LeadX() { float m = float.MinValue; foreach (var p in Proto25DPlayer.All) m = Mathf.Max(m, -p.transform.position.x); return m; }
+    /// Nom de la pièce à cette position (X Blender), pour les écrans de défaite.
+    public static string PieceDe(float x) => RoomName[RoomOf(x)];
     static int RoomOf(float x) { for (int i = RoomX.Length - 2; i > 0; i--) if (x >= RoomX[i]) return i; return 0; }
 
     GUIStyle St(int size, Color c, TextAnchor a = TextAnchor.MiddleCenter)
     {
         string k = size + "|" + c + "|" + a;
-        if (!styles.TryGetValue(k, out var s)) { s = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = FontStyle.Bold, alignment = a, wordWrap = false, clipping = TextClipping.Overflow }; s.normal.textColor = c; styles[k] = s; }
+        if (!styles.TryGetValue(k, out var s)) { s = new GUIStyle(GUI.skin.label) { fontSize = size, fontStyle = FontStyle.Bold, alignment = a, wordWrap = false, clipping = TextClipping.Overflow }; s.normal.textColor = s.hover.textColor = c; styles[k] = s; }
         return s;
     }
 
@@ -117,20 +121,123 @@ public class ToyHud : MonoBehaviour
         GUI.Label(r, s, St(size, c, a));
     }
 
+    // ================= clés (19/12/2026) : ramassage façon Subway Surfers =================
+    // 0 → 0,18 s : la clé jaillit au centre (rebond) avec des rayons ; jusqu'à 0,95 s : « CLÉ ! 2/3 » ;
+    // 0,95 → 1,25 s : elle file vers le panneau de droite ; 1,25 → 1,55 s : son segment de la barre se remplit.
+    const float ClePop = .18f, CleTient = .95f, CleVol = 1.25f, CleRemplit = 1.55f;
+    static readonly Vector2 CleIconePanneau = new Vector2(-24 - 380 + 12 + 39, 146 + 9 + 39);   // centre de l'icône du panneau (x depuis la droite)
+    static float BackOut(float x) { x = Mathf.Clamp01(x); float c1 = 1.9f, c3 = c1 + 1; return 1 + c3 * Mathf.Pow(x - 1, 3) + c1 * Mathf.Pow(x - 1, 2); }
+
+    void IconeCle(Vector2 c, float taille, float a = 1f)
+    {
+        var tex = ToyIconeCle.Get();
+        if (tex) { GUI.color = new Color(1, 1, 1, a); GUI.DrawTexture(new Rect(c.x - taille / 2, c.y - taille / 2, taille, taille), tex, ScaleMode.ScaleToFit, true); GUI.color = Color.white; return; }
+        // repli : clé papillon dessinée (anneau, tige, dents)
+        var col = new Color(Gold.r, Gold.g, Gold.b, a); var o = new Color(.06f, .04f, .14f, a); float s = taille / 100f;
+        Box(new Rect(c.x - 40 * s, c.y - 30 * s, 36 * s, 36 * s), col, 18 * s, o, 4 * s);
+        Box(new Rect(c.x - 40 * s, c.y - 4 * s, 36 * s, 36 * s), col, 18 * s, o, 4 * s);
+        Box(new Rect(c.x - 8 * s, c.y - 6 * s, 50 * s, 12 * s), col, 6 * s, o, 3 * s);
+        Box(new Rect(c.x + 28 * s, c.y + 4 * s, 10 * s, 16 * s), col, 3 * s, o, 3 * s);
+    }
+
+    void DrawCles(float W, string salle, int got, int total)
+    {
+        float since = ToyKey.DerniereSalle == salle ? Time.time - ToyKey.DerniereT : 99f;
+        bool arrive = since >= CleVol - .05f && since < CleRemplit + .25f;             // la clé vient d'arriver : le panneau rebondit
+        int affiches = since < CleVol ? Mathf.Max(0, got - 1) : got;                    // le segment de la nouvelle clé attend son arrivée
+        float pump = arrive ? 1f + .12f * Mathf.Sin(Mathf.Clamp01((since - CleVol + .05f) / .55f) * Mathf.PI) : 1f;
+        var kr = new Rect(W - 24 - 380, 146, 380, 96);
+        var m0 = GUI.matrix; pump = Mathf.Max(pump, 0.01f); GUIUtility.ScaleAroundPivot(new Vector2(pump, pump), new Vector2(kr.xMax, kr.center.y));
+        bool complet = affiches >= total;                                               // vert seulement quand la dernière clé est arrivée
+        Card(kr, complet ? Teal : Gold, 34);
+
+        // pastille de l'icône (cercle doré qui respire tant qu'il reste des clés)
+        var ic = new Vector2(kr.x + 12 + 39, kr.y + 9 + 39);
+        float resp = complet ? 0f : 2f * Mathf.Sin(Time.time * 3f);
+        Box(new Rect(ic.x - 39 - resp, ic.y - 39 - resp, 78 + 2 * resp, 78 + 2 * resp), new Color(.05f, .03f, .12f, .9f), 39 + resp, complet ? Teal : Gold, 4);
+        if (arrive) Box(new Rect(ic.x - 39, ic.y - 39, 78, 78), new Color(1, 1, 1, .6f * (1f - Mathf.Clamp01((since - CleVol) / .4f))), 39, Color.clear, 0);
+        IconeCle(ic, 70);
+
+        // titre + reste
+        float tx = kr.x + 104, tw = kr.xMax - 20 - tx;
+        Txt(new Rect(tx, kr.y + 8, tw, 30), "CLÉS", 22, new Color(1f, .9f, .6f), TextAnchor.MiddleLeft);
+        int reste = total - affiches;
+        string droite = affiches >= total ? "COMPLET !" : reste == 1 ? "PLUS QU'UNE !" : "ENCORE " + reste;
+        Txt(new Rect(tx, kr.y + 8, tw, 30), droite, 20, affiches >= total ? Teal : reste == 1 ? Orange : Color.white, TextAnchor.MiddleRight);
+
+        // barre à segments (un par clé de la pièce)
+        float bx = tx, by = kr.y + 48, bw = tw, bh = 30, gap = 7, sw = (bw - gap * (total - 1)) / total;
+        Box(new Rect(bx - 4, by - 4, bw + 8, bh + 8), new Color(.05f, .03f, .12f, .95f), (bh + 8) / 2, Color.clear, 0);
+        for (int i = 0; i < total; i++)
+        {
+            var r = new Rect(bx + i * (sw + gap), by, sw, bh);
+            Box(r, new Color(Dim.r, Dim.g, Dim.b, .9f), bh / 2, Color.clear, 0);
+            float f = i < affiches ? 1f : 0f;
+            bool neuf = i == got - 1 && since >= CleVol && since < CleRemplit + .3f;
+            if (neuf) f = Mathf.SmoothStep(0, 1, (since - CleVol) / (CleRemplit - CleVol));
+            if (f <= 0f) { Txt(r, (i + 1).ToString(), 16, new Color(.7f, .68f, .88f, .6f)); continue; }
+            var fr = new Rect(r.x, r.y, Mathf.Max(bh, r.width * f), r.height);
+            Color fc = affiches >= total && !neuf ? Color.Lerp(Teal, new Color(.5f, 1f, .9f), .5f + .5f * Mathf.Sin(Time.time * 5f + i)) : Gold;
+            Box(fr, fc, bh / 2, Color.clear, 0);
+            Box(new Rect(fr.x + 6, fr.y + 4, fr.width - 12, 7), new Color(1, 1, 1, .45f), 3.5f, Color.clear, 0);   // reflet
+            if (neuf) Box(r, new Color(1, 1, 1, .7f * (1f - Mathf.Clamp01((since - CleVol) / .5f))), bh / 2, Color.clear, 0);   // éclair
+        }
+        GUI.matrix = m0;
+    }
+
+    void DrawRamassage(float W)
+    {
+        float s = Time.time - ToyKey.DerniereT;
+        if (s < 0f || s >= CleVol) return;
+        int got = ToyKey.DernierGot, total = ToyKey.DernierTotal;
+        var centre = new Vector2(W / 2, 360);
+        var cible = new Vector2(W + CleIconePanneau.x, CleIconePanneau.y);
+        float vol = Mathf.Clamp01((s - CleTient) / (CleVol - CleTient)), ve = vol * vol;   // départ lent, arrivée rapide
+        var pos = Vector2.Lerp(centre, cible, ve) + Vector2.up * -120f * Mathf.Sin(vol * Mathf.PI);   // petite courbe
+        float taille = Mathf.Lerp(190f * BackOut(s / ClePop), 70f, ve);
+        float aTxt = 1f - Mathf.Clamp01((s - CleTient + .1f) / .2f);
+
+        // rayons qui tournent derrière la clé
+        if (vol < 1f)
+        {
+            var m0 = GUI.matrix; float aR = (1f - vol) * Mathf.Clamp01(s / ClePop);
+            for (int i = 0; i < 12; i++)
+            {
+                GUI.matrix = m0; GUIUtility.RotateAroundPivot(i * 30f + Time.time * 40f, pos);
+                float L = taille * (i % 2 == 0 ? 1.05f : .8f);
+                Box(new Rect(pos.x - 9, pos.y - L, 18, L - taille * .3f), new Color(Gold.r, Gold.g, Gold.b, .35f * aR), 9, Color.clear, 0);
+            }
+            GUI.matrix = m0;
+            Box(new Rect(pos.x - taille * .55f, pos.y - taille * .55f, taille * 1.1f, taille * 1.1f), new Color(1f, .9f, .5f, .25f * aR), taille * .55f, Color.clear, 0);
+        }
+        IconeCle(pos, taille);
+
+        if (aTxt > 0f)
+        {
+            float pk = BackOut((s - .06f) / .22f);
+            var m1 = GUI.matrix; pk = Mathf.Max(pk, 0.01f); GUIUtility.ScaleAroundPivot(new Vector2(pk, pk), new Vector2(W / 2, 520));
+            Box(new Rect(W / 2 - 330, 470, 660, 126), new Color(.06f, .04f, .14f, .72f * aTxt), 40, new Color(Gold.r, Gold.g, Gold.b, .8f * aTxt), 4);   // bandeau lisible sur les murs clairs
+            Outlined(new Rect(W / 2 - 400, 470, 800, 80), "CLÉ !  " + got + " / " + total, 64, new Color(Gold.r, Gold.g, Gold.b, aTxt));
+            string sous = got >= total ? "TOUTES LES CLÉS DE LA PIÈCE !" : total - got == 1 ? "PLUS QU'UNE À TROUVER !" : "ENCORE " + (total - got) + " À TROUVER";
+            Outlined(new Rect(W / 2 - 400, 545, 800, 44), sous, 28, new Color(1, 1, 1, aTxt));
+            GUI.matrix = m1;
+        }
+    }
+
     static readonly Color Orange = new Color(1f, .55f, .12f);
-    void DrawBoss(ToyBoss b, float W)
+    void DrawBoss(IBossBarre b, float W)
     {
         float since = Time.time - b.DernierCoup;
         float shake = since < .35f ? Mathf.Sin(since * 70f) * (1f - since / .35f) * 8f : 0f;
-        float bw = 760, bx = W / 2 - bw / 2 + shake, by = 156;
+        float bw = b.NomBarre.Length > 12 ? 960 : 760, bx = W / 2 - bw / 2 + shake, by = 156;
         Color acc = b.Vaincu ? Dim : b.EnRepos ? Teal : Red;
         var r = new Rect(bx, by, bw, 84); Card(r, acc, 30);
         // nom à gauche, état à droite
-        Outlined(new Rect(r.x + 26, r.y + 6, 400, 34), b.nomAffiche, 26, Gold, TextAnchor.MiddleLeft);
+        Outlined(new Rect(r.x + 26, r.y + 6, 480, 34), b.NomBarre, 26, Gold, TextAnchor.MiddleLeft);
         string etat; Color ec;
         if (b.Vaincu) { etat = "K.O. !"; ec = Gold; }
-        else if (b.EnRepos) { etat = "AU REPOS · GLISSE-LUI DESSUS !"; ec = new Color(.55f, 1f, .9f, .75f + .25f * Mathf.Sin(Time.time * 8f)); }
-        else { etat = "REPOS DANS " + Mathf.CeilToInt(b.AvantRepos) + " s"; ec = new Color(.82f, .78f, 1f); }
+        else if (b.EnRepos) { etat = b.TexteRepos; ec = new Color(.55f, 1f, .9f, .75f + .25f * Mathf.Sin(Time.time * 8f)); }
+        else { etat = b.MotRepos + " DANS " + Mathf.CeilToInt(b.AvantRepos) + " s"; ec = new Color(.82f, .78f, 1f); }
         Txt(new Rect(r.x + 26, r.y + 6, bw - 52, 34), etat, 19, ec, TextAnchor.MiddleRight);
         // jauge
         float gx = r.x + 24, gw = bw - 48, gy = r.y + 46, gh = 24;
@@ -143,8 +250,8 @@ public class ToyHud : MonoBehaviour
             Box(new Rect(gx + 3, gy + 3, Mathf.Max(gh - 6, (gw - 6) * fl), gh - 6), hc, (gh - 6) / 2, Color.clear, 0);
             Box(new Rect(gx + 10, gy + 5, Mathf.Max(4, (gw - 6) * fl - 16), 4), new Color(1, 1, 1, .45f), 2, Color.clear, 0);
         }
-        for (int i = 1; i < b.pvMax; i++)                                             // crans : un par PV
-        { float cx = gx + 3 + (gw - 6) * i / (float)b.pvMax; Box(new Rect(cx - 1.5f, gy + 4, 3, gh - 8), new Color(.05f, .03f, .12f, .75f), 1, Color.clear, 0); }
+        for (int i = 1; i < b.PvMax; i++)                                             // crans : un par PV
+        { float cx = gx + 3 + (gw - 6) * i / (float)b.PvMax; Box(new Rect(cx - 1.5f, gy + 4, 3, gh - 8), new Color(.05f, .03f, .12f, .75f), 1, Color.clear, 0); }
         // repos : la part de repos restante court sous la jauge
         if (b.EnRepos) Box(new Rect(gx, gy + gh + 4, gw * b.Repos01, 5), Teal, 2.5f, Color.clear, 0);
     }
@@ -156,7 +263,7 @@ public class ToyHud : MonoBehaviour
         if (ToyDemo.Overlay) return;               // tuto : écran d'accueil ou de fin
         bool tuto = ToyDemo.Active;
         Active = true;
-        if (ToyBoss.CinematicPlaying) return;                                 // cinématique de boss : bandes noires seules
+        if (ToyBoss.CinematicPlaying || (ToyIntroPartie.EnCours && !ToyIntroPartie.Decompte)) return;   // cinématique de boss, chargement, survol : pas de HUD
         var scr = ToyScreens.Current;                                        // écrans plein cadre (titre, fin, scores) : pas de HUD
         if (scr == ToyScreens.Screen.Titre || scr == ToyScreens.Screen.Persos || scr == ToyScreens.Screen.Fin || scr == ToyScreens.Screen.Nom || scr == ToyScreens.Screen.Scores) return;
         scale = Screen.height / 1080f; var m = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
@@ -166,7 +273,8 @@ public class ToyHud : MonoBehaviour
         bool versus = pm && pm.mode == ToyPartyManager.Mode.OutVersus;
         float rest = Mathf.Max(0, totalSeconds - t);
         bool urgent = rest < 60f;
-        float beat = 1f + (urgent ? .06f * Mathf.Abs(Mathf.Sin(Time.time * 6f)) : 0f);
+        float beat = 1f + (urgent ? .06f * Mathf.Abs(Mathf.Sin(Time.time * 6f)) : 0f) + .16f * ToyPanique.Battement;   // coup de panique : le chrono bat
+        bool panique = ToyPanique.Battement > .35f;
         bool lowLife = false;
 
         // ---- vies (haut gauche)
@@ -202,8 +310,8 @@ public class ToyHud : MonoBehaviour
         // ---- compte à rebours (haut centre) avec segments colorés
         var tr = new Rect(W / 2 - 200, 18, 400, 124);
         var tm = GUI.matrix; GUIUtility.ScaleAroundPivot(new Vector2(beat, beat), tr.center);
-        Card(tr, urgent ? Red : Gold, 38);
-        Outlined(new Rect(tr.x, tr.y + 8, tr.width, 66), tuto ? "--:--" : string.Format("{0:00}:{1:00}", (int)(rest / 60), (int)(rest % 60)), 68, tuto ? new Color(.73f, .7f, .82f) : urgent ? Red : Color.white);
+        Card(tr, urgent || panique ? Red : Gold, 38);
+        Outlined(new Rect(tr.x, tr.y + 8, tr.width, 66), tuto ? "--:--" : string.Format("{0:00}:{1:00}", (int)(rest / 60), (int)(rest % 60)), 68, tuto ? new Color(.73f, .7f, .82f) : urgent || panique ? Red : Color.white);
         if (!tuto) {   // jauge de la nuit : elle se vide vers la gauche, le petit soleil (l'aube) avance vers la droite
             float gx = tr.x + 36, gw = tr.width - 72, gy = tr.y + 78, f = Mathf.Clamp01(rest / totalSeconds);
             Box(new Rect(gx, gy, gw, 10), new Color(.05f, .03f, .12f, .85f), 5, Color.clear, 0);
@@ -220,21 +328,13 @@ public class ToyHud : MonoBehaviour
         var tag = new Rect(nr.x + 24, nr.y + 20, tuto ? 230 : 150, 34); Box(tag, Teal, 17, Color.clear, 0); Txt(tag, tuto ? "NIVEAU 1 · TUTO" : "NIVEAU " + (room + 1), 20, new Color(.05f, .12f, .15f));
         Outlined(new Rect(nr.x + 20, nr.y + 46, nr.width - 40, 62), RoomName[room], room == 2 ? 36 : 50, Color.white, TextAnchor.MiddleRight);
 
-        // ---- clés de la pièce : une étoile par clé
-        if (ToyKey.Count.TryGetValue(RoomName[room], out var k) && k.total > 0)
-        {
-            float kw = 36 + k.total * 52;
-            var kr = new Rect(W - 24 - kw, 146, kw, 66); Card(kr, Gold, 30);
-            for (int i = 0; i < k.total; i++)
-            {
-                bool got = i < k.got; float bob = got ? 0 : Mathf.Sin(Time.time * 3f + i) * 2f;
-                Outlined(new Rect(kr.x + 18 + i * 52, kr.y + 8 + bob, 52, 54), "★", got ? 48 : 40, got ? Gold : Dim);
-            }
-        }
+        // ---- clés de la pièce : panneau façon Subway Surfers (icône + barre à segments + « reste n »)
+        if (ToyKey.Count.TryGetValue(RoomName[room], out var k) && k.total > 0) DrawCles(W, RoomName[room], k.got, k.total);
 
         // ---- barre de vie du boss (sous le compte à rebours) : nom, PV, part perdue qui s'efface, état (repos = vulnérable)
-        var boss = ToyBoss.Barre;
-        if (boss) DrawBoss(boss, W);
+        IBossBarre boss = ToyBoss.Barre; if (boss == null) boss = ToyAspirateurBoss.Barre;
+        if (boss != null) DrawBoss(boss, W);
+        DrawRamassage(W);
 
         // ---- progression de la maison (bas centre) ; dans le tuto, la barre de dialogue prend sa place
         if (tuto) { GUI.matrix = m; return; }
@@ -259,7 +359,7 @@ public class ToyHud : MonoBehaviour
         Txt(new Rect(tok.x, tok.yMax - 6, tok.width, 20), "▼", 18, Color.white);
 
         // ---- autocollant « VITE !! » quand le temps ou les vies s'épuisent
-        if (urgent || lowLife)
+        if ((urgent || lowLife) && ToyFilRemontage.Actifs.Count == 0 && !ToyPanique.MessageVisible)   // caché pendant le message du fil de remontage
         {
             var sr = new Rect(W / 2 - 150, 240, 300, 90); var sm = GUI.matrix;
             GUIUtility.RotateAroundPivot(-6f + 2f * Mathf.Sin(Time.time * 8f), sr.center); GUIUtility.ScaleAroundPivot(Vector2.one * (1f + .06f * Mathf.Abs(Mathf.Sin(Time.time * 6f))), sr.center);

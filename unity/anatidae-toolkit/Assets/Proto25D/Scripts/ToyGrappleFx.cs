@@ -9,6 +9,8 @@
    • Éclair d'accroche : anneau qui s'ouvre et s'efface sur l'ancre.
    • Bras : IK simple du bras le plus visible (vers la caméra) qui se tend vers le crochet / l'ancre ;
      jambes qui traînent derrière le balancement et genoux qui se plient au creux de l'arc.
+ • Lisibilité (20/12/2026) : contour encre derrière la corde (comme le fil de remontage) et lueur rouge additive
+   qui s'allume à l'accroche et quand la corde est tendue ; corde un peu plus épaisse.
  Ajouté automatiquement par Proto25DPlayer (Awake) s'il manque. S'exécute après ToyProcedural.
 */
 using UnityEngine;
@@ -27,13 +29,14 @@ public class ToyGrappleFx : MonoBehaviour
     public Color gleam = new Color(1f, 0.8f, 0.72f);            // reflet qui court sur le câble
     [Tooltip("Grappin façon Zoya : viseur sans cible et étincelle du crochet qui rebondit")] public Color missColor = new Color(0.78f, 0.78f, 0.84f);
     [Header("Corde")]
-    public float ropeWidth = 0.008f;
+    public float ropeWidth = 0.0095f;
+    public Color ropeOutline = new Color(.08f, .05f, .14f);
     public int segments = 28;
     [Header("Bras / jambes")]
     public bool armIK = true;
     public float legTrail = 16f, kneeBend = 22f;
 
-    LineRenderer rope, ring, burst, burst2, shine;
+    LineRenderer rope, ring, burst, burst2, shine, outline, glow;
     Transform hook; Transform[] claws = new Transform[3];
     Transform upperL, lowerL, handL, upperR, lowerR, handR, legUL, legUR, legLL, legLR;
     Transform upper, lower, hand;                     // bras utilisé
@@ -60,6 +63,12 @@ public class ToyGrappleFx : MonoBehaviour
         burst = NewLine("Grappin_Eclair", 40, true, 0.004f);
         burst2 = NewLine("Grappin_Eclair2", 40, true, 0.003f);
         shine = NewLine("Grappin_Reflet", Mathf.Max(8, segments), false, 0.0035f);
+        outline = NewLine("Grappin_Contour", Mathf.Max(8, segments), false, 0.02f);
+        outline.startColor = outline.endColor = ropeOutline; outline.numCapVertices = 3;
+        glow = NewLine("Grappin_Lueur", Mathf.Max(8, segments), false, 0.03f);
+        var shG = Shader.Find("Proto25D/RaiLumiere");
+        if (shG) { var gm = new Material(shG); gm.SetColor("_Color", Color.white); gm.SetFloat("_NearFade", 0f); glow.sharedMaterial = gm; }
+        if (rope) { outline.sortingOrder = rope.sortingOrder - 2; glow.sortingOrder = rope.sortingOrder - 1; }
         BuildHook();
         FindBones();
     }
@@ -190,6 +199,7 @@ public class ToyGrappleFx : MonoBehaviour
             }
             else rope.enabled = false;
             DrawShine(firing, attached, dt);
+            DrawOutline(attached, dt);
         }
 
         // --- crochet
@@ -215,7 +225,8 @@ public class ToyGrappleFx : MonoBehaviour
         ringPulse += dt * 6f;
         if (aim != lastAim) { lastAim = aim; if (aim) { aimPop = 1.8f; aimPopV = 0f; } }      // nouvelle cible : le viseur s'y cale
         aimPopV += ((1f - aimPop) * 320f - aimPopV * 18f) * dt; aimPop += aimPopV * dt;
-        if (aim && player.controllable)
+        if (aim && player.controllable && ToyGrappinUI.Visible) ring.enabled = false;   // viseur dessiné par-dessus l'écran (ToyGrappinUI)
+        else if (aim && player.controllable)
         {
             ring.enabled = true; ring.startColor = ring.endColor = reticle;
             ring.widthMultiplier = 0.0045f * Mathf.Clamp(aimPop, 0.8f, 1.6f);
@@ -281,6 +292,33 @@ public class ToyGrappleFx : MonoBehaviour
         shine.colorGradient = grad;
         shine.widthMultiplier = ropeWidth * 0.4f * (1f + wobble);
         shine.enabled = true;
+    }
+
+    // contour encre (lecture sur tous les décors) + lueur rouge qui s'allume à l'accroche et quand la corde est tendue
+    float glowW;
+    void DrawOutline(bool attached, float dt)
+    {
+        if (!outline) return;
+        if (!rope.enabled) { outline.enabled = false; if (glow) glow.enabled = false; return; }
+        int n = rope.positionCount;
+        if (outline.positionCount != n) outline.positionCount = n;
+        if (glow && glow.positionCount != n) glow.positionCount = n;
+        var cam = Camera.main;
+        Vector3 away = cam ? -(cam.transform.position - rope.GetPosition(0)).normalized * 0.002f : player.depth * 0.002f;
+        for (int i = 0; i < n; i++) { var q = rope.GetPosition(i); outline.SetPosition(i, q + away); if (glow) glow.SetPosition(i, q + away * 0.5f); }
+        var wc = rope.widthCurve; float w0 = wc.length > 0 ? wc.keys[0].value : ropeWidth;
+        float wEnd = wc.length > 1 ? wc.keys[wc.length - 1].value : w0;
+        outline.widthCurve = new AnimationCurve(new Keyframe(0f, w0 * 2f + 0.004f), new Keyframe(1f, wEnd * 2f + 0.004f));
+        outline.widthMultiplier = 1f; outline.enabled = true;
+        if (glow)
+        {
+            float tension = attached ? Mathf.Clamp01(Mathf.Abs(player.SwingSpeed) / 1.5f) : 0f;
+            glowW = Mathf.MoveTowards(glowW, attached ? 0.35f + 0.4f * tension + 0.6f * wobble : (player.IsFiring ? 0.3f : 0f), dt * 4f);
+            var c = ropeTip; c.a = glowW;
+            glow.startColor = new Color(ropeHand.r, ropeHand.g, ropeHand.b, glowW * 0.4f); glow.endColor = c;
+            glow.widthMultiplier = 0.026f * (1f + 0.15f * Mathf.Sin(Time.time * 14f));
+            glow.enabled = glowW > 0.01f;
+        }
     }
 
     void DrawRope(Vector3 a, Vector3 b, float slack, float fly, float dt)
