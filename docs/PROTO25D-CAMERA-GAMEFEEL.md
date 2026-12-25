@@ -611,3 +611,45 @@ Test complet dans Unity (lobby, survol, solo, coop à 2 téléphones simulés, p
 - **Reprise (retour de Rafael : passages à travers les tables et étagères, plus de panique)** :
   - trajets bornés sur les zones libres sondées avec les boîtes des maillages (pas seulement les collisions : les pieds de table n'en ont pas) : z = −1,75, X 15,5 → 28,7 (couloir d'en bas) et X 32,0 → 42,5 (cuisine), caméra de face à z ≈ −1,45 (libre jusqu'à X 43,3). Plans : couloir X 20,3 → 27,9, cuisine X 34,3 → 40,9, gros plan X 41,1 → 41,6. Ginger et Aspiro côte à côte, sans s'emboîter ;
   - panique : battement de cœur rouge sur les bords de l'écran (deux coups, de 80 à 190 bpm), caméra à l'épaule qui roule légèrement, lignes de vitesse, sous-titres qui tremblent, « !! » doré qui tremble au-dessus de Cosmo et gouttes de sueur, Cosmo penché en avant qui sautille, jambes qui moulinent (animation accélérée) et coups d'œil en arrière ; plans du salon et de la cuisine raccourcis (2,4 s et 2,3 s).
+
+## Sons et musiques (22/12/2026)
+Voir `docs/SONS.md`. `Scripts/Audio/ToyAudio.cs` synthétise les musiques et les bruitages, et choisit la musique selon l'écran. La couche de panique monte avec l'aube. Les sons de la cinématique d'intro sont appelés depuis `ToyCinematiqueIntro`. Un fichier posé dans `Resources/Audio/<nom>` remplace le son synthétisé du même nom.
+
+## Arènes de boss, cinématiques de K.O. et sons des boss (24/12/2026)
+Demande : « dans la cuisine on empêche le joueur de sortir, il doit obligatoirement vaincre Ginger, et quand il meurt cinématique de mort, pareil pour Aspiro au salon », plus des sons de chat et d'aspirateur plus vrais et une musique pour chaque boss.
+- **`Boss/ToyBossArene.cs`** (nouveau, se crée tout seul au lancement, rien dans les scènes) :
+  - un mur (collider invisible, du sol au-dessus du plafond) ferme la sortie de la cuisine (X 43,35, juste après le frigo) tant que Ginger n'est pas K.O., et celle du salon (X 59,40, avant le jardin) tant qu'Aspiro n'est pas K.O. ;
+  - une barrière rayée jaune et noir apparaît quand un jouet s'en approche, avec « BATS GINGER POUR SORTIR ! » et le conseil pour le battre ;
+  - un jouet qui arrive au mur sans avoir réveillé le boss (passé par les étagères ou en hauteur) le réveille (`Reveiller()` ajouté aux deux boss) : pas de blocage possible ;
+  - pas de mur en démo ni en mode OUT!. Après un game over, le boss revient et le mur aussi.
+- **Cinématique de K.O.** (6,4 s, quand les PV du boss tombent à 0) :
+  - ralenti et flash blanc ;
+  - gros plan qui tourne autour du boss, « K.O. ! » en tampon, étoiles qui tournent autour de sa tête ;
+  - **Ginger** s'effondre sur le flanc (`KoBascule`) ;
+  - **Aspiro** est éjecté de sous le meuble où il était (canapé, meuble TV), puis se retourne sur le dos comme une tortue. Il est filmé de côté, au ras du sol ;
+  - la caméra glisse vers la sortie, la barrière saute (« LA VOIE EST LIBRE ! »), on reprend la main ;
+  - le chrono est arrêté pendant la cinématique.
+- **Musiques de boss** : `ToyAudio` joue `musique_boss_ginger` / `musique_boss_aspiro` dès que le boss est réveillé et qu'un jouet est dans sa pièce, sans la baisser pendant son apparition. Silence pendant le K.O. (fanfare), puis retour de la poursuite.
+- **Sons des boss** (`Audio/ToyAudioBoss.cs`) : voix de Ginger (miaulements, grondement, feulement, griffes, cri de douleur, ronron au repos, cri de K.O.) et aspirateur (démarrage, aspiration, charge, geyser, bips, batterie faible, choc, panne). Ils sont branchés sur les états des boss. Détail : `docs/SONS.md`.
+- **Vérifié en Play** :
+  - le jouet s'arrête au mur de la cuisine (X 43,25, sur le frigo) et à celui du salon (X 59,30) ;
+  - Ginger et Aspiro endormis se réveillent quand on touche le mur ;
+  - K.O. de Ginger et d'Aspiro (même sous le meuble TV) ;
+  - mur ouvert et jouet libre après la cinématique, chrono et commandes rendus ;
+  - relevé audio : musique de boss, pot, feulement, cri, grognements, ronron, cri de douleur, impact, cri de K.O., fanfare, barrière, puis retour de la poursuite. Compilation sans erreur.
+
+
+## Combat contre Ginger, game over à 0 cœur et nouvelles musiques de boss (25/12/2026)
+Demande : « la musique de boss doit être totalement différente de la musique de base, qu'on puisse attaquer Ginger en atterrissant sur lui de haut comme dans Mario ou en lui glissant dessus par derrière (hors période repos), Ginger doit se heal d'une barre toutes les 45 secondes, c'est tout […] quand on perd nos 3 cœurs c'est game over ».
+- **Coups sur Ginger** (`ToyBoss`, réglages `coupsHorsRepos`, `soinIntervalle`, `etourdiApresCoup`) :
+  - **saut sur la tête** à tout moment : un jouet qui lui retombe dessus lui enlève 1 PV et rebondit (`Proto25DPlayer.Rebondir`, 85 % d'un saut, double saut rendu). La détection compare aussi avec l'image précédente, pour ne pas rater le coup quand l'image saccade ;
+  - **glissade par derrière** à tout moment (le jouet est dans son dos et glisse vers lui). Pendant le repos, la glissade marche de tous les côtés, comme avant ;
+  - touché hors repos, il est sonné 1,1 s (inoffensif), puis se retourne vers le jouet. Pendant l'attaque du jouet, sa zone de danger l'épargne (`ToyHazard.ignorer`) ;
+  - son « pouf-boing » quand on lui saute dessus (`ecrase`).
+- **Soin** : Ginger regagne 1 PV toutes les 45 s s'il est blessé, rien d'autre ne le soigne. La barre passe au vert avec « SE SOIGNE ! +1 » et un son (`boss_soin`).
+- **Plus de cœurs = GAME OVER** (`ToyPartyManager.Hurt`) : en solo, et en coop quand tous les jouets sont K.O. Écran GAME OVER « PLUS DE CŒURS ! » (`ToyEcransDefaite`), puis la partie se recharge depuis le début (`ToyBoss.RelancerPartie`, comme quand Ginger attrape un jouet). Avant, le jouet revenait au point de reprise et les boss étaient remis à neuf : c'est pour ça que la barre de Ginger se remplissait. Le tuto garde l'ancien retour au point de reprise. Le mode OUT! ne change pas.
+- **Musiques de boss refaites**, sans rien de commun avec la musique de base (150 bpm binaire, batterie, basse en scie, lead carré) :
+  - Ginger : **danse macabre à 6/8**, la mineur, sans batterie : pizzicati de violoncelle (oum-pa-pa), clavecin qui mène une tarentelle, timbales, castagnettes, chœur dans la 2e moitié, cloches (12 s) ;
+  - Aspiro : **électro en demi-tempo** (140 bpm), grosse caisse lourde, une seule claque par mesure, shaker, basse « wobble » (filtre résonant qui bat de plus en plus vite), sub-basse, tirs laser, bips de robot, turbine qui monte (13,7 s).
+- Conseils mis à jour (rappel du mur, conseil de boss, astuce de chargement, état « AU REPOS · GLISSE OU SAUTE-LUI DESSUS ! »).
+- **Vérifié en Play** : saut sur la tête (6 → 5 PV, rebond), glissade par derrière hors repos (−1 PV, Ginger sonné), soin après 45 s avec la barre verte, GAME OVER au dernier cœur puis rechargement. Console sans erreur.

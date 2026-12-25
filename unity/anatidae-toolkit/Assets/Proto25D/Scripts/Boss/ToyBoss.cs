@@ -16,6 +16,9 @@
  avant de faire demi-tour, ne saute pas sur un jouet en l'air) : on l'esquive en passant au-dessus de lui (grappin, double
  saut). Toutes les 15 s de chasse, il se pose 8 s pour faire sa toilette (REPOS, inoffensif) : une GLISSADE sur lui pendant
  ce repos lui retire 1 PV, et chaque coup ramène la fin du repos à 3 s au plus. À 0 PV : K.O.
+ Depuis le 25/12 : on le blesse aussi À TOUT MOMENT en lui retombant dessus (façon Mario : le jouet rebondit) ou en lui
+ glissant dessus PAR DERRIÈRE ; pendant le repos, la glissade marche de tous les côtés. Touché hors repos, il est sonné
+ 1,1 s (inoffensif). Il regagne 1 PV toutes les 45 s s'il est blessé, et rien d'autre ne le soigne.
 
  Cinématique : quand un jouet atteint « déclencheur » dans la pièce, les jouets sont figés, la caméra (ToyCameraBlender34)
  glisse vers le boss, bandes noires et nom du boss, puis retour au jeu. Une seule fois par session : après une
@@ -76,6 +79,9 @@ public class ToyBoss : MonoBehaviour, IBossBarre
     [Tooltip("Délai entre deux coups (s)")] public float invulnerable = 0.6f;
     [Tooltip("Temps de réaction avant un demi-tour (s) : on peut lui passer par-dessus")] public float reactionDemiTour = 0.55f;
     [Tooltip("Distance (le long du couloir) à laquelle une glissade le touche")] public float porteeGlissade = 0.22f;
+    [Tooltip("Retomber sur lui (façon Mario) ou lui glisser dessus par derrière le blesse aussi hors repos")] public bool coupsHorsRepos = true;
+    [Tooltip("Il regagne 1 PV toutes les … s quand il est blessé (0 = jamais)")] public float soinIntervalle = 45f;
+    [Tooltip("Touché hors repos : sonné (inoffensif) pendant … s")] public float etourdiApresCoup = 1.1f;
 
     /// Boss dont la barre de vie s'affiche (ToyHud) : en combat, sorti, pas encore oublié après son K.O.
     public static ToyBoss Barre
@@ -93,6 +99,10 @@ public class ToyBoss : MonoBehaviour, IBossBarre
     public float PvLisse { get; private set; } = 1f;
     public float PvFantome { get; private set; } = 1f;
     public float DernierCoup { get; private set; } = -9f;
+    /// Dernier PV regagné (ToyHud : la jauge s'allume en vert)
+    public float DernierSoin { get; private set; } = -9f;
+    /// Dernier coup : true = écrasé par le dessus (sons)
+    public bool DernierCoupDessus { get; private set; }
     public bool EnRepos => state == State.Repos;
     public bool Vaincu => state == State.Vaincu;
     /// 0..1 du repos écoulé (pour la jauge de vulnérabilité)
@@ -101,10 +111,20 @@ public class ToyBoss : MonoBehaviour, IBossBarre
     public float AvantRepos => Mathf.Max(0f, intervalleRepos - cycleT);
     public string NomBarre => nomAffiche;
     public int PvMax => pvMax;
-    public string TexteRepos => "AU REPOS · GLISSE-LUI DESSUS !";
+    public string TexteRepos => kind == Kind.Chat ? "AU REPOS · GLISSE OU SAUTE-LUI DESSUS !" : "AU REPOS · GLISSE-LUI DESSUS !";
     public string MotRepos => "REPOS";
     /// Ginger est sorti de son pot (intro finie) : sert aux conseils (ToyConseils)
     public bool EnJeu => state != State.Dormant && state != State.Intro;
+    public bool Reveille => state != State.Dormant;
+    /// Cinématique de K.O. (ToyBossArene) : 0 debout .. 1 couché sur le flanc.
+    public float KoBascule { get; set; }
+    public string Etat => state.ToString();
+    /// Un jouet arrive au mur de la cuisine sans l'avoir réveillé (passé par les étagères) : il sort quand même.
+    public void Reveiller()
+    {
+        if (state != State.Dormant || ToyRoomTransition.Playing || CinematicPlaying) return;
+        if (introSeen.Contains(name)) StartActive(); else StartCoroutine(Intro());
+    }
 
     [Header("Cinématique")]
     public Transform pot;            // Ginger : pot de whey (point d'apparition)
@@ -128,7 +148,7 @@ public class ToyBoss : MonoBehaviour, IBossBarre
     string curAnim;
     Vector3 jumpFrom, jumpTo; float jumpDur;
     float title;                      // 0..1 pour l'affichage du nom
-    float cycleT, reposReste, invulJusqua, demiTourT, coupAnimT, survolJusqua; bool cibleEnAir;
+    float cycleT, reposReste, invulJusqua, demiTourT, coupAnimT, survolJusqua, soinT, etourdi; bool cibleEnAir;
     float bars;                       // 0..1 bandes noires
 
     void OnEnable() { All.Add(this); }
@@ -139,7 +159,7 @@ public class ToyBoss : MonoBehaviour, IBossBarre
         spawnPos = transform.position;
         if (pot) { potPos = pot.position; potRot = pot.rotation; }
         laneD = Vector3.Dot(spawnPos, D);
-        if (zoneDanger) zoneDanger.OnHit += OnHitPlayer;
+        if (zoneDanger) { zoneDanger.OnHit += OnHitPlayer; zoneDanger.ignorer = Attaquant; }
         if (masquerDecor.Length > 0)                                    // ébauche du décor remplacée par ce boss (ex. N3_PotWhey)
             foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (t.name.StartsWith(masquerDecor) && !t.IsChildOf(transform) && (!pot || !t.IsChildOf(pot))) t.gameObject.SetActive(false);
@@ -177,10 +197,11 @@ public class ToyBoss : MonoBehaviour, IBossBarre
         StopAllCoroutines();
         if (cineBoss == this) EndCinematic();
         if (state == State.Attrape) { Proto25DPlayer.Frozen = false; CinematicPlaying = false; }
-        gameOver = 0f; secoue = false;
+        gameOver = 0f; secoue = false; KoBascule = 0f;
         transform.position = spawnPos; vy = 0f; facing = -1f; patrolDir = -1f;
         state = State.Dormant; stateT = 0f; title = 0f; bars = 0f;
         Pv = pvMax; PvLisse = PvFantome = 1f; cycleT = 0f; reposReste = 0f; invulJusqua = 0f; demiTourT = 0f; coupAnimT = 0f; DernierCoup = -9f; survolJusqua = 0f;
+        soinT = 0f; etourdi = 0f; DernierSoin = -9f;
         if (zoneDanger) zoneDanger.gameObject.SetActive(false);
         bool seen = introSeen.Contains(name);
         if (kind == Kind.Chat)
@@ -263,8 +284,9 @@ public class ToyBoss : MonoBehaviour, IBossBarre
                 break;
             case State.Pause:
                 Gravity(dt);
-                Idle(kind == Kind.Chat ? (afterHit ? "Groom" : "LookAround") : (afterHit ? "HitReaction" : "Idle"));   // après un coup : il fait sa toilette, on a le temps de fuir
-                if (stateT > (afterHit ? pauseApresCoup : 0.8f)) Go(kind == Kind.Aspirateur ? State.Patrouille : State.Poursuite);
+                if (coupAnimT > 0f) { coupAnimT -= dt; Play("HitReact", 0.05f); }                  // sonné par un coup (dessus, glissade)
+                else Idle(kind == Kind.Chat ? (afterHit ? "Groom" : "LookAround") : (afterHit ? "HitReaction" : "Idle"));   // après un coup : il fait sa toilette, on a le temps de fuir
+                if (stateT > (etourdi > 0f ? etourdi : afterHit ? pauseApresCoup : 0.8f)) Go(kind == Kind.Aspirateur ? State.Patrouille : State.Poursuite);
                 break;
             case State.Attrape:
                 if (attackTarget)                                                        // le jouet pend dans la gueule de Ginger
@@ -287,7 +309,7 @@ public class ToyBoss : MonoBehaviour, IBossBarre
         Face();
     }
 
-    void Go(State st) { state = st; stateT = 0f; afterHit = false; demiTourT = 0f; if (zoneDanger) zoneDanger.gameObject.SetActive(st == State.Patrouille || st == State.Poursuite || st == State.Attaque || st == State.Saut); }
+    void Go(State st) { state = st; stateT = 0f; afterHit = false; demiTourT = 0f; etourdi = 0f; if (zoneDanger) zoneDanger.gameObject.SetActive(st == State.Patrouille || st == State.Poursuite || st == State.Attaque || st == State.Saut); }
     // ------------------------------------------------------------------ combat (Ginger)
     void Combat(float dt)
     {
@@ -296,29 +318,87 @@ public class ToyBoss : MonoBehaviour, IBossBarre
         if (Time.time - DernierCoup > 0.6f) PvFantome = Mathf.MoveTowards(PvFantome, PvLisse, dt * 0.6f);
         if (state == State.Vaincu || state == State.Attrape) return;
 
+        // soin : 1 PV toutes les « soinIntervalle » secondes tant qu'il est blessé, rien d'autre (25/12/2026)
+        if (soinIntervalle > 0f && Pv < pvMax)
+        {
+            soinT += dt;
+            if (soinT >= soinIntervalle) { soinT = 0f; Pv++; DernierSoin = Time.time; ToyAudio.Sfx("boss_soin", 0.8f); }
+        }
+        else soinT = 0f;
+
+        // coups : glissade (repos : de tous les côtés ; sinon par derrière), ou jouet qui lui retombe dessus
+        if (Time.time >= invulJusqua) Coups();
+        Retenir();
+        if (state == State.Vaincu) return;
+
         // chasse : toutes les « intervalleRepos » secondes, il se pose (pas en plein saut ni en pleine attaque)
         if (state != State.Repos)
         {
             cycleT += dt;
-            if (cycleT >= intervalleRepos && state != State.Saut && state != State.Attaque)
+            if (cycleT >= intervalleRepos && state != State.Saut && state != State.Attaque && state != State.Pause)
             { Go(State.Repos); reposReste = dureeRepos; coupAnimT = 0f; Gravity(dt); }
-            return;
         }
+    }
 
-        // repos : une glissade sur lui le blesse
-        if (Time.time < invulJusqua) return;
+    /// Le jouet est en train de l'attaquer (il retombe sur lui, ou glisse vers son dos) : la zone de danger l'épargne.
+    bool Attaquant(Proto25DPlayer p)
+    {
+        if (!combat || state == State.Vaincu || state == State.Attrape || state == State.Dormant || state == State.Intro) return false;
+        Vector3 q = p.transform.position, me = transform.position;
+        float da = Along(q) - Along(me), dy = q.y - me.y;
+        if (Ecrase(p, da, dy, 0.04f)) return true;
+        return Glisse(p, da, dy, porteeGlissade + 0.06f);
+    }
+    bool Ecrase(Proto25DPlayer p, float da, float dy, float bas)
+        => coupsHorsRepos && !p.IsGrounded && !p.IsGrappling && p.Velocity.y < 0.05f && dy > bas && dy < 0.27f && Mathf.Abs(da) < 0.17f;
+    bool Glisse(Proto25DPlayer p, float da, float dy, float portee)
+    {
+        if (!p.IsSliding || Mathf.Abs(da) > portee || Mathf.Abs(dy) > 0.15f) return false;
+        if (state == State.Repos) return true;
+        if (!coupsHorsRepos) return false;
+        // par derrière : le jouet est dans son dos (ou contre lui) et glisse vers lui
+        return da * facing < 0.04f && Vector3.Dot(p.Velocity, R) * facing > 0.05f;
+    }
+
+    /// Position de chaque jouet à l'image précédente : une chute rapide (ou une image qui saccade) peut traverser
+    /// la fenêtre « au-dessus de lui » entre deux images ; on compare donc avant / après.
+    readonly Dictionary<Proto25DPlayer, Vector3> avant = new Dictionary<Proto25DPlayer, Vector3>();   // (dy, vy, en l'air)
+    void Retenir()
+    {
+        Vector3 me = transform.position;
+        foreach (var p in Proto25DPlayer.All) if (p) avant[p] = new Vector3(p.transform.position.y - me.y, p.Velocity.y, p.IsGrounded ? 0f : 1f);
+    }
+    bool RetombeDessus(Proto25DPlayer p, float da, float dy)
+    {
+        if (Ecrase(p, da, dy, 0.06f)) return true;
+        if (!coupsHorsRepos || !avant.TryGetValue(p, out var a)) return false;
+        // à l'image d'avant il tombait au-dessus de lui ; maintenant il est arrivé à sa hauteur, contre lui
+        return a.z > 0.5f && a.y < 0.05f && a.x > 0.06f && dy <= 0.27f && dy > -0.06f && Mathf.Abs(da) < 0.19f;
+    }
+
+    void Coups()
+    {
         var party = ToyPartyManager.Instance; Vector3 me = transform.position;
         foreach (var p in Proto25DPlayer.All)
         {
             if (party && !party.InPlay(p)) continue;
-            if (!p.IsSliding) continue;
             Vector3 q = p.transform.position;
-            if (Mathf.Abs(Along(q) - Along(me)) > porteeGlissade || Mathf.Abs(q.y - me.y) > 0.15f) continue;
-            Pv = Mathf.Max(0, Pv - 1); DernierCoup = Time.time; invulJusqua = Time.time + invulnerable;
-            ToyCameraManager.Shake(me, 0.008f); ToyCameraManager.Kick(-2f);
-            facing = Mathf.Sign(Along(q) - Along(me)); if (facing == 0f) facing = 1f;
+            float da = Along(q) - Along(me), dy = q.y - me.y;
+            bool dessus = RetombeDessus(p, da, dy);
+            if (!dessus && !Glisse(p, da, dy, porteeGlissade)) continue;
+            Pv = Mathf.Max(0, Pv - 1); DernierCoup = Time.time; DernierCoupDessus = dessus; invulJusqua = Time.time + invulnerable;
+            survolJusqua = Time.time + 0.8f;                                          // le jouet a le temps de s'éloigner sans se blesser
+            if (zoneDanger) zoneDanger.gameObject.SetActive(false);
+            ToyCameraManager.Shake(me, dessus ? 0.011f : 0.008f); ToyCameraManager.Kick(-2f);
+            if (dessus) p.Rebondir(0.85f);                                              // façon Mario : on rebondit sur sa tête
             if (Pv <= 0) { Go(State.Vaincu); ToyCameraManager.Shake(me, 0.014f); return; }
-            reposReste = Mathf.Min(reposReste, reposApresDegat); coupAnimT = 0.45f; curAnim = null;
+            if (state == State.Repos) { reposReste = Mathf.Min(reposReste, reposApresDegat); coupAnimT = 0.45f; curAnim = null; }
+            else
+            {
+                if (state == State.Saut) vy = 0f;
+                Go(State.Pause); etourdi = etourdiApresCoup; coupAnimT = 0.45f; curAnim = null;   // sonné : inoffensif un instant
+                facing = Mathf.Sign(da); if (facing == 0f) facing = 1f;
+            }
             break;
         }
     }
@@ -438,7 +518,7 @@ public class ToyBoss : MonoBehaviour, IBossBarre
         if (!anim) return;
         Vector3 f = R * facing;
         Transform t = anim.transform.parent && anim.transform.parent != transform ? anim.transform.parent : anim.transform;   // le Pivot
-        t.rotation = Quaternion.LookRotation(f, Vector3.up) * Quaternion.Euler(0f, yawOffset, 0f);
+        t.rotation = Quaternion.LookRotation(f, Vector3.up) * Quaternion.Euler(0f, yawOffset, 0f) * Quaternion.Euler(0f, 0f, 85f * KoBascule);
     }
 
     void Play(string clip, float fade = 0.15f)
@@ -459,11 +539,17 @@ public class ToyBoss : MonoBehaviour, IBossBarre
     {
         if (state != State.Attrape) return;
         state = State.Dormant;
+        RelancerPartie(gameObject.scene);
+    }
+
+    /// Game over (attrapé par Ginger, ou plus de cœurs) : on recharge la partie depuis le début
+    /// (scène de jeu, puis Niveau et Lumières par Proto25DSceneLoader).
+    public static void RelancerPartie(UnityEngine.SceneManagement.Scene scene)
+    {
         Proto25DPlayer.Frozen = false; CinematicPlaying = false; ToyCameraBlender34.CineWeight = 0f;
         ToyKey.Count.Clear();
         ResetIntros(); ToyRoomTransition.ResetSeen();                       // on recommence du début : passages et apparition de Ginger se rejouent
         ToyIntroPartie.Charger();
-        var scene = gameObject.scene;
 #if UNITY_EDITOR
         UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scene.path, new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
 #else

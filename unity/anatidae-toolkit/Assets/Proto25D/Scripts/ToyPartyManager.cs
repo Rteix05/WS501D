@@ -131,12 +131,34 @@ public class ToyPartyManager : MonoBehaviour
                 lastFell ? "CHUTE !" : "TROP LENT !", leader && leader != p ? "LE FIL TE RAMÈNE À J" + (leader.playerIndex + 1) : "LE FIL TE RAMÈNE", false, true));
             return;
         }
+        // plus de cœurs (solo) ou tous K.O. (coop) : GAME OVER, la partie recommence du début (25/12/2026).
+        // Le tuto garde l'ancien retour au point de reprise.
+        if (!ToyDemo.Active && (mode == Mode.Solo || TousKo(p))) { StartCoroutine(GameOverCoeurs(p, mode != Mode.Solo)); return; }
         if (mode == Mode.Solo) { p.hp = p.maxHp; ToyCameraBlender34.NewRound(); ToyBoss.ResetAll(); StartCoroutine(Leash(p, null, p.spawn, 0f)); ToyEcransDefaite.Reprise(p, false); return; }
         // coop : K.O., puis retour par le fil derrière le jouet de tête
         bool allKo = true;
         foreach (var q in Proto25DPlayer.All) if (q != p && !busy.Contains(q) && q.hp > 0) allKo = false;
         if (allKo) { ResetRound(); ToyEcransDefaite.Reprise(p, true); return; }
         StartCoroutine(KoThenReturn(p));
+    }
+
+    bool TousKo(Proto25DPlayer p)
+    {
+        foreach (var q in Proto25DPlayer.All) if (q != p && !busy.Contains(q) && q.hp > 0) return false;
+        return true;
+    }
+
+    bool gameOverEnCours;
+    IEnumerator GameOverCoeurs(Proto25DPlayer p, bool coop)
+    {
+        if (gameOverEnCours) yield break;
+        gameOverEnCours = true;
+        busy.Add(p); p.controllable = false; p.AnimKO(true);
+        var rb = p.GetComponent<Rigidbody>(); if (rb && !rb.isKinematic) rb.linearVelocity = Vector3.zero;
+        Proto25DPlayer.Frozen = true;
+        ToyEcransDefaite.GameOver(coop ? "TOUS K.O. !" : "PLUS DE CŒURS !", "Tu as perdu tes 3 cœurs : la partie recommence du début.");
+        yield return new WaitForSecondsRealtime(3.2f);
+        ToyBoss.RelancerPartie(gameObject.scene);
     }
 
     IEnumerator KoThenReturn(Proto25DPlayer p)

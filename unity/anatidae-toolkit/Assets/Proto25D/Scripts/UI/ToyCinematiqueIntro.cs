@@ -58,8 +58,12 @@ public class ToyCinematiqueIntro : MonoBehaviour
 
     static float Total { get { float d = 0f; foreach (var x in Durees) d += x; return d; } }
 
+    float phCoeur = 1f, prochainSouffle; bool souffle, sautJoue;
     void Arreter()
     {
+        ToyAudio.Boucle("aspiro_moteur", 0f);
+        ToyAudio.Sfx(t >= Total ? "logo" : "whoosh", .8f, 1f, 0f);       // l'accord du logo (ou un souffle si on a passé)
+        phCoeur = 1f; prochainSouffle = 0f;
         joue = false; fin = Time.unscaledTime; plan = -1;
         Nettoyer();
         Finie?.Invoke();
@@ -158,7 +162,12 @@ public class ToyCinematiqueIntro : MonoBehaviour
         float lt = t - acc, u = Mathf.Clamp01(lt / Durees[i]);
         if (i != plan)
         {
-            plan = i;
+            plan = i; sautJoue = false;
+            // sons du changement de plan
+            if (i > 0) ToyAudio.Sfx("whoosh", i >= 2 ? .6f : .35f);
+            if (i == 0) ToyAudio.Sfx("aspiro_reveil", .75f, 1f, 0f);
+            if (i == 1) ToyAudio.Sfx("tremble", .85f, 1f, 0f);
+            if (i == 4) ToyAudio.Sfx("montee", .8f, 1f, 0f);
             ToyAspirateurBoss.Apercu = i == 0;                                            // les yeux rouges sous le canapé
             foreach (var b in ToyBoss.All) if (b && b.kind == ToyBoss.Kind.Chat) b.Apercu(i == 1);   // le pot tremble
         }
@@ -206,11 +215,21 @@ public class ToyCinematiqueIntro : MonoBehaviour
                 float gx = cx - Mathf.Lerp(.9f, .15f, saut);
                 Placer(ginger, gx, Sol + Mathf.Sin(saut * Mathf.PI) * .28f, Z + Mathf.Lerp(.05f, .18f, saut), L, gingerYaw);
                 Masquer(aspiro);
-                if (saut > 0f && shake <= 0f && u < .8f) shake = 1f;
+                if (saut > 0f && !sautJoue) { sautJoue = true; shake = 1f; ToyAudio.Sfx("miaou", 1f, 1f, 0f); ToyAudio.Sfx("boum", 1f, 1f, 0f); }   // une seule fois
                 float sy = SolA(cx, Z); pos = new Vector3(-(cx + .48f), sy + .15f, Z + .32f); vise = new Vector3(-(cx - .1f), sy + .11f, Z);
                 fov = Mathf.Lerp(42f, 32f, u);
                 break;
             }
+        }
+        // ambiance sonore : moteur d'Aspiro pendant la poursuite, halètements de Cosmo, cœur qui accélère (calé sur la vignette)
+        ToyAudio.Boucle("aspiro_moteur", i == 2 ? .5f : i == 3 ? .7f : i == 4 ? .25f : 0f, i == 3 ? 1.08f : 1f);
+        if (i >= 2 && t >= prochainSouffle) { ToyAudio.Sfx(souffle ? "halete" : "halete2", i == 4 ? .65f : .45f); souffle = !souffle; prochainSouffle = t + (i == 4 ? .22f : .28f); }
+        {
+            float bpm = Mathf.Lerp(80f, 190f, Mathf.Clamp01(t / Total)), ph = Mathf.Repeat(t * bpm / 60f, 1f);
+            float fc = i == 0 ? .35f : i == 1 ? .5f : .85f;
+            if (ph < phCoeur) ToyAudio.Sfx("coeur", fc, 1f, 0f);
+            else if (phCoeur < .22f && ph >= .22f) ToyAudio.Sfx("coeur2", fc * .8f, 1f, 0f);
+            phCoeur = ph;
         }
         // jambes qui moulinent : l'animation de course tourne plus vite que le déplacement (panique)
         if (cosmoAnim && cosmo && cosmo.activeSelf) { cosmoAnim.SetFloat("Speed", Mathf.Max(vit, 1.2f)); cosmoAnim.SetBool("Grounded", true); cosmoAnim.speed = i >= 2 ? 1.45f : 1f; }

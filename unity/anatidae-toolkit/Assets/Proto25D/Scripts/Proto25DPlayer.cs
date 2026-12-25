@@ -911,6 +911,16 @@ public class Proto25DPlayer : MonoBehaviour
         rb.linearVelocity = v; launched = true; carry = false; usedDouble = false; buffer = 0; coyote = 0;
         Jumped?.Invoke(false); if (animator) animator.SetTrigger(HJump);
     }
+    /// Rebond sur la tête d'un boss (façon Mario, 25/12/2026) : hauteur = ratio × saut, élan horizontal gardé, double saut rendu.
+    public void Rebondir(float ratio)
+    {
+        if (!rb || rb.isKinematic) return;
+        if (sliding) StopSlide();
+        float vx = Vector3.Dot(rb.linearVelocity, right);
+        rb.linearVelocity = right * vx + Vector3.up * Mathf.Sqrt(2f * FreeG * jumpHeight * ratio);
+        usedDouble = false; buffer = 0; coyote = 0;
+        Jumped?.Invoke(false); if (animator) animator.SetTrigger(HJump);
+    }
     // dernier sol sûr (hors danger) : on y revient après une brûlure ou une morsure
     readonly System.Collections.Generic.Queue<(float t, Vector3 p)> safeTrail = new System.Collections.Generic.Queue<(float, Vector3)>();
     [System.NonSerialized] public int dangerContacts;

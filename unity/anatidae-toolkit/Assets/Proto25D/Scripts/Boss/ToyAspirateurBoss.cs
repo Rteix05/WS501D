@@ -107,6 +107,11 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
     public string MotRepos => "RECHARGE";
     readonly HashSet<Proto25DPlayer> dejaTouche = new HashSet<Proto25DPlayer>();   // un seul coup par glissade
     public string Etat => state.ToString();
+    /// Sorti de sa cachette (intro comprise) et pas encore K.O. : musique de boss, mur du salon (ToyBossArene).
+    public static ToyAspirateurBoss Inst => inst;
+    public bool Reveille => state != S.Dort;
+    /// Un jouet arrive au mur du salon sans l'avoir réveillé (passé par en haut) : il sort quand même.
+    public void Reveiller() { if (state == S.Dort && !ToyRoomTransition.Playing && !ToyBoss.CinematicPlaying && ToyScreens.InGame) StartCoroutine(Intro()); }
 
     void Start()
     {
@@ -152,7 +157,7 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
             if (!ToyRoomTransition.Playing && !ToyBoss.CinematicPlaying && Triggered()) StartCoroutine(Intro());
             return;
         }
-        if (ToyBoss.CinematicPlaying) return;                              // une autre cinématique : il attend
+        if (ToyBoss.CinematicPlaying && state != S.Vaincu) return;         // une autre cinématique : il attend (K.O. : il continue de s'éteindre)
         if (combat && Combat(dt)) return;                                  // recharge ou K.O. : géré par Combat
 
         float s = Along(transform.position);
@@ -251,7 +256,10 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
         if (state == S.Vaincu)                                              // K.O. : penché, yeux éteints, il fume
         {
             eyes = Mathf.MoveTowards(eyes, 0f, dt * 0.8f);
-            Pose(-8f, 18f * Mathf.Clamp01(stateT / 0.6f), 0, 0);
+            // (24/12/2026) cinématique de K.O. : il titube puis se retourne sur le dos, comme une tortue
+            float fl = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((stateT - 0.9f) / 0.45f));
+            float tremble = fl >= 1f ? Mathf.Sin(Time.time * 40f) * 3f * Mathf.Clamp01(2.5f - (stateT - 1.35f)) : 0f;
+            Pose(-8f * (1f - fl), Mathf.Lerp(18f * Mathf.Clamp01(stateT / 0.6f), 176f, fl) + tremble, 0.21f * fl + Mathf.Sin(fl * Mathf.PI) * 0.12f, 0);
             if (Random.value < dt * 6f) psDust.Emit(1);
             return true;
         }

@@ -242,7 +242,7 @@ public class ToyIntroPartie : MonoBehaviour
 
     static readonly string[] Astuces =
     {
-        "Glisse sur Ginger pendant qu'il fait sa toilette : c'est le seul moment où il prend des coups.",
+        "Saute sur la tête de Ginger, ou glisse-lui dessus par derrière : il regagne 1 PV toutes les 45 s.",
         "Passe par-dessus Ginger en double saut ou au grappin : il met du temps à se retourner.",
         "Ne reste jamais immobile près de Ginger : il t'attrape, et la nuit recommence depuis le début.",
         "Aspiro, l'aspirateur-robot, dort sous le canapé du salon. Ses yeux rouges, c'est mauvais signe…",

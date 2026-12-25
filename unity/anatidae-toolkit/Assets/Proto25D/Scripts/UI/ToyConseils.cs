@@ -80,8 +80,8 @@ public class ToyConseils : MonoBehaviour
         foreach (var b in ToyBoss.All)
         {
             if (!b || b.kind != ToyBoss.Kind.Chat || !b.combat) continue;
-            if (b.EnJeu && !gingerVu) { gingerVu = true; Boss("GINGER", "Toutes les 15 s il fait sa toilette : GLISSE-LUI DESSUS (bas en courant) pour le blesser. Le reste du temps, passe par-dessus en double saut ou au grappin, et ne reste jamais immobile !"); }
-            if (b.EnRepos && !gingerReposVu) { gingerReposVu = true; Ajouter("IL SE REPOSE !", "Vite, GLISSE sur Ginger : chaque glissade lui enlève 1 PV.", null, false, true); }
+            if (b.EnJeu && !gingerVu) { gingerVu = true; Boss("GINGER", "SAUTE-LUI SUR LA TÊTE pour le blesser, ou GLISSE-LUI DESSUS PAR DERRIÈRE (bas en courant). Quand il fait sa toilette, la glissade marche de tous les côtés. Il regagne 1 PV toutes les 45 s : enchaîne ! Et ne reste jamais immobile près de lui."); }
+            if (b.EnRepos && !gingerReposVu) { gingerReposVu = true; Ajouter("IL SE REPOSE !", "Vite, GLISSE ou SAUTE sur Ginger : chaque coup lui enlève 1 PV.", null, false, true); }
         }
         if (ToyAspirateurBoss.EnJeu && !aspiVu)
         { aspiVu = true; Boss("ASPIRO", "Toutes les 15 s il se met EN RECHARGE : GLISSE-LUI DESSUS (bas en courant) pour le blesser. Quand il tremble, il attaque : fuis son aspiration, saute sa charge, ne reste pas au-dessus de lui."); }

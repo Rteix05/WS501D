@@ -238,6 +238,8 @@ public class ToyHud : MonoBehaviour
         if (b.Vaincu) { etat = "K.O. !"; ec = Gold; }
         else if (b.EnRepos) { etat = b.TexteRepos; ec = new Color(.55f, 1f, .9f, .75f + .25f * Mathf.Sin(Time.time * 8f)); }
         else { etat = b.MotRepos + " DANS " + Mathf.CeilToInt(b.AvantRepos) + " s"; ec = new Color(.82f, .78f, 1f); }
+        float soin = b is ToyBoss tb ? Time.time - tb.DernierSoin : 99f;                 // Ginger regagne 1 PV (toutes les 45 s)
+        if (soin < 1.6f && !b.Vaincu) { etat = "SE SOIGNE ! +1"; ec = new Color(.5f, 1f, .55f, .7f + .3f * Mathf.Sin(Time.time * 14f)); }
         Txt(new Rect(r.x + 26, r.y + 6, bw - 52, 34), etat, 19, ec, TextAnchor.MiddleRight);
         // jauge
         float gx = r.x + 24, gw = bw - 48, gy = r.y + 46, gh = 24;
@@ -247,6 +249,7 @@ public class ToyHud : MonoBehaviour
         if (fl > 0f)
         {
             Color hc = since < .15f ? Color.white : Color.Lerp(Orange, Red, 1f - fl);
+            if (soin < 1.6f) hc = Color.Lerp(new Color(.45f, 1f, .5f), hc, Mathf.Clamp01((soin - 0.8f) / 0.8f));
             Box(new Rect(gx + 3, gy + 3, Mathf.Max(gh - 6, (gw - 6) * fl), gh - 6), hc, (gh - 6) / 2, Color.clear, 0);
             Box(new Rect(gx + 10, gy + 5, Mathf.Max(4, (gw - 6) * fl - 16), 4), new Color(1, 1, 1, .45f), 2, Color.clear, 0);
         }

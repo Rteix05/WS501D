@@ -49,6 +49,7 @@ Rafael a modifié ta map et ta scène Niveau à sa demande, sur la branche `feat
 - **Manettes téléphone** : `npm start` dans `serveur-manettes/`, puis scanner le QR code de l'écran titre. Depuis le 17/12, la page reprend les écrans de Mathis (Figma « Manette Téléphone - Mathis ») et suit le jeu : choix du jouet, attente, manette, panique, touché, pause, classement.
 - **Persos jouables** : Cosmo, DuckBot, Banane. Clic est « en travaux ».
 - **Boss Ginger** : il sort du pot de whey près du frigo.
+- **Arènes de boss (24/12)** : on ne sort pas de la cuisine sans avoir vaincu Ginger, ni du salon sans Aspiro (`ToyBossArene`). Cinématique de K.O. et musique propre à chaque boss. Depuis le 25/12 : on blesse Ginger en lui sautant sur la tête ou en lui glissant dessus par derrière, il regagne 1 PV toutes les 45 s, et plus de cœurs = game over (la partie recommence).
 - **Cinématiques** de passage entre les pièces.
 
 ## À lire pour avoir le contexte
@@ -69,6 +70,7 @@ Rafael a modifié ta map et ta scène Niveau à sa demande, sur la branche `feat
 | `docs/PROTO25D-CAMERA-GAMEFEEL.md` | **Proto 2,5D Unity (26/11/2026)** : projet passé en **URP**, caméra « diorama » Cinemachine 3 + Splines, rythme ralenti (v6), Animator de Cosmo (clips intégrés), modes Solo/Coop/OUT!. Depuis le 11/12 : écrans (titre, choix du jouet, pause, fin, nom, scores), démo expliquée, manettes téléphone (`ToyPhones`), persos tournés (`rotationY`), Clic « en travaux », map de Rahman avec les corrections de Rafael (13/12) |
 | `docs/trailer/` | **Bande-annonce d'avancement** (30 s, 22/11/2026) : Duck, Cosmo et Agent Banane fuient l'aspirateur-robot (boss) de la chambre au couloir. Scripts pour la refaire dans `blender/trailer/` (voir son `README.md`) |
 | `docs/TRAVAIL-EN-EQUIPE.md` | **Travail à plusieurs sur Unity (10/12/2026)** : projet unique dans le dépôt, Git LFS + UnityYAMLMerge (`outils/config-git-unity.ps1`), scène du proto découpée en Jeu (Rafael) / Niveau (Rahman) / Lumières (Adam), scènes additives, règles d'équipe |
+| `docs/SONS.md` | **Sons et musiques (22/12/2026)** : tout est synthétisé par `ToyAudio.cs` ; pour mettre un vrai son, poser un fichier du même nom dans `Proto25D/Resources/Audio/` (tableau des noms et pistes de la liste de l'équipe) |
 | `docs/UI.md` | *(exploration en pause)* maquettes d'interface B4 |
 
 ## État actuel

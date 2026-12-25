@@ -1,10 +1,10 @@
 /*
  ToyEcransDefaite — écrans quand on perd (18/12/2026).
 
- 1. RETOUR AU POINT DE REPRISE (solo : plus de cœurs ; coop : tous K.O.) — ≈ 3,2 s, par-dessus le jeu :
+ 1. RETOUR AU POINT DE REPRISE (depuis le 25/12 : seulement dans le tuto ; ailleurs, plus de cœurs = game over) — ≈ 3,2 s, par-dessus le jeu :
     flash rouge, « PLUS DE CŒURS ! » qui claque, les 3 cœurs se brisent, puis une carte « RETOUR AU POINT DE REPRISE »
     (nom de la pièce, clé de remontage qui tourne) pendant que le fil ramène le jouet, et les cœurs se remplissent un à un.
- 2. GAME OVER (Ginger attrape un jouet arrêté) — jusqu'au rechargement : écran assombri, bandes rayées rouge et noir
+ 2. GAME OVER (Ginger attrape un jouet arrêté, ou plus de cœurs / tous K.O. depuis le 25/12) — jusqu'au rechargement : écran assombri, bandes rayées rouge et noir
     qui traversent, « GAME OVER » qui claque et tremble, la cause, un résumé de la partie (pièce atteinte, clés, temps)
     et « ON RECOMMENCE DU DÉBUT… » avec une barre.
 
