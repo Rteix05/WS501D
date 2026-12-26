@@ -188,9 +188,12 @@ public class Proto25DPlayer : MonoBehaviour
 
     // ---------- emote : immobile au sol, E (ou rester accroupi 0,4 s sans bouger) ; le moindre mouvement l'annule ----------
     bool emoting; float crouchIdle;
+    /// Podium de victoire (ToyScreens) : le jouet danse sans s'arrêter, même si on appuie sur un bouton.
+    [System.NonSerialized] public bool celebre;
     public string emoteClip = "Gangnam";
     void UpdateEmote(float x)
     {
+        if (celebre) { if (!emoting) { emoting = true; Play(emoteClip, true); } return; }
         bool idle = grounded && !sliding && !grappling && Mathf.Abs(Vector3.Dot(rb.linearVelocity, right)) < 0.08f;
         crouchIdle = idle && InDown() && Mathf.Abs(x) < 0.1f ? crouchIdle + Time.deltaTime : 0f;
         if (!emoting && idle && (EmoteDown() || crouchIdle > 0.4f)) { emoting = true; crouchIdle = -99f; Play(emoteClip, true); }

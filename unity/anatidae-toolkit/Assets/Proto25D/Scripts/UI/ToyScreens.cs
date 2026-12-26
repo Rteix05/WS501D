@@ -17,7 +17,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class ToyScreens : MonoBehaviour
+public partial class ToyScreens : MonoBehaviour
 {
     public enum Screen { Titre, Persos, Jeu, Pause, Fin, Nom, Scores }
     public static Screen Current = Screen.Titre;
@@ -124,6 +124,7 @@ public class ToyScreens : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape)) { QuitToBorne(); return; }
         ReadMouse();
         Lobby();
+        Podium();                                                           // victoire : podium à l'arrivée (ToyScreensPodium.cs)
         // pendant ce qu'on regarde sans jouer (survol de la map, cinématiques, écrans de défaite), l'inactivité ne compte pas
         bool spectacle = ToyIntroPartie.EnCours || ToyBoss.CinematicPlaying || ToyRoomTransition.Playing || ToyEcransDefaite.Actif;
         idle = AnyInput() || spectacle ? 0f : idle + Time.unscaledDeltaTime;
@@ -1215,6 +1216,7 @@ public class ToyScreens : MonoBehaviour
 
     void DrawFin(float W, float t)
     {
+        if (PodiumVisible) { DrawFinPodium(W, t); return; }
         Shade(.55f);
         float a = Mathf.Clamp01((t - shown) * 2f);
         var big = new Rect(W / 2 - 700, 90, 1400, 170);
@@ -1234,6 +1236,7 @@ public class ToyScreens : MonoBehaviour
         int shownScore = Mathf.RoundToInt(score * Mathf.Clamp01((t - shown - .4f) / 1.2f));
         OutF(new Rect(r.x + 50, r.y + 280, 300, 100), "SCORE", fBungee, 34, Gold, 3f, TextAnchor.MiddleLeft);
         OutF(new Rect(r.x + 300, r.y + 270, 410, 120), shownScore.ToString("N0"), fBungee, 76, Gold, 5f, TextAnchor.MiddleRight);
+        DrawRecapCles(new Vector2(W / 2 - 380 - 36 - 390, 390), t);        // bilan des clés à gauche de la carte (ToyScreensPodium)
         if (t - shown > 1.5f) Hint(W, "B1 : continuer");
     }
 

@@ -9,6 +9,10 @@
  • Clé K3 : elle était sous le meuble TV suspendu, dans un interstice de 10 cm (glissade obligatoire, très dur à
    atteindre). Elle passe sur le manteau de la cheminée, côté salon : il faut grimper la cheminée pour l'avoir.
  • Clé K1 : elle était sous le canapé, pile sur Aspiro (il dort là). Elle passe sur la table basse (on y monte par le pouf).
+
+ Couloir du bas (26/12/2026) :
+ • Clé K3 « dans le carton DONS » : depuis que le carton est un bloc plein (13/12), elle était enfermée dedans,
+   inatteignable. Elle passe sur le carton, au-dessus des rabats ouverts (X 24,90) : on y monte par les cartons 3 et 4.
 */
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -45,6 +49,11 @@ public static class ToyCorrectifsNiveau
             {
                 k.transform.position = new Vector3(-46.26f, -2.04f, -2.15f);
                 k.label = "K1 sur la table basse"; k.name = "Cle_SAL_K1 sur la table basse";
+            }
+            else if (k.name.StartsWith("Cle_CI_K3"))
+            {
+                k.transform.position = new Vector3(-24.90f, -1.00f, -2.15f);   // dessus du carton des DONS (y -1.10)
+                k.label = "K3 sur le carton DONS"; k.name = "Cle_CI_K3 sur le carton DONS";
             }
     }
 

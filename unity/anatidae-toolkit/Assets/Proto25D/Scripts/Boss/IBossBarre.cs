@@ -7,6 +7,8 @@ public interface IBossBarre
     float PvLisse { get; }
     float PvFantome { get; }
     float DernierCoup { get; }
+    /// Dernier soin (+1 PV toutes les 45 s) : la barre passe au vert
+    float DernierSoin { get; }
     bool EnRepos { get; }
     bool Vaincu { get; }
     /// 0..1 du repos restant

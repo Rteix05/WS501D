@@ -80,7 +80,7 @@ public partial class ToyAudio
             }
             etatA = e;
             Boucle("aspiro_aspire", jeu && e == "Aspiration" ? 0.85f * pr : 0f);
-            if (asp.DernierCoup != aCoup) { if (asp.DernierCoup > 0f && jeu && !asp.Vaincu) { Sfx("aspiro_coup", 0.9f); Sfx("coup_boss", 0.6f); } aCoup = asp.DernierCoup; }
+            if (asp.DernierCoup != aCoup) { if (asp.DernierCoup > 0f && jeu && !asp.Vaincu) { Sfx("aspiro_coup", 0.9f); Sfx("coup_boss", 0.6f); if (asp.DernierCoupDessus) Sfx("ecrase", 0.9f); } aCoup = asp.DernierCoup; }
         }
     }
 

@@ -238,7 +238,7 @@ public class ToyHud : MonoBehaviour
         if (b.Vaincu) { etat = "K.O. !"; ec = Gold; }
         else if (b.EnRepos) { etat = b.TexteRepos; ec = new Color(.55f, 1f, .9f, .75f + .25f * Mathf.Sin(Time.time * 8f)); }
         else { etat = b.MotRepos + " DANS " + Mathf.CeilToInt(b.AvantRepos) + " s"; ec = new Color(.82f, .78f, 1f); }
-        float soin = b is ToyBoss tb ? Time.time - tb.DernierSoin : 99f;                 // Ginger regagne 1 PV (toutes les 45 s)
+        float soin = Time.time - b.DernierSoin;                                          // le boss regagne 1 PV (toutes les 45 s)
         if (soin < 1.6f && !b.Vaincu) { etat = "SE SOIGNE ! +1"; ec = new Color(.5f, 1f, .55f, .7f + .3f * Mathf.Sin(Time.time * 14f)); }
         Txt(new Rect(r.x + 26, r.y + 6, bw - 52, 34), etat, 19, ec, TextAnchor.MiddleRight);
         // jauge

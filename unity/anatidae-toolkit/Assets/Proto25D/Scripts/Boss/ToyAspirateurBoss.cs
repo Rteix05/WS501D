@@ -18,6 +18,13 @@
  pendant 8 s (yeux faibles qui clignotent, il ne bouge plus) : une glissade sur lui lui enlève 1 PV, et la recharge
  restante tombe à 3 s. À 0 PV : K.O. (il fume, penché, yeux éteints) et le salon est tranquille.
 
+ COMBAT (25/12/2026, aligné sur Ginger) :
+   • SAUT SUR LE BOUTON : retomber sur le gros bouton du dessus (point faible, il clignote en jaune) lui enlève 1 PV
+     à tout moment, sauf pendant le geyser. Le jouet rebondit façon Mario.
+   • GLISSADE PAR DERRIÈRE : hors recharge, une glissade dans son dos le touche ; en recharge, de tous les côtés.
+   • Touché hors recharge : SONNÉ 1,2 s (étincelles, yeux qui tournent, inoffensif), puis il repart.
+   • Il regagne 1 PV toutes les 45 s tant qu'il est blessé, rien d'autre ne le soigne.
+
  Les dégâts passent par ToyPartyManager.HurtByDanger (PV et fil en solo/coop, OUT! en versus).
  Coordonnées : X Blender le long du couloir (Unity x = −X).
 */
@@ -56,17 +63,24 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
     public int pvMax = 6;
     public float intervalleRepos = 15f, dureeRepos = 8f, reposApresDegat = 3f, invulnerable = 0.6f;
     [Tooltip("Distance (le long du couloir) à laquelle une glissade le touche")] public float porteeGlissade = 0.26f;
+    [Tooltip("Saut sur le bouton et glissade par derrière aussi hors recharge (25/12/2026)")] public bool coupsHorsRepos = true;
+    [Tooltip("Regagne 1 PV toutes les … s tant qu'il est blessé (0 = jamais)")] public float soinIntervalle = 45f;
+    [Tooltip("Touché hors recharge : sonné (inoffensif) pendant … s")] public float etourdiApresCoup = 1.2f;
+    [Tooltip("Hauteur du dessus (bouton) au-dessus du sol (m)")] public float hauteurDessus = 0.18f;
+    [Tooltip("Rayon du robot le long du couloir (m)")] public float rayon = 0.17f;
+    [Tooltip("Temps de réaction avant un demi-tour (s) : on peut lui glisser dans le dos")] public float reactionDemiTour = 0.6f;
 
-    enum S { Dort, Intro, Patrouille, Poursuite, Annonce, Aspiration, Charge, Geyser, Recul, Repos, Vaincu }
+    enum S { Dort, Intro, Patrouille, Poursuite, Annonce, Aspiration, Charge, Geyser, Recul, Repos, Sonne, Vaincu }
     S state = S.Dort, nextAttack;
-    float stateT, facing = -1f, patrolDir = 1f, cooldown, floorY, laneZ, spin, chargeLeft;
+    float stateT, facing = -1f, patrolDir = 1f, cooldown, floorY, laneZ, spin, chargeLeft, demiTourT;
     bool introDone;
     Vector3 R = Vector3.left, D = Vector3.back;   // axe du couloir (X Blender croissant) et profondeur
     Proto25DPlayer target;
     readonly Dictionary<Proto25DPlayer, float> hurtAt = new Dictionary<Proto25DPlayer, float>();
 
     // effets
-    ParticleSystem psDust, psSuck, psTrail, psGeyser, psPuff; Light eyeLight; Material psMat;
+    ParticleSystem psDust, psSuck, psTrail, psGeyser, psPuff, psSparks; Light eyeLight; Material psMat;
+    readonly List<Material> boutonMats = new List<Material>();   // bouton du dessus : le point faible, il clignote
     readonly List<Material> eyeMats = new List<Material>(); readonly List<Color> eyeBase = new List<Color>();
     readonly List<(Transform t, Vector3 p, Quaternion r, int group)> cushions = new List<(Transform, Vector3, Quaternion, int)>();
     readonly Dictionary<int, Vector3> cushionCenter = new Dictionary<int, Vector3>();   // centre de chaque coussin (l'origine des objets est à l'origine du monde)
@@ -80,7 +94,7 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
 
     // ---- combat (IBossBarre, lu par la barre du HUD)
     static ToyAspirateurBoss inst;
-    int pv; float cycleT, reposReste, invulJusqua, coupT;
+    int pv; float cycleT, reposReste, invulJusqua, coupT, soinT;
     public static ToyAspirateurBoss Barre
     {
         get
@@ -99,11 +113,14 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
     public float PvLisse { get; private set; } = 1f;
     public float PvFantome { get; private set; } = 1f;
     public float DernierCoup { get; private set; } = -9f;
+    public float DernierSoin { get; private set; } = -9f;
+    /// Le dernier coup venait d'un saut sur le bouton (son « écrasé »)
+    public bool DernierCoupDessus { get; private set; }
     public bool EnRepos => state == S.Repos;
     public bool Vaincu => state == S.Vaincu;
     public float Repos01 => state == S.Repos ? Mathf.Clamp01(reposReste / Mathf.Max(0.01f, dureeRepos)) : 0f;
     public float AvantRepos => Mathf.Max(0f, intervalleRepos - cycleT);
-    public string TexteRepos => "EN RECHARGE · GLISSE-LUI DESSUS !";
+    public string TexteRepos => "EN RECHARGE · GLISSE OU SAUTE SUR LE BOUTON !";
     public string MotRepos => "RECHARGE";
     readonly HashSet<Proto25DPlayer> dejaTouche = new HashSet<Proto25DPlayer>();   // un seul coup par glissade
     public string Etat => state.ToString();
@@ -139,6 +156,7 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
         else { state = S.Patrouille; transform.position = At(xSortie); eyes = 1f; }
         stateT = 0f; cooldown = 1.5f; spin = 0f; Active = introDone;
         pv = pvMax; PvLisse = PvFantome = 1f; cycleT = 0f; reposReste = 0f; invulJusqua = 0f; coupT = 0f; DernierCoup = -9f;
+        soinT = 0f; DernierSoin = -9f; avant.Clear();
         Pose(0, 0, 0, 0);
     }
 
@@ -148,6 +166,7 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
         if (Proto25DPlayer.All.Count > 0) { R = Proto25DPlayer.All[0].right; D = Proto25DPlayer.All[0].depth; }
         float dt = Time.deltaTime; stateT += dt;
         UpdateEyes(dt);
+        UpdateBouton();
         if (state == S.Intro) return;
         if (ToyScreens.InLobby || !ToyScreens.InGame) { Pose(0, 0, 0, 0); return; }
 
@@ -175,9 +194,16 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
             case S.Poursuite:
                 if (!target) { Go(S.Patrouille); break; }
                 bool perched = dy > 0.22f;
+                if (cooldown <= 0f && perched && dy < hauteurGeyser && Mathf.Abs(d) < 0.12f) { StartAttack(S.Geyser, d); break; }
+                // (25/12/2026) jouet dans son dos : il met un instant à faire demi-tour (on peut lui glisser dans le dos)
+                if (Mathf.Abs(d) > 0.05f && Mathf.Sign(d) != facing)
+                {
+                    demiTourT += dt;
+                    if (demiTourT < reactionDemiTour) { Move(facing, vitessePoursuite * 0.35f, dt); Pose(0, Mathf.Sin(Time.time * 30f) * 2f, Wobble(9f, 0.003f), -25f * (demiTourT / reactionDemiTour)); break; }
+                }
+                demiTourT = 0f;
                 if (cooldown <= 0f)
                 {
-                    if (perched && dy < hauteurGeyser && Mathf.Abs(d) < 0.12f) { StartAttack(S.Geyser, d); break; }
                     if (!perched && Mathf.Abs(d) < 0.95f) { StartAttack(S.Aspiration, d); break; }
                     if (!perched && Mathf.Abs(d) < 2.6f) { StartAttack(S.Charge, d); break; }
                     if (perched && dy < hauteurAspiration && Mathf.Abs(d) < porteeAspiration && Mathf.Abs(d) > 0.35f) { StartAttack(S.Aspiration, d); break; }
@@ -263,6 +289,30 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
             if (Random.value < dt * 6f) psDust.Emit(1);
             return true;
         }
+        // soin : 1 PV toutes les « soinIntervalle » secondes tant qu'il est blessé, rien d'autre (25/12/2026)
+        if (soinIntervalle > 0f && pv < pvMax)
+        {
+            soinT += dt;
+            if (soinT >= soinIntervalle) { soinT = 0f; pv++; DernierSoin = Time.time; ToyAudio.Sfx("boss_soin", 0.8f); }
+        }
+        else soinT = 0f;
+
+        // coups : saut sur le bouton, glissade (recharge : de tous les côtés ; sinon par derrière)
+        if (Time.time >= invulJusqua) Coups();
+        Retenir();
+        if (state == S.Vaincu) return true;
+
+        if (state == S.Sonne)                                               // SONNÉ : il tourne sur place, yeux qui clignotent, inoffensif
+        {
+            float k = Mathf.Clamp01(1f - stateT / etourdiApresCoup);
+            eyes = 0.3f + 0.7f * (Mathf.Sin(Time.time * 18f) > 0f ? 1f : 0f);
+            float hit = Mathf.Max(0f, coupT -= dt) / 0.45f;
+            Pose(-6f * hit, Mathf.Sin(Time.time * 9f) * 9f * k, 0.03f * hit, Mathf.Sin(Time.time * 4f) * 35f * k);
+            if (Random.value < dt * 10f * k) psSparks.Emit(1);
+            if (stateT > etourdiApresCoup) Finish();
+            return true;
+        }
+
         if (state != S.Repos)
         {
             cycleT += dt;
@@ -272,35 +322,67 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
             Go(S.Repos); reposReste = dureeRepos; coupT = 0f; psDust.Emit(10);
         }
 
-        // EN RECHARGE : immobile, yeux faibles qui clignotent (batterie faible) ; une glissade sur lui le blesse
+        // EN RECHARGE : immobile, yeux faibles qui clignotent (batterie faible)
         reposReste -= dt; coupT -= dt;
         eyes = 0.18f + 0.22f * (Mathf.Sin(Time.time * 6f) > 0f ? 1f : 0f);
-        float hit = Mathf.Max(0f, coupT) / 0.45f;
-        Pose(-5f + 12f * hit, Mathf.Sin(Time.time * 60f) * 10f * hit, 0.003f * Mathf.Abs(Mathf.Sin(Time.time * 3f)), 0);
-        if (reposReste <= 0f) { cycleT = 0f; eyes = 1f; cooldown = 1f; psDust.Emit(12); Pose(0, 0, 0, 0); Go(S.Poursuite); return true; }
-        if (Time.time < invulJusqua) return true;
+        float h2 = Mathf.Max(0f, coupT) / 0.45f;
+        Pose(-5f + 12f * h2, Mathf.Sin(Time.time * 60f) * 10f * h2, 0.003f * Mathf.Abs(Mathf.Sin(Time.time * 3f)), 0);
+        if (reposReste <= 0f) { cycleT = 0f; eyes = 1f; cooldown = 1f; psDust.Emit(12); Pose(0, 0, 0, 0); Go(S.Poursuite); }
+        return true;
+    }
+
+    /// Saut sur le bouton : le jouet tombe, au-dessus de lui (pas pendant le geyser : la colonne le repousse).
+    bool Ecrase(Proto25DPlayer p, float da, float dy)
+        => (coupsHorsRepos || state == S.Repos) && state != S.Geyser && !p.IsGrounded && !p.IsGrappling && p.Velocity.y < 0.05f
+           && dy > hauteurDessus * 0.45f && dy < hauteurDessus + 0.12f && Mathf.Abs(da) < rayon + 0.03f;
+    bool Glisse(Proto25DPlayer p, float da, float dy)
+    {
+        if (!p.IsSliding || Mathf.Abs(da) > porteeGlissade || dy > 0.15f) return false;
+        if (state == S.Repos) return true;
+        if (!coupsHorsRepos) return false;
+        // par derrière : le jouet est dans son dos (ou contre lui) et glisse vers lui
+        return da * facing < 0.04f && Vector3.Dot(p.Velocity, R) * facing > 0.05f;
+    }
+    /// Position de chaque jouet à l'image précédente : une chute rapide ou une image qui saccade (WebGL) peut traverser
+    /// la fenêtre « au-dessus de lui » entre deux images ; on compare donc avant / après (comme Ginger).
+    readonly Dictionary<Proto25DPlayer, Vector3> avant = new Dictionary<Proto25DPlayer, Vector3>();   // (dy, vy, en l'air)
+    void Retenir() { foreach (var p in Proto25DPlayer.All) if (p) avant[p] = new Vector3(p.transform.position.y - floorY, p.Velocity.y, p.IsGrounded ? 0f : 1f); }
+    bool RetombeDessus(Proto25DPlayer p, float da, float dy)
+    {
+        if (Ecrase(p, da, dy)) return true;
+        if (!(coupsHorsRepos || state == S.Repos) || state == S.Geyser || !avant.TryGetValue(p, out var a)) return false;
+        return a.z > 0.5f && a.y < 0.05f && a.x > hauteurDessus * 0.6f && dy <= hauteurDessus + 0.12f && dy > -0.04f && Mathf.Abs(da) < rayon + 0.05f;
+    }
+
+    void Coups()
+    {
         var party = ToyPartyManager.Instance; float me = Along(transform.position);
         foreach (var p in Proto25DPlayer.All)
         {
             if (party && !party.InPlay(p)) continue;
-            if (!p.IsSliding) { dejaTouche.Remove(p); continue; }
-            if (dejaTouche.Contains(p)) continue;
             Vector3 q = p.transform.position;
-            if (Mathf.Abs(Along(q) - me) > porteeGlissade || q.y - floorY > 0.15f) continue;
-            dejaTouche.Add(p);
-            pv = Mathf.Max(0, pv - 1); DernierCoup = Time.time; invulJusqua = Time.time + invulnerable;
-            ToyCameraManager.Shake(transform.position, 0.008f); ToyCameraManager.Kick(-2f);
-            psDust.Emit(20); coupT = 0.45f;
-            if (pv <= 0) { Go(S.Vaincu); Active = false; ToyCameraManager.Shake(transform.position, 0.014f); psDust.Emit(40); return true; }
-            reposReste = Mathf.Min(reposReste, reposApresDegat);
-            break;
+            float da = Along(q) - me, dy = q.y - floorY;
+            bool dessus = RetombeDessus(p, da, dy);
+            bool glisse = !dessus && Glisse(p, da, dy);
+            if (!glisse) dejaTouche.Remove(p);
+            if (!dessus && (!glisse || dejaTouche.Contains(p))) continue;
+            if (glisse) dejaTouche.Add(p);                                  // un seul coup par glissade
+            pv = Mathf.Max(0, pv - 1); DernierCoup = Time.time; DernierCoupDessus = dessus; invulJusqua = Time.time + invulnerable;
+            hurtAt[p] = Time.time;                                          // le jouet qui frappe ne se blesse pas au même instant
+            ToyCameraManager.Shake(transform.position, dessus ? 0.011f : 0.008f); ToyCameraManager.Kick(-2f);
+            psDust.Emit(20); psSparks.Emit(dessus ? 26 : 18); coupT = 0.45f; eyes = 2.5f;
+            if (dessus) p.Rebondir(0.85f);                                  // façon Mario : on rebondit sur le bouton
+            Rate(psSuck, 0); Rate(psTrail, 0); Rate(psGeyser, 0); spin = 0f;
+            if (pv <= 0) { Go(S.Vaincu); Active = false; ToyCameraManager.Shake(transform.position, 0.014f); psDust.Emit(40); psSparks.Emit(40); return; }
+            if (state == S.Repos) reposReste = Mathf.Min(reposReste, reposApresDegat);
+            else { Go(S.Sonne); coupT = 0.45f; facing = da == 0f ? facing : Mathf.Sign(da); }
+            return;
         }
-        return true;
     }
 
     float Wobble(float f, float a) => a * Mathf.Abs(Mathf.Sin(Time.time * f));
 
-    void Go(S st) { state = st; stateT = 0f; if (st == S.Geyser) geyserHit = false; }
+    void Go(S st) { state = st; stateT = 0f; demiTourT = 0f; if (st == S.Geyser) geyserHit = false; }
     void StartAttack(S a, float d) { facing = Mathf.Sign(d == 0 ? facing : d); nextAttack = a; chargeLeft = 2.2f; Go(S.Annonce); }
     void Finish() { cooldown = Random.Range(pauseEntreAttaques.x, pauseEntreAttaques.y); eyes = 1f; Pose(0, 0, 0, 0); Go(S.Poursuite); }
 
@@ -414,6 +496,22 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
             bool jeu = state != S.Intro && state != S.Dort;                // en jeu : une flaque rouge au sol le trahit derrière les meubles
             eyeLight.intensity = Mathf.Clamp(v, 0f, 1.6f) * (jeu ? 0.22f : Apercu && state == S.Dort ? 0.35f : 0.10f); eyeLight.range = jeu ? 0.65f : 0.45f; eyeLight.enabled = v > 0.01f;
         }
+    }
+
+    /// Le bouton du dessus est le point faible : il clignote en jaune quand on peut sauter dessus, fort quand il est sonné ou en recharge.
+    void UpdateBouton()
+    {
+        if (boutonMats.Count == 0) return;
+        bool jeu = state != S.Dort && state != S.Intro && state != S.Vaincu && ToyScreens.InGame && !ToyScreens.InLobby;
+        float k = 0f;
+        if (jeu)
+        {
+            bool ouvert = state == S.Repos || state == S.Sonne;
+            k = state == S.Geyser ? 0.15f : ouvert ? 1.6f + 1.2f * Mathf.Abs(Mathf.Sin(Time.time * 9f)) : 0.6f + 0.9f * Mathf.Abs(Mathf.Sin(Time.time * 3.2f));
+            if (Time.time - DernierCoup < 0.25f) k = 4f;
+        }
+        Color c = new Color(1f, 0.82f, 0.15f);
+        foreach (var m in boutonMats) if (m) m.SetColor("_EmissionColor", c * k);
     }
 
     // ------------------------------------------------------------------ cinématique
@@ -597,6 +695,9 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
         psGeyser = Ps("Fx_Geyser", transform, Vector3.up * 0.09f, Quaternion.Euler(-90, 0, 0), dust, new Vector2(0.05f, 0.12f), new Vector2(0.45f, 0.6f), new Vector2(2.2f, 2.8f), ParticleSystemShapeType.Cone, 7f, 0.05f, 0.2f);
 
         foreach (var ps in new[] { psSuck, psGeyser }) { var lv = ps.limitVelocityOverLifetime; lv.enabled = false; }   // jets nets : pas de freinage
+        // étincelles quand on le frappe (jaunes, retombent)
+        psSparks = Ps("Fx_Etincelles", transform, Vector3.up * (hauteurDessus + 0.02f), Quaternion.Euler(-90, 0, 0), new Color(1f, 0.85f, 0.3f), new Vector2(0.012f, 0.028f), new Vector2(0.25f, 0.5f), new Vector2(0.8f, 1.8f), ParticleSystemShapeType.Hemisphere, 0f, 0.05f, 1.6f);
+        { var lv = psSparks.limitVelocityOverLifetime; lv.enabled = false; var sz = psSparks.sizeOverLifetime; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 1f, 1, 0.2f)); }
 
         // lumière rouge des yeux (sous le canapé, on ne voit qu'elle)
         var lg = new GameObject("Lumiere_Yeux"); lg.transform.SetParent(transform, false); lg.transform.localPosition = new Vector3(0, 0.08f, 0) - D * 0.12f;
@@ -608,6 +709,7 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
                 var ms = r.materials;                                             // copies : on n'abîme pas les matériaux partagés
                 foreach (var m in ms)
                 {
+                    if (m && r.name == "TopButtonGlow") { m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; boutonMats.Add(m); continue; }
                     if (!m || !(m.name.Contains("GlowRed") || m.name.Contains("EyeCore"))) continue;
                     m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
                     var c = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.color;

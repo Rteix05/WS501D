@@ -22,7 +22,7 @@ public class ToyBossArene : MonoBehaviour
 
     static ToyBossArene inst;
     readonly Arene cuisine = new Arene { nom = "GINGER", x = 43.35f, conseil = "Saute-lui sur la tête, ou glisse-lui dessus par derrière !" };
-    readonly Arene salon = new Arene { nom = "ASPIRO", x = 59.40f, conseil = "Glisse-lui dessus quand il est en recharge !" };
+    readonly Arene salon = new Arene { nom = "ASPIRO", x = 59.40f, conseil = "Saute sur son bouton jaune, ou glisse-lui dans le dos !" };
     ToyBoss ginger; ToyAspirateurBoss aspiro; float cherche;
     static Texture2D rayures, etoile;
 

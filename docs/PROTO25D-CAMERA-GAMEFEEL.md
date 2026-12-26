@@ -528,6 +528,7 @@ Script `Scripts/UI/ToyIntroPartie.cs`, qui démarre seul et reste entre les scè
   - les deux montants de la cheminée deviennent des blocs pleins (collision) jusqu'au manteau : on y monte avec GRIMPER, puis on continue vers la bibliothèque ;
   - la K1 était sous le canapé, pile sur Aspiro : elle passe sur la table basse (x −46,26, y −2,04), on y monte par le pouf ;
   - **à reporter par Rahman** dans sa scène ou dans `rework_layout.py`, puis supprimer la ligne dans `ToyCorrectifsNiveau`.
+- **Couloir du bas : clé K3 sortie du carton DONS** (26/12, même script) : depuis que le carton est un bloc plein (13/12), la clé « dans le carton DONS » était enfermée dedans. Elle est posée sur le carton, entre les rabats ouverts (x −24,90, y −1,00) : on y monte depuis la console d'entrée par l'escalier de cartons (marches de 22 cm). À reporter par Rahman de la même façon.
 - **Clés mises en évidence** (19/12, `ToyKey`) : clé et halo agrandis (×1,45), halo qui respire plus fort, petit rebond, et une colonne de lumière dorée verticale centrée sur la clé (quad additif tourné vers la caméra), visible même quand la clé est au bord du cadre.
 - **Survol** : repères agrandis (anneau, onde, étiquette dorée « CLÉ ! » avec une flèche qui rebondit) et un plan large du salon (arrêt de 1,6 s) qui montre ses 3 clés avant le plan d'Aspiro.
 - **Survol de la map : les clés sont repérées** (19/12) : chaque clé à l'image a un anneau doré qui pulse et l'étiquette « CLÉ » (les clés déjà prises ne sont pas montrées). `ToyKey.Tous` liste les clés.
@@ -653,3 +654,20 @@ Demande : « la musique de boss doit être totalement différente de la musique 
   - Aspiro : **électro en demi-tempo** (140 bpm), grosse caisse lourde, une seule claque par mesure, shaker, basse « wobble » (filtre résonant qui bat de plus en plus vite), sub-basse, tirs laser, bips de robot, turbine qui monte (13,7 s).
 - Conseils mis à jour (rappel du mur, conseil de boss, astuce de chargement, état « AU REPOS · GLISSE OU SAUTE-LUI DESSUS ! »).
 - **Vérifié en Play** : saut sur la tête (6 → 5 PV, rebond), glissade par derrière hors repos (−1 PV, Ginger sonné), soin après 45 s avec la barre verte, GAME OVER au dernier cœur puis rechargement. Console sans erreur.
+
+## Combat contre Aspiro et podium de victoire (25/12/2026)
+- **Aspiro, mêmes règles que Ginger** (`ToyAspirateurBoss.cs`) :
+  - **saut sur le bouton** : retomber sur le gros bouton du dessus lui enlève 1 PV à tout moment, sauf pendant le geyser. Le jouet rebondit. Le bouton (`TopButtonGlow` du modèle) est le point faible : il clignote en jaune, fort quand Aspiro est sonné ou en recharge, éteint pendant le geyser ;
+  - **glissade dans le dos** hors recharge ; en recharge, de tous les côtés (comme avant) ;
+  - touché hors recharge, il est **sonné** 1,2 s (inoffensif, étincelles, il tourne sur place) puis reprend la poursuite ;
+  - **demi-tour retardé** de 0,6 s quand le jouet passe dans son dos (avant, il se retournait instantanément et la glissade par derrière était impossible) ;
+  - **soin** : +1 PV toutes les 45 s tant qu'il est blessé (barre verte « SE SOIGNE ! +1 », comme Ginger) ;
+  - même détection robuste aux saccades que Ginger (comparaison avec l'image précédente). Réglages : `coupsHorsRepos`, `soinIntervalle`, `etourdiApresCoup`, `hauteurDessus`, `rayon`, `reactionDemiTour`.
+- **Podium de victoire** (`UI/ToyScreensPodium.cs`, `ToyScreens` devient `partial`) : quand les jouets sortent de la maison (fin gagnée), un podium à trois marches (or au centre, argent à gauche, bronze à droite) se construit sur le sol, là où le premier jouet est arrivé.
+  - Les jouets montent dans l'ordre d'arrivée et dansent (emote, `Proto25DPlayer.celebre`).
+  - Les places libres reviennent aux boss vaincus, en petit : Ginger fait sa toilette, Aspiro est posé de travers, yeux éteints, avec l'étiquette « VAINCU ».
+  - Confettis, deux projecteurs et un contre-jour, caméra qui s'approche puis tourne doucement ; titre « DEHORS ! », numéros sur les marches, noms au-dessus des têtes, score en bas.
+  - Le podium reste en fond pendant la saisie du nom et le top 10 ; tout disparaît au rechargement. Défaite à l'aube : ancien écran de fin, sans podium.
+- **Vérifié en Play** : saut sur le bouton (en recharge et hors recharge → sonné puis poursuite), rebond du jouet, glissade dans le dos hors recharge (−1 PV, il se retourne), soin 4 → 5 PV, podium au bout du jardin avec Cosmo, Ginger et Aspiro, passage à l'écran du nom avec le podium en fond. Compilation sans erreur.
+
+- **26/12 : bilan des clés et retouches du podium.** Sur l'écran de fin (avec ou sans podium), un panneau à gauche liste les clés pièce par pièce : clés ramassées en or, clés oubliées grisées, points gagnés (+ 250 par clé, déjà comptés dans le score), total « x / y » et nombre de clés oubliées (`DrawRecapCles`, `ToyScreensPodium.cs`). Pendant le podium, les clés pas ramassées et les flaques du jardin proches sont cachées (la flaque `JD_Flaque_1` faisait une tache sombre devant la caméra) ; libellé « SCORE » décollé du liseré de la carte.

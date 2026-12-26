@@ -84,8 +84,8 @@ public class ToyConseils : MonoBehaviour
             if (b.EnRepos && !gingerReposVu) { gingerReposVu = true; Ajouter("IL SE REPOSE !", "Vite, GLISSE ou SAUTE sur Ginger : chaque coup lui enlève 1 PV.", null, false, true); }
         }
         if (ToyAspirateurBoss.EnJeu && !aspiVu)
-        { aspiVu = true; Boss("ASPIRO", "Toutes les 15 s il se met EN RECHARGE : GLISSE-LUI DESSUS (bas en courant) pour le blesser. Quand il tremble, il attaque : fuis son aspiration, saute sa charge, ne reste pas au-dessus de lui."); }
-        if (ToyAspirateurBoss.EnRechargeStatic && !aspiReposVu) { aspiReposVu = true; Ajouter("IL RECHARGE !", "Vite, GLISSE sur Aspiro : chaque glissade lui enlève 1 PV.", null, false, true); }
+        { aspiVu = true; Boss("ASPIRO", "Son point faible : le GROS BOUTON JAUNE sur le dessus. SAUTE DESSUS, ou GLISSE-LUI DANS LE DOS (bas en courant). En recharge, la glissade marche de tous les côtés. Quand il tremble, il attaque : fuis son aspiration, saute sa charge, et méfie-toi du geyser sous toi. Il regagne 1 PV toutes les 45 s."); }
+        if (ToyAspirateurBoss.EnRechargeStatic && !aspiReposVu) { aspiReposVu = true; Ajouter("IL RECHARGE !", "Vite : SAUTE SUR SON BOUTON ou GLISSE sur lui, chaque coup lui enlève 1 PV.", null, false, true); }
 
         // ---- zones
         var party = ToyPartyManager.Instance;
