@@ -252,6 +252,16 @@ public partial class ToyScreens
                 Box(r, new Color(.08f, .06f, .18f, .9f), 27, pl.col, 4);
                 TF(new Rect(r.x, r.y + 2, r.width, 50), pl.nom, fBungee, pl.estBoss ? 22 : 26, pl.estBoss ? Muted : Cream);
                 if (pl.estBoss) TF(new Rect(r.x, r.y + 40, r.width, 26), "VAINCU", fMono, 17, Red);
+                else if (pl.joueur && pl.joueur.EmoteNom != "")                // emote en cours, à changer (29/12/2026)
+                {
+                    var p = pl.joueur; bool plusieurs = p.EmoteCount > 1;
+                    float pop = 1f + .25f * Mathf.Clamp01(1f - (t - p.EmoteNomT) * 4f);
+                    var re = new Rect(r.center.x - 130, r.yMax + 6, 260, 34);
+                    var me = GUI.matrix; Sca(Vector2.one * pop, re.center);
+                    Box(re, new Color(.05f, .03f, .12f, .8f), 17, pl.col, 2);
+                    TF(re, plusieurs ? "<  " + p.EmoteNom + "  >" : p.EmoteNom, fMono, 17, Gold);
+                    GUI.matrix = me;
+                }
                 GUI.matrix = mm;
             }
         }
@@ -269,7 +279,29 @@ public partial class ToyScreens
         OutF(new Rect(c.x + 640, c.y + 22, 360, 96), shownScore.ToString("N0"), fBungee, 68, Gold, 5f, TextAnchor.MiddleRight);
         TF(new Rect(c.x + 650, c.y + 16, 200, 34), "SCORE", fMono, 18, Gold, TextAnchor.MiddleLeft);
         DrawRecapCles(new Vector2(36, 250), t);
-        if (t - shown > 1.5f) Hint(W, "B1 : continuer");
+        bool emotes = false; foreach (var pl in places) if (pl != null && pl.joueur && pl.joueur.EmoteCount > 1) emotes = true;
+        if (t - shown > 1.5f) Hint(W, emotes ? "B1 : continuer     ·     GAUCHE / DROITE ou B3 : changer d'emote" : "B1 : continuer");
+    }
+
+    // ------------------------------------------------------------------ en partie : nom de l'emote au-dessus du jouet (29/12/2026)
+    void DrawBullesEmote(float t, float k)
+    {
+        var cam = Camera.main; if (!cam) return;
+        foreach (var p in Proto25DPlayer.All)
+        {
+            if (!p || !p.IsEmoting || p.celebre || p.EmoteNom == "") continue;
+            float age = t - p.EmoteNomT; if (age > 2.2f) continue;
+            Vector2 h = Gui(cam, p.transform.position + Vector3.up * (p.height + .07f), k);
+            if (h.x < -500) continue;
+            float pop = Ease(Mathf.Clamp01(age * 6f)) * Mathf.Clamp01((2.2f - age) * 4f);
+            bool plusieurs = p.EmoteCount > 1;
+            var r = new Rect(h.x - 150, h.y - 64 - 12 * Ease(Mathf.Clamp01(age * 3f)), 300, plusieurs ? 62 : 44);
+            var m = GUI.matrix; Sca(Vector2.one * Mathf.Max(.01f, pop), new Vector2(r.center.x, r.yMax));
+            Box(r, new Color(.08f, .06f, .18f, .9f), 22, p.playerIndex == 1 ? Teal : Gold, 3);
+            TF(new Rect(r.x, r.y + 3, r.width, 38), p.EmoteNom, fBungee, 22, Cream);
+            if (plusieurs) TF(new Rect(r.x, r.y + 36, r.width, 22), (p.EmoteIndex + 1) + " / " + p.EmoteCount + "  ·  encore = suivante", fMono, 14, Lilac);
+            GUI.matrix = m;
+        }
     }
 
     // ------------------------------------------------------------------ bilan des clés : ramassées / oubliées, pièce par pièce

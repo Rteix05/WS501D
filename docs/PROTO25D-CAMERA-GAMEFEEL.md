@@ -157,7 +157,7 @@ Le contrôleur est `Assets/Proto25D/Personnage/Cosmo.controller`. Toutes les tra
     - **action** : roulade avant à la réception d'une grosse chute en courant, genoux groupés au double saut ;
     - **sprint (boost)** : par-dessus le clip MaxSpeedSprint, calé sur la foulée réelle (quel pied est devant) : buste penché de 14° en plus, tête relevée vers l'horizon, jambes amplifiées (genou haut devant, talon qui remonte derrière), bras qui pompent coudes pliés à 90° en opposition des jambes, petit rebond à chaque foulée. Au départ, il se tasse puis s'élance ; la poussière des pas est plus forte et projetée derrière.
   - Outil de test `ToyMomentCapture` : captures aux moments forts (accroche, lâcher, réception, double saut, glissade, boost) dans `Proto25D_Autopilot/moments/`.
-- **Emote** : Gangnam. Entrée en 0,35 s, sortie en 0,12 s.
+- **Emote** : Gangnam. Entrée en 0,35 s, sortie en 0,12 s. Depuis le 29/12, chaque perso a ses propres emotes (voir plus bas).
 - **Réactions** : LosingBalance quand le fil rappelle le jouet, Cry quand il est K.O.
 
 ## Commandes
@@ -169,7 +169,7 @@ Le contrôleur est `Assets/Proto25D/Personnage/Cosmo.controller`. Toutes les tra
 | Grappin | G | pavé 2 | + Maj |
 | Boost | H | pavé 3 | + Ctrl |
 | Glisser | S | ↓ | les deux |
-| Emote | E | pavé 0 | ou rester accroupi 0,4 s sans bouger |
+| Emote | E | pavé 0 | ou rester accroupi 0,4 s sans bouger ; pendant l'emote, E / pavé 0 ou un nouvel appui sur Bas = emote suivante |
 
 Touches de debug :
 - **F2** : ajoute ou retire J2 (en vert) ;
@@ -671,3 +671,10 @@ Demande : « la musique de boss doit être totalement différente de la musique 
 - **Vérifié en Play** : saut sur le bouton (en recharge et hors recharge → sonné puis poursuite), rebond du jouet, glissade dans le dos hors recharge (−1 PV, il se retourne), soin 4 → 5 PV, podium au bout du jardin avec Cosmo, Ginger et Aspiro, passage à l'écran du nom avec le podium en fond. Compilation sans erreur.
 
 - **26/12 : bilan des clés et retouches du podium.** Sur l'écran de fin (avec ou sans podium), un panneau à gauche liste les clés pièce par pièce : clés ramassées en or, clés oubliées grisées, points gagnés (+ 250 par clé, déjà comptés dans le score), total « x / y » et nombre de clés oubliées (`DrawRecapCles`, `ToyScreensPodium.cs`). Pendant le podium, les clés pas ramassées et les flaques du jardin proches sont cachées (la flaque `JD_Flaque_1` faisait une tache sombre devant la caméra) ; libellé « SCORE » décollé du liseré de la carte.
+
+- **29/12 : emotes des persos, en partie et sur le podium.** Chaque perso danse avec les emotes livrées avec son modèle (squelettes différents : on ne prête pas une emote d'un perso à un autre) :
+  - Cosmo : GANGNAM ; DuckBot : SIX SEVEN, RADOUAN ; Banane Agent : REMONTAGE, RESSORT VIDE (jouées une fois, relancées en boucle) ; Clic : aucune pour l'instant (il reste sur sa pose d'attente).
+  - Liste dans `Resources/ToySkins.asset` (`ToySkinList.emotes`, `emoteNoms`, `emoteSlot`), remplie par le menu **« 9b. Emotes des persos »** (aussi appelé par le menu 9). Une emote = `<Perso>@<Emote>.fbx` ou `Banane_<Emote>.anim` ; pour en ajouter une, déposer le fichier et ajouter son nom à `Emotes` dans `Proto25DSkinsBuilder.cs`.
+  - En jeu : l'état « Emote » du contrôleur reste le même ; `Proto25DPlayer.StartEmote` pose sur l'Animator une surcharge propre au joueur et y remplace le clip Gangnam par l'emote choisie. E / pavé 0 / accroupi 0,4 s lance la dernière emote choisie ; pendant l'emote, E / pavé 0 ou un nouvel appui sur Bas passe à la suivante. Une bulle au-dessus du jouet donne son nom (et « 1 / 2 » s'il y en a plusieurs). Changer de perso relance l'emote avec les siennes.
+  - Podium : à l'arrivée, chaque jouet danse avec sa dernière emote. Gauche / droite, Bas, E / pavé 0, B2 ou B3 la changent (B1 reste « continuer ») ; le nom est affiché sous l'étiquette du joueur, et l'aide en bas le rappelle.
+  - Vérifié en Play : SIX SEVEN puis RADOUAN avec DuckBot, REMONTAGE en boucle avec Banane, passage de Banane à DuckBot pendant une emote, podium avec changement d'emote (le clip joué suit). Les appuis ont été simulés par script (pas de clavier à distance).

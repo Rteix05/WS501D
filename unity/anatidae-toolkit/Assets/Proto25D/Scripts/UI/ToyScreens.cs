@@ -439,8 +439,9 @@ public partial class ToyScreens : MonoBehaviour
 
     void OnGUI()
     {
-        if (!started || Current == Screen.Jeu) return;
+        if (!started) return;
         float k = UnityEngine.Screen.height / 1080f; var m0 = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(k, k, 1)); float W = UnityEngine.Screen.width / k;
+        if (Current == Screen.Jeu) { LoadKit(); DrawBullesEmote(Time.unscaledTime, k); GUI.matrix = m0; return; }   // nom de l'emote en cours
         GUI.depth = -10;
         float t = Time.unscaledTime;
         if (Event.current.type == EventType.Repaint) hotNext.Clear();

@@ -191,13 +191,96 @@ public class Proto25DPlayer : MonoBehaviour
     /// Podium de victoire (ToyScreens) : le jouet danse sans s'arrêter, même si on appuie sur un bouton.
     [System.NonSerialized] public bool celebre;
     public string emoteClip = "Gangnam";
+    // Emotes livrées avec chaque perso (29/12/2026, ToySkinList.emotes) : en partie, E / pavé 0 / accroupi lance la dernière
+    // choisie, et pendant l'emote E / pavé 0 / un nouvel appui sur Bas passe à la suivante. Sur le podium (écran de fin),
+    // gauche / droite, Bas, E / pavé 0, B2 ou B3 changent d'emote (B1 reste « continuer »).
+    int emoteIdx; bool downPrev, celebrePrev; float podAxPrev;
+    /// ToySkin a changé le modèle : ses emotes ne sont plus les mêmes (autre squelette), on repart de la première.
+    void OnSkinChanged()
+    {
+        emoteOvr = null; emoteIdx = 0;
+        if (emoting) StartEmote(0);
+    }
+    AnimatorOverrideController emoteOvr;
+    static readonly int HEmoteState = Animator.StringToHash("Emote");
+    /// Nom de l'emote en cours et heure du dernier changement (bulle au-dessus du jouet, ToyScreens).
+    public string EmoteNom { get; private set; } = "";
+    public float EmoteNomT { get; private set; } = -99f;
+    public int EmoteIndex => emoteIdx;
+    ToySkinList.Perso PersoPorte()
+    {
+        var L = ToySkin.List; if (!L || L.persos.Length == 0) return null;
+        var sk = GetComponent<ToySkin>();
+        int i = sk && sk.index >= 0 ? sk.index : ToySkin.IndexOf("Cosmo");
+        return i >= 0 && i < L.persos.Length ? L.persos[i] : null;
+    }
+    public int EmoteCount { get { var pe = PersoPorte(); return pe != null && pe.emotes != null ? pe.emotes.Length : 0; } }
+
+    void StartEmote(int idx)
+    {
+        emoting = true; crouchIdle = -99f;
+        var pe = PersoPorte(); var L = ToySkin.List;
+        int n = pe != null && pe.emotes != null ? pe.emotes.Length : 0;
+        if (n > 0) emoteIdx = ((idx % n) + n) % n;
+        var clip = n > 0 ? pe.emotes[emoteIdx] : null;
+        if (clip && animator && L && L.emoteSlot && animator.runtimeAnimatorController)
+        {
+            var ctrl = animator.runtimeAnimatorController;
+            if (ctrl != emoteOvr)                                                // 1re emote, ou le perso a changé : surcharge propre au joueur
+            {
+                var baseC = ctrl; var pairs = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>>();
+                var aoc = ctrl as AnimatorOverrideController;
+                if (aoc) { baseC = aoc.runtimeAnimatorController; aoc.GetOverrides(pairs); }
+                emoteOvr = new AnimatorOverrideController(baseC) { name = ctrl.name + " (emotes J" + (playerIndex + 1) + ")" };
+                if (pairs.Count > 0) emoteOvr.ApplyOverrides(pairs);
+                animator.runtimeAnimatorController = emoteOvr;
+            }
+            if (emoteOvr[L.emoteSlot] != clip) emoteOvr[L.emoteSlot] = clip;
+            animator.SetBool(HEmote, true);
+            animator.Play(HEmoteState, 0, 0f);
+        }
+        EmoteNom = n > 0 && pe.emoteNoms != null && emoteIdx < pe.emoteNoms.Length ? pe.emoteNoms[emoteIdx] : "";
+        EmoteNomT = Time.unscaledTime;
+        Play(emoteClip, true);                                                   // ancien modèle à Animation (legacy)
+    }
+
+    /// Podium : changement d'emote sans passer par « controllable » (les jouets sont figés pendant l'écran de fin).
+    bool PodiumEmoteDown()
+    {
+        if (ToyScreens.Current != ToyScreens.Screen.Fin || Auto) return false;
+        float ax = Axis(P + "_Horizontal"), ay = Axis(P + "_Vertical");
+        float a = Mathf.Abs(ax) > Mathf.Abs(ay) ? Mathf.Abs(ax) : (ay < 0 ? -ay : 0f);
+        bool edge = a > 0.5f && podAxPrev <= 0.5f; podAxPrev = a;
+        return edge || BtnDown(P + "_B2") || BtnDown(P + "_B3")
+            || (UseSet(0) && (KD(KeyCode.E) || KD(KeyCode.S) || KD(KeyCode.Q) || KD(KeyCode.A) || KD(KeyCode.D) || KD(KeyCode.H)))
+            || (UseSet(1) && (KD(KeyCode.Keypad0) || KD(KeyCode.DownArrow) || KD(KeyCode.LeftArrow) || KD(KeyCode.RightArrow) || KD(KeyCode.Keypad3)));
+    }
+
     void UpdateEmote(float x)
     {
-        if (celebre) { if (!emoting) { emoting = true; Play(emoteClip, true); } return; }
+        bool podiumDebut = celebre && !celebrePrev; celebrePrev = celebre;
+        if (celebre)
+        {
+            if (!emoting || podiumDebut) StartEmote(emoteIdx);                  // arrivée sur le podium : la danse repart avec le jouet porté
+            else if (PodiumEmoteDown() && EmoteCount > 1) StartEmote(emoteIdx + 1);
+            RejouerEmote();
+            return;
+        }
+        bool down = InDown(), downEdge = down && !downPrev; downPrev = down;
         bool idle = grounded && !sliding && !grappling && Mathf.Abs(Vector3.Dot(rb.linearVelocity, right)) < 0.08f;
-        crouchIdle = idle && InDown() && Mathf.Abs(x) < 0.1f ? crouchIdle + Time.deltaTime : 0f;
-        if (!emoting && idle && (EmoteDown() || crouchIdle > 0.4f)) { emoting = true; crouchIdle = -99f; Play(emoteClip, true); }
+        crouchIdle = idle && down && Mathf.Abs(x) < 0.1f ? crouchIdle + Time.deltaTime : 0f;
+        if (!emoting && idle && (EmoteDown() || crouchIdle > 0.4f)) StartEmote(emoteIdx);
+        else if (emoting && (EmoteDown() || downEdge) && EmoteCount > 1) StartEmote(emoteIdx + 1);
         if (emoting && (HasMoveInput || !grounded)) { emoting = false; current = ""; }
+        if (emoting) RejouerEmote();
+    }
+
+    /// Emote jouée une fois (Remontage, Ressort vide…) : on la relance quand elle se termine, comme une danse en boucle.
+    void RejouerEmote()
+    {
+        if (!animator || !animator.isActiveAndEnabled || animator.IsInTransition(0)) return;
+        var st = animator.GetCurrentAnimatorStateInfo(0);
+        if (st.shortNameHash == HEmoteState && !st.loop && st.normalizedTime >= 1f) animator.Play(HEmoteState, 0, 0f);
     }
 
     bool jumpHeld;
