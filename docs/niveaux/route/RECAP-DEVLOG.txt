@@ -1,0 +1,18 @@
+Un nouveau niveau : la rue !
+
+Après le jardin, le jouet débarque dehors, sur la route, au petit matin.
+
+Le niveau de la rue
+- 7 maisons mitoyennes en briques, jardinets, haies, arbres, lampadaires, abribus, bacs roulants, voiture, bouche d'égout, fils électriques, silhouettes de la ville au loin
+- Un éclairage de fin de nuit, dans la même DA que l'intérieur, adapté à l'extérieur
+- Aucun texte dans le décor : uniquement des signes et des pictogrammes
+
+Le camion de déménagement
+- Le jouet court après un camion de déménagement qui roule devant lui
+- Le camion est modélisé en détail (caisse chargée de cartons, canapé, lampadaire, rampe arrière, pictogramme maison + flèche) et exporté en .glb avec ses animations (roulage, rampe qui se relève, gyrophare)
+
+Les objets lancés
+- Depuis l'arrière du camion, il balance ses affaires sur la route : cartons, valise, lampe, coussin, cadre, peluche, plante en pot, casseroles, livres...
+- Chaque objet est un modèle détaillé et sert d'obstacle à esquiver, sauter ou contourner
+
+Ce n'est pas encore fini : on continue à peaufiner le niveau et les obstacles. La suite arrive bientôt !
