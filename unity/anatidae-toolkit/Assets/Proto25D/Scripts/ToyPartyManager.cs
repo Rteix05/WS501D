@@ -55,9 +55,8 @@ public class ToyPartyManager : MonoBehaviour
     {
         var m = Instance; if (!m || m.busy.Contains(p) || m.outPlayers.Contains(p)) return;
         if (m.mode == Mode.OutVersus) { m.StartCoroutine(m.Out(p)); return; }
-        m.Banner("AÏE ! " + what);
         p.hp--;
-        if (p.hp > 0) { m.StartCoroutine(m.Leash(p, null, p.LastSafe, 0.15f)); return; }
+        if (p.hp > 0) { m.StartCoroutine(m.Leash(p, null, p.LastSafe, 0.15f, "AÏE !", string.IsNullOrEmpty(what) ? "LE FIL TE RAMÈNE" : what.ToUpper(), true, true)); return; }
         m.Hurt(p, null, true);
     }
 
@@ -82,6 +81,7 @@ public class ToyPartyManager : MonoBehaviour
             float w = outPlayers.Contains(p) || busy.Contains(p) ? 0f : (mode == Mode.OutVersus ? (p == leader ? 1f : 0f) : 1f);
             if (cm) cm.SetPlayerWeight(p, w);
             if (busy.Contains(p) || outPlayers.Contains(p)) continue;
+            if (ToyScreens.InLobby) { offTime[p] = 0f; continue; }          // lobby dans le salon : ni hors cadre ni chute
 
             // caméra 3/4 : sortie par le bord arrière (selon le sens du parcours) ou le bas ; sinon : n'importe quel bord
             Vector3 chest = p.transform.position + Vector3.up * 0.07f;
@@ -93,7 +93,7 @@ public class ToyPartyManager : MonoBehaviour
             if (offTime[p] < grace || (mode == Mode.OutVersus && p == leader && !fell && !ToyCameraBlender34.Scrolling)) continue;
             offTime[p] = 0f;
             if (mode == Mode.OutVersus) StartCoroutine(Out(p));
-            else Hurt(p, leader);
+            else { lastFell = fell; Hurt(p, leader); }
         }
         bannerT -= Time.deltaTime;
     }
@@ -119,6 +119,7 @@ public class ToyPartyManager : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- solo / coop
+    bool lastFell;
     void Hurt(Proto25DPlayer p, Proto25DPlayer leader, bool alreadyDamaged = false)
     {
         if (!alreadyDamaged) p.hp--;
@@ -126,15 +127,38 @@ public class ToyPartyManager : MonoBehaviour
         {
             // défilement (solo / coop seul en jeu) : retour à un endroit sûr DANS le cadre
             Vector3 to = leader && leader != p ? SafeSpotBehind(leader, p) : ToyCameraBlender34.Scrolling ? SafeSpotInFrame(p) : SafeSpotNear(p.spawn, p);
-            StartCoroutine(Leash(p, leader && leader != p ? leader.transform : null, to, 0f));
+            StartCoroutine(Leash(p, leader && leader != p ? leader.transform : null, to, 0f,
+                lastFell ? "CHUTE !" : "TROP LENT !", leader && leader != p ? "LE FIL TE RAMÈNE À J" + (leader.playerIndex + 1) : "LE FIL TE RAMÈNE", false, true));
             return;
         }
-        if (mode == Mode.Solo) { p.hp = p.maxHp; ToyCameraBlender34.NewRound(); ToyBoss.ResetAll(); StartCoroutine(Leash(p, null, p.spawn, 0f)); Banner("RETOUR AU POINT DE REPRISE"); return; }
+        // plus de cœurs (solo) ou tous K.O. (coop) : GAME OVER, la partie recommence du début (25/12/2026).
+        // Le tuto garde l'ancien retour au point de reprise.
+        if (!ToyDemo.Active && (mode == Mode.Solo || TousKo(p))) { StartCoroutine(GameOverCoeurs(p, mode != Mode.Solo)); return; }
+        if (mode == Mode.Solo) { p.hp = p.maxHp; ToyCameraBlender34.NewRound(); ToyBoss.ResetAll(); StartCoroutine(Leash(p, null, p.spawn, 0f)); ToyEcransDefaite.Reprise(p, false); return; }
         // coop : K.O., puis retour par le fil derrière le jouet de tête
         bool allKo = true;
         foreach (var q in Proto25DPlayer.All) if (q != p && !busy.Contains(q) && q.hp > 0) allKo = false;
-        if (allKo) { ResetRound(); Banner("TOUS K.O. — ON REPART"); return; }
+        if (allKo) { ResetRound(); ToyEcransDefaite.Reprise(p, true); return; }
         StartCoroutine(KoThenReturn(p));
+    }
+
+    bool TousKo(Proto25DPlayer p)
+    {
+        foreach (var q in Proto25DPlayer.All) if (q != p && !busy.Contains(q) && q.hp > 0) return false;
+        return true;
+    }
+
+    bool gameOverEnCours;
+    IEnumerator GameOverCoeurs(Proto25DPlayer p, bool coop)
+    {
+        if (gameOverEnCours) yield break;
+        gameOverEnCours = true;
+        busy.Add(p); p.controllable = false; p.AnimKO(true);
+        var rb = p.GetComponent<Rigidbody>(); if (rb && !rb.isKinematic) rb.linearVelocity = Vector3.zero;
+        Proto25DPlayer.Frozen = true;
+        ToyEcransDefaite.GameOver(coop ? "TOUS K.O. !" : "PLUS DE CŒURS !", "Tu as perdu tes 3 cœurs : la partie recommence du début.");
+        yield return new WaitForSecondsRealtime(3.2f);
+        ToyBoss.RelancerPartie(gameObject.scene);
     }
 
     IEnumerator KoThenReturn(Proto25DPlayer p)
@@ -148,38 +172,31 @@ public class ToyPartyManager : MonoBehaviour
         var l = Leader();
         p.hp = p.maxHp;
         SetVisible(p, true);
-        yield return Leash(p, l ? l.transform : null, l ? SafeSpotBehind(l, p) : p.spawn, 0f);
+        yield return Leash(p, l ? l.transform : null, l ? SafeSpotBehind(l, p) : p.spawn, 0f, "DE RETOUR !", "LE FIL TE REMONTE", false, false);
     }
 
-    /// Rappel par le fil de remontage : le jouet est tiré en arc jusqu'au point sûr, un fil doré le relie au jouet de tête.
-    IEnumerator Leash(Proto25DPlayer p, Transform from, Vector3 to, float delay)
+    /// Rappel par le fil de remontage : le fil file de la clé jusqu'au jouet, puis le tire en arc jusqu'au point sûr
+    /// (visuel et message : ToyFilRemontage). raison null : pas de message.
+    IEnumerator Leash(Proto25DPlayer p, Transform from, Vector3 to, float delay, string raison = null, string sousTitre = null, bool danger = false, bool perdu = false)
     {
         busy.Add(p); p.controllable = false; p.AnimHurt();
         var rb = p.GetComponent<Rigidbody>(); rb.linearVelocity = Vector3.zero; rb.isKinematic = true;
-        var line = new GameObject("Fil_de_remontage").AddComponent<LineRenderer>();
-        line.positionCount = 12; line.startWidth = 0.008f; line.endWidth = 0.004f;
-        if (leashMaterial) line.sharedMaterial = leashMaterial;
-        line.startColor = line.endColor = new Color(1f, 0.78f, 0.2f);
+        var fil = ToyFilRemontage.Creer(p, transform, raison, sousTitre, danger, perdu, leashMaterial);
         Vector3 a = p.transform.position;
         Vector3 ctrl = Vector3.Lerp(a, to, 0.5f) + Vector3.up * (leashArc + 0.3f * Vector3.Distance(a, to) * 0.2f);
-        yield return new WaitForSeconds(delay);
+        Vector3 Hook() => from ? from.position + Vector3.up * 0.1f : to + Vector3.up * 0.6f;
+        // lancer : le fil file jusqu'au jouet (le jouet reste figé, sonné)
+        float lance = Mathf.Max(delay, 0.2f);
+        for (float t = 0; t < lance; t += Time.deltaTime) { fil.Dessiner(Hook(), a + Vector3.up * 0.09f, t / lance, 0f); yield return null; }
         for (float t = 0; t < 1f; t += Time.deltaTime / leashTime)
         {
             float u = t * t * (3 - 2 * t);                                     // Ease In Out
             Vector3 pos = (1 - u) * (1 - u) * a + 2 * (1 - u) * u * ctrl + u * u * to;
             rb.MovePosition(pos); p.transform.position = pos;
-            Vector3 hook = from ? from.position + Vector3.up * 0.1f : to + Vector3.up * 0.6f;
-            for (int i = 0; i < 12; i++)
-            {
-                float k = i / 11f;
-                Vector3 q = Vector3.Lerp(hook, pos + Vector3.up * 0.09f, k);
-                q += Vector3.down * Mathf.Sin(k * Mathf.PI) * 0.05f * (1 - u);          // le fil se tend à mesure qu'on tire
-                q += p.depth * Mathf.Sin(k * 12f - Time.time * 30f) * 0.006f * (1 - u); // vibration du fil
-                line.SetPosition(i, q);
-            }
+            fil.Dessiner(Hook(), pos + Vector3.up * 0.09f, 1f, Mathf.Clamp01(t * 2.5f));
             yield return null;
         }
-        Destroy(line.gameObject);
+        fil.Finir();
         rb.isKinematic = false;
         p.TeleportTo(to, false);
         p.controllable = true;
@@ -360,6 +377,7 @@ public class ToyPartyManager : MonoBehaviour
     }
 
     void Banner(string s) { banner = s; bannerT = 2.2f; }
+    public void ClearBanner() { bannerT = 0f; }
 
     public bool IsOut(Proto25DPlayer p) => outPlayers.Contains(p);
 
@@ -386,14 +404,36 @@ public class ToyPartyManager : MonoBehaviour
         { GUI.Label(new Rect(16, y, 600, 28), $"Clés {kv.Key} : {kv.Value.got}/{kv.Value.total}", st); y += 24; }
     }
 
+    // bandeau (20/12/2026) : pastille encre au liseré doré, police Bungee, entrée en « pop », sortie en fondu
+    static Font bannerFont; GUIStyle bSt, bOm; float bannerAge; string bannerShown;
     void DrawBanner()
     {
-        if (bannerT > 0)
+        if (bannerT <= 0 || string.IsNullOrEmpty(banner)) return;
+        if (banner != bannerShown) { bannerShown = banner; bannerAge = 0f; }
+        if (Event.current.type == EventType.Repaint) bannerAge += Time.unscaledDeltaTime;
+        if (!bannerFont) bannerFont = Resources.Load<Font>("UI/Polices/Bungee");
+        if (bSt == null)
         {
-            var b = new GUIStyle(GUI.skin.label) { fontSize = 46, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            GUI.color = new Color(1, 0.85f, 0.2f, Mathf.Clamp01(bannerT * 2));
-            GUI.Label(new Rect(0, Screen.height * 0.18f, Screen.width, 80), banner, b);
-            GUI.color = Color.white;
+            bSt = new GUIStyle(GUI.skin.label) { font = bannerFont, fontSize = 40, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow, wordWrap = false, padding = new RectOffset() };
+            bOm = new GUIStyle(bSt);
         }
+        float a = Mathf.Clamp01(bannerT * 2.5f);
+        float x = Mathf.Clamp01(bannerAge / 0.25f), pop = 1f + 2.70158f * Mathf.Pow(x - 1f, 3f) + 1.70158f * Mathf.Pow(x - 1f, 2f);
+        float sc = Screen.height / 1080f; var m0 = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1));
+        float W = Screen.width / sc;
+        bSt.normal.textColor = new Color(1f, .97f, .92f, a); bOm.normal.textColor = new Color(.08f, .05f, .14f, a);
+        float tw = bSt.CalcSize(new GUIContent(banner)).x + 70f;
+        var c = new Vector2(W / 2f, 1080f * 0.2f + 40f);
+        var r = new Rect(c.x - tw / 2f, c.y - 36f, tw, 72f);
+        pop = Mathf.Max(pop, 0.01f); GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), c);
+        void P(Rect q, Color col, float rad) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, col, Vector4.zero, new Vector4(rad, rad, rad, rad));
+        P(new Rect(r.x + 4, r.y + 8, r.width, r.height), new Color(0, 0, 0, .35f * a), 36);
+        P(r, new Color(.12f, .09f, .22f, .94f * a), 36);
+        P(new Rect(r.x + 12, r.y + 6, r.width - 24, r.height * .38f), new Color(1, 1, 1, .1f * a), 14);
+        GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(1f, .8f, .2f, a), new Vector4(4, 4, 4, 4), new Vector4(36, 36, 36, 36));
+        var tr = new Rect(r.x, r.y + 2, r.width, r.height);
+        for (int i = 0; i < 8; i++) { float an = i * Mathf.PI / 4f; GUI.Label(new Rect(tr.x + Mathf.Cos(an) * 3f, tr.y + Mathf.Sin(an) * 3f, tr.width, tr.height), banner, bOm); }
+        GUI.Label(tr, banner, bSt);
+        GUI.matrix = m0;
     }
 }

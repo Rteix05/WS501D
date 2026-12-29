@@ -19,21 +19,40 @@ MonoBehaviour:
     avatar: {fileID: 9000000, guid: e008aba1e05338942bdd19b4b38547f6, type: 3}
     echelle: 1
     rotationY: 0
+    emotes:
+    - {fileID: -623603649343465320, guid: 768c9124e3cdffb4495e81ef401854b6, type: 3}
+    emoteNoms:
+    - GANGNAM
   - nom: Clic
     modele: {fileID: 5090704756512917282, guid: 9ebf14d667b525d45a13b65c02457afa, type: 3}
     controleur: {fileID: 22100000, guid: 65caf1dcc707734448e2d6d5b6240fa4, type: 2}
     avatar: {fileID: 9000000, guid: 85ac9316918079844aa9910446e56f22, type: 3}
     echelle: 1
     rotationY: 180
+    emotes: []
+    emoteNoms: []
   - nom: Banane Agent
     modele: {fileID: 7348689922905937398, guid: a4fe66028b2b5fa468f7497162da8dff, type: 3}
     controleur: {fileID: 22100000, guid: 667be15a7a0559444ad2622c38d73dcb, type: 2}
     avatar: {fileID: 0}
     echelle: 1
     rotationY: 180
+    emotes:
+    - {fileID: 7400000, guid: 3bc48155218a0d54a9f637b8bc1a2e91, type: 2}
+    - {fileID: 7400000, guid: 74b10370e2ce9f14e9c3d223e7ad01cd, type: 2}
+    emoteNoms:
+    - REMONTAGE
+    - RESSORT VIDE
   - nom: DuckBot
     modele: {fileID: 3501497471140278598, guid: 51d8a752ffe1b7346a9ceb229f6dd863, type: 3}
     controleur: {fileID: 22100000, guid: 1a88bb50d410fcf41a43c31ce0f3e0ed, type: 2}
     avatar: {fileID: 9000000, guid: bc3b8e7b7a887b149b881e3a916e6b8b, type: 3}
     echelle: 1
     rotationY: 180
+    emotes:
+    - {fileID: -623603649343465320, guid: e970bccd60a87be448160bb9bbabd970, type: 3}
+    - {fileID: -623603649343465320, guid: 09e7fe154d2bc254daa6d186a3cfc13c, type: 3}
+    emoteNoms:
+    - SIX SEVEN
+    - RADOUAN
+  emoteSlot: {fileID: -623603649343465320, guid: 768c9124e3cdffb4495e81ef401854b6, type: 3}

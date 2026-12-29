@@ -35,10 +35,20 @@ public class ToyLaneDoor : MonoBehaviour
     {
         busy.Add(p); p.controllable = false;
         var rb = p.GetComponent<Rigidbody>(); rb.isKinematic = true;
+        var lockC = rb.constraints; rb.constraints = RigidbodyConstraints.FreezeRotation;   // la profondeur bloquée empêchait le glissement (17/12)
         Vector3 Pt(float lane) { Vector3 q = p.right * doorAlong + p.depth * lane; q.y = floorY + 0.002f; return q; }
         Vector3 start = p.transform.position, sill = Pt(Vector3.Dot(start, p.depth)), end = Pt(toLane);
+        // 17/12 : au seuil, le jouet se tourne vers la porte (quart de tour), la traverse, puis se retourne vers
+        // le couloir (second quart de tour) avant de repartir
+        float towardDoor = Vector3.SignedAngle(p.right, (end - sill).sqrMagnitude > 1e-6f ? (end - sill).normalized : p.depth, Vector3.up);
+        int leg = 0;
         foreach (var (a, b, speed) in new[] { (start, sill, Mathf.Max(0.3f, p.runSpeed)), (sill, end, glideSpeed) })
         {
+            if (leg++ == 1)
+            {
+                p.turnYaw = towardDoor; p.animVelocityOverride = Vector3.zero;
+                for (float w = 0f; w < 0.18f; w += Time.fixedDeltaTime) yield return new WaitForFixedUpdate();   // le quart de tour se voit
+            }
             float len = Vector3.Distance(a, b), t = 0f;
             while (t < 1f && len > 1e-3f)
             {
@@ -46,12 +56,15 @@ public class ToyLaneDoor : MonoBehaviour
                 float e = t * t * (3f - 2f * t);
                 Vector3 q = Vector3.Lerp(a, b, e);
                 p.animVelocityOverride = (b - a).normalized * speed;
-                rb.MovePosition(q);
+                rb.MovePosition(q); p.transform.position = q;
                 yield return new WaitForFixedUpdate();
             }
         }
+        p.turnYaw = 0f; p.animVelocityOverride = Vector3.zero;
+        for (float w = 0f; w < 0.2f; w += Time.fixedDeltaTime) yield return new WaitForFixedUpdate();       // se retourne vers le couloir
+        p.turnYaw = float.NaN;
         p.animVelocityOverride = null;
-        rb.isKinematic = false;
+        rb.constraints = lockC; rb.isKinematic = false;
         p.TeleportTo(end, true);                 // point de reprise + contrainte de profondeur sur le nouveau couloir
         p.controllable = true;
         busy.Remove(p);

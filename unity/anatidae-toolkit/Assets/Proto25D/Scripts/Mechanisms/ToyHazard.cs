@@ -92,12 +92,15 @@ public class ToyHazard : MonoBehaviour
     public void Init(Kind k, string l) { kind = k; label = l; }
     /// Un jouet vient d'être touché par ce danger (les boss marquent une pause).
     public event System.Action<Proto25DPlayer> OnHit;
+    /// Renvoie true si ce jouet ne doit pas être blessé en entrant (ex. il attaque le boss qui porte cette zone).
+    public System.Func<Proto25DPlayer, bool> ignorer;
 
     void OnTriggerEnter(Collider other)
     {
         var p = other.GetComponentInParent<Proto25DPlayer>(); if (!p) return;
         if (kind == Kind.Trap) { p.speedMul = trapSpeedMul; return; }
         p.dangerContacts++;
+        if (ignorer != null && ignorer(p)) return;      // boss : le jouet est en train de l'attaquer (lui retombe dessus, glisse dans son dos)
         if (pulse && spray) return;                     // arroseur : seules les gouttes qui touchent le jouet font mal
         if (pulse) { if (!inside.Contains(p)) inside.Add(p); if (!pulseActive) return; }
         ToyPartyManager.HurtByDanger(p, label);

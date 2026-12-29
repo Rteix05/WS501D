@@ -52,9 +52,53 @@ public static class Proto25DBossBuilder
         gb.pot = p.transform; gb.potAnim = p.GetComponentInChildren<Animator>();
         p.transform.Find("Pivot").localRotation = Quaternion.Euler(0f, 180f, 0f);
 
+        PlaceAspirateur(root.transform);
+
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);                            // la scène Jeu seulement (pas Niveau ni Lumières)
         Debug.Log("[Proto25D] Boss placés dans la scène Jeu : aspirateur-robot (couloir du bas), Ginger + pot de whey (cuisine).");
+    }
+
+    /// Aspirateur-robot, boss du salon (18/12/2026) : il dort sous le canapé (ToyAspirateurBoss). Ajouté seul, sans refaire Ginger.
+    [MenuItem("Anatidae/Proto 2,5D/8b. Boss aspirateur (salon)")]
+    public static void BuildAspirateur()
+    {
+        var scene = Enumerable.Range(0, EditorSceneManager.sceneCount).Select(EditorSceneManager.GetSceneAt).FirstOrDefault(s => s.name == "Proto25D_Couloir");
+        if (!scene.IsValid() || !scene.isLoaded) { Debug.LogError("[Proto25D] Ouvre la scène Jeu (Proto25D_Couloir) avant de placer le boss."); return; }
+        var root = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "OUT_BOSS");
+        if (!root) { root = new GameObject("OUT_BOSS"); SceneManager_Move(root, scene); }
+        PlaceAspirateur(root.transform);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        Debug.Log("[Proto25D] Aspirateur-robot placé sous le canapé du salon (scène Jeu).");
+    }
+
+    static void PlaceAspirateur(Transform root)
+    {
+        var old = root.Find("Boss_Aspirateur"); if (old) Object.DestroyImmediate(old.gameObject);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Proto25D/Personnage/Aspirateur/RobotVacuum.fbx");
+        if (!prefab) { Debug.LogError("[Proto25D] RobotVacuum.fbx introuvable"); return; }
+        var holder = new GameObject("Boss_Aspirateur"); holder.transform.SetParent(root, false);
+        holder.transform.position = B2U(48.55f, 2.15f, -2.60f);          // sous le canapé, sur le couloir de jeu (sol du rez-de-chaussée)
+        var pivot = new GameObject("Pivot").transform; pivot.SetParent(holder.transform, false);
+        var vis = (GameObject)PrefabUtility.InstantiatePrefab(prefab); vis.name = "Aspirateur_Modele"; vis.transform.SetParent(pivot, false);
+        vis.transform.localPosition = new Vector3(0, 0.002f, 0); vis.transform.localRotation = Quaternion.Euler(-90f, 180f, 0f);
+        foreach (var r in vis.GetComponentsInChildren<Renderer>(true))
+        {
+            r.sharedMaterials = System.Array.ConvertAll(r.sharedMaterials, m => VacMat(m != null ? m.name : "Black"));
+            if (r.name.StartsWith("Broom")) r.enabled = false;               // le balai-anse le fait ressembler à une marmite
+        }
+        var an = vis.GetComponent<Animation>(); if (an) Object.DestroyImmediate(an);
+        foreach (var c in vis.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+        foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
+        var boss = holder.AddComponent<ToyAspirateurBoss>(); boss.pivot = pivot; boss.modele = vis.transform;
+    }
+
+    static Material VacMat(string n)
+    {
+        n = n.Replace("Vac_", "").Replace(" (Instance)", "");
+        var m = AssetDatabase.LoadAssetAtPath<Material>("Assets/Proto25D/Personnage/Aspirateur/Vac_" + n + ".mat");
+        return m ? m : AssetDatabase.LoadAssetAtPath<Material>("Assets/Proto25D/Personnage/Aspirateur/Vac_Black.mat");
     }
 
     static void SceneManager_Move(GameObject go, UnityEngine.SceneManagement.Scene s) => UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, s);

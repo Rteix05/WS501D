@@ -25,6 +25,16 @@ mergeInto(LibraryManager.library, {
     if (ws && ws.readyState === 1) ws.send(UTF8ToString(msgPtr));
   },
 
+  // Adresse du relais en ligne (ex. out-manettes.onrender.com), seulement si la page est en https ;
+  // vide sinon (borne locale en http : serveur-manettes lancé sur le même PC).
+  OutPhonesServer: function () {
+    var h = (location.protocol === 'https:' && window.outManettes) ? String(window.outManettes) : '';
+    var size = lengthBytesUTF8(h) + 1;
+    var buffer = _malloc(size);
+    stringToUTF8(h, buffer, size);
+    return buffer;
+  },
+
   // Renvoie tous les messages reçus depuis le dernier appel, séparés par des retours à la ligne
   OutPhonesPoll: function () {
     var q = window.outPhonesQueue || [];

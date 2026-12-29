@@ -1,0 +1,12 @@
+# Relais des manettes téléphone d'OUT! pour la bêta en ligne (Render, offre gratuite).
+# Render > New > Blueprint > ce dépôt : il crée le service « out-manettes » à partir de serveur-manettes/.
+# Adresse attendue : https://out-manettes.onrender.com (à reporter dans Proto25DBuilder.ManettesEnLigne si elle diffère).
+services:
+  - type: web
+    name: out-manettes
+    runtime: node
+    plan: free
+    rootDir: serveur-manettes
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /

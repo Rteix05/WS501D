@@ -64,6 +64,13 @@
   #bScan { left: 72px; top: 280px; width: 240px; height: 50px; border-radius: 25px; font-size: 15px; }
   #joinMsg { position: absolute; left: 20px; right: 20px; top: 334px; text-align: center; font-size: 11px; line-height: 1.25; color: #ffd25a; }
   #joinMsg.err { color: #ff8aa0; }
+  /* saisie du code de la télé désactivée pour l'instant (19/12/2026) : on rejoint seulement par le QR code */
+  body.viaqr #joinPanel .lbl, body.viaqr #cases, body.viaqr #code, body.viaqr #bScan { display: none; }
+  body.viaqr #joinPanel { height: 190px; top: 90px; }
+  body.viaqr #bJoin { top: 36px; }
+  body.viaqr #joinMsg { top: 140px; font-size: 14px; }
+  body.sanscode #bJoin { display: none; }
+  body.sanscode #joinMsg { top: 40px; font-size: 22px; line-height: 1.3; color: #fff8ec; }
 
   /* ---------- 02 · Choisis ton jouet ---------- */
   #s-pick .veil { background: rgba(13, 10, 34, .55); }
@@ -129,6 +136,14 @@
   #alarm { position: absolute; inset: 0; border: 6px solid #ff3d5e; border-radius: 0; pointer-events: none; display: none; animation: pulse .8s ease-in-out infinite alternate; }
   @keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
   body.panic #alarm { display: block; }
+  /* tuto : le bouton à presser brille, les autres s'éteignent (champ hl de l'état du jeu) */
+  body[data-hl] .btn[data-act] { opacity: .35; transition: opacity .2s; }
+  body[data-hl="dir"] #bLeft, body[data-hl="dir"] #bRight, body[data-hl="saut"] #bJump,
+  /* grappin : une cible est verrouillée dans le jeu → le bouton GRAPPIN s'allume (19/12/2026) */
+  body.aim #bHook { box-shadow: 0 0 0 4px #ffd23f, 0 0 26px 6px rgba(255, 210, 63, .75); animation: vise .45s ease-in-out infinite alternate; }
+  @keyframes vise { from { filter: brightness(1.05); } to { filter: brightness(1.35); transform: scale(1.05); } }
+  body[data-hl="glisse"] #bSlide, body[data-hl="grappin"] #bHook, body[data-hl="grimper"] #bClimb { opacity: 1; animation: tuto .8s ease-in-out infinite alternate; }
+  @keyframes tuto { from { box-shadow: 0 0 0 3px #fff8ec, 0 0 6px 2px rgba(255,200,31,.4); } to { box-shadow: 0 0 0 5px #fff8ec, 0 0 26px 10px rgba(255,200,31,.85); } }
   body.panic #timer .clock { color: #ff8aa0; }
   body.panic #timer .fill { background: #ff4d6a; }
   body.panic #timer .fill::after { border-color: #ff4d6a; }
@@ -375,13 +390,14 @@ function connect() {
     if (m.t === 'hello') myId = m.id;
     else if (m.t === 'slot') setSlot(m);
     else if (m.t === 'state') onState(m);
-    else if (m.t === 'buzz') vibrate(m.ms || 200);
+    else if (m.t === 'buzz' && m.text === 'vise') { document.body.classList.add('aim'); vibrate(25); }
+    else if (m.t === 'buzz') vibrate(m.text === 'panique' ? [90, 200, 130] : m.text === 'panique-fin' ? [140, 160, 200, 120, 140] : (m.ms || 200));   // coup de panique : boum-boum comme un cœur
     else if (m.t === 'error') fail(m.msg);
   };
-  ws.onclose = () => { if (cur !== 'join') fail('Connexion perdue. Rescanne le QR code ou touche REJOINDRE.'); };
+  ws.onclose = () => { if (cur !== 'join') fail('Connexion perdue. Rescanne le QR code de la télé ou touche REJOINDRE.'); };
   ws.onerror = () => fail('Impossible de joindre le jeu. Es-tu sur le même Wi-Fi que la télé ?');
 }
-function fail(msg) { ws = null; show('join'); joinMsg(msg, true); document.body.classList.remove('panic'); }
+function fail(msg) { ws = null; show('join'); joinMsg(msg, true); document.body.classList.remove('panic'); if (SAISIE_CODE) document.body.classList.remove('viaqr'); }   // erreur : saisie du code rendue seulement si elle est activée
 function cmd(c, v = '') { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'cmd', c, v: String(v) })); }
 
 function setSlot(m) {
@@ -409,7 +425,9 @@ function onState(m) {
   lastHp = m.s === 'jeu' ? me.hp : -1;
   show(next);
   document.body.classList.toggle('panic', m.s === 'jeu' && !!m.panic);
+  if (m.s === 'jeu' && m.hl) document.body.dataset.hl = m.hl; else delete document.body.dataset.hl;
   document.body.classList.toggle('naming', m.s === 'nom');
+  document.body.classList.toggle('aim', m.s === 'jeu' && !!m.aim);
   if (next === 'pad' || next === 'hit') paintHud(m);
   if (next === 'wait') paintWait(m);
   if (next === 'pick') paintCards();
@@ -502,7 +520,7 @@ function tap(el, fn) {
 
 // ---------- 04 · commandes de jeu ----------
 // Chaque doigt est suivi séparément : on peut tenir ◀ ou ▶ et appuyer sur SAUT en même temps.
-// Envoi au jeu (même format qu'avant) : x, y de -1 à 1, b = masque (1 saut, 2 grappin, 4 boost, 8 glissade).
+// Envoi au jeu (même format qu'avant) : x, y de -1 à 1, b = masque (1 saut, 2 grappin, 4 boost, 8 glissade, 16 grimper).
 const padEl = $('#s-pad');
 const ACTS = [...padEl.querySelectorAll('[data-act]')];
 const held = new Map();   // doigt → action
@@ -511,7 +529,7 @@ function actAt(x, y) { const el = document.elementFromPoint(x, y); const b = el 
 function refresh() {
   const on = new Set(held.values());
   const x = on.has('right') && !on.has('left') ? 1 : on.has('left') && !on.has('right') ? -1 : 0;
-  const s = { x, y: on.has('up') ? 1 : 0, b: (on.has('jump') ? 1 : 0) | (on.has('hook') ? 2 : 0) | (on.has('slide') ? 8 : 0) };
+  const s = { x, y: on.has('up') ? 1 : 0, b: (on.has('jump') ? 1 : 0) | (on.has('hook') ? 2 : 0) | (on.has('slide') ? 8 : 0) | (on.has('up') ? 16 : 0) };   // GRIMPER : haut (corde, portes) + bouton de grimpe (16)
   ACTS.forEach(el => el.classList.toggle('down', on.has(el.dataset.act)));
   if (s.x === state.x && s.y === state.y && s.b === state.b) return;
   state = s; push();
@@ -543,7 +561,11 @@ addEventListener('blur', releaseAll);
 setInterval(() => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'in', ...state })); }, 1000);   // garde la connexion vivante
 
 // lancé depuis le QR code (code dans l'adresse) : on se connecte tout de suite si le navigateur le permet
+// saisie du code désactivée pour l'instant : sans code dans l'adresse, on demande de scanner le QR code de la télé
+const SAISIE_CODE = false;
+if (!SAISIE_CODE) document.body.classList.add('viaqr');
 if (codeIn.value.length === 4) joinMsg('Touche REJOINDRE pour jouer !');
+else if (!SAISIE_CODE) { document.body.classList.add('sanscode'); joinMsg('Scanne le QR code affiché sur la télé pour jouer !'); }
 if (params.has('auto')) connect();   // test sur PC (capture sans toucher l'écran) : /?r=CODE&auto
 // aperçu d'un écran sans jeu (captures, relecture de la maquette) : /?demo={"s":"jeu","me":{"hp":2}}  (« hit »:1 = écran Touché)
 if (params.has('demo')) {

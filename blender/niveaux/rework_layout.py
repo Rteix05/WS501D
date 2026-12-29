@@ -39,10 +39,11 @@ COULOIR = dict(
         P("console d'entrée", 21.05, 22.45, 0.80), P("tablette de la console", 21.10, 22.40, 0.25),
         P("carton 1", 22.60, 23.10, 0.62), P("carton 2", 23.10, 23.60, 0.84),
         P("carton 3", 23.60, 24.10, 1.06), P("carton 4", 24.10, 24.60, 1.28),
-        P("carton des DONS (ouvert)", 24.60, 25.20, 1.50),
+        P("carton des DONS (ouvert)", 24.60, 25.20, 1.50, "rabats"),
         P("étagère à chapeaux", 18.40, 24.40, 1.72),
         P("cimaise haute (cadres)", 19.00, 27.40, 2.20),
         P("armoire à chaussures", 27.75, 28.65, 1.30),
+        P("dessus de la lanterne G2", 27.76, 28.04, 2.58),   # 18/12/2026 : on se pose sur la lanterne pour prendre K2
     ],
     blocs=[
         B("dessous du banc", 18.20, 19.60, 0.41, 0.44, "plafond"),
@@ -62,6 +63,7 @@ COULOIR = dict(
         B("", 27.75, 28.65, 0.0, 1.30),
         B("porte de la cuisine", 28.98, 29.02, 0.0, 2.10, "porte"),
         B("chapeau melon", 21.90, 22.10, 1.72, 1.84, "obstacle"), B("vase", 23.00, 23.12, 2.20, 2.36, "obstacle"),
+        B("lanterne G2 (abat-jour)", 27.76, 28.04, 2.44, 2.58),
     ],
     grappins=[("G1 lampe suspendue", 18.50, 2.45), ("G2 suspension du hall", 27.90, 2.45)],
     leviers=[("poignée de porte", 28.95, 1.05)],
@@ -118,7 +120,8 @@ CUISINE = dict(
     ],
     blocs=[
         B("dessous de la table", 30.94, 31.89, 0.64, 0.66, "plafond"),
-        B("meubles bas", 32.25, 41.60, 0.0, 0.86), B("cuisinière", 36.24, 37.04, 0.0, 0.90),
+        B("meubles bas", 32.25, 34.30, 0.0, 0.86), B("meubles bas (après l'évier)", 35.00, 41.60, 0.0, 0.86),
+        B("sous l'évier", 34.30, 35.00, 0.0, 0.67),   # 18/12/2026 : le bloc ne couvre plus la cuve, on descend dans l'évier chercher K1 B("cuisinière", 36.24, 37.04, 0.0, 0.90),
         B("placard haut", 31.95, 34.45, 1.50, 2.25),
         B("", 29.865, 29.975, 0.0, 0.12), B("", 30.16, 30.44, 0.0, 0.30), B("", 30.55, 30.97, 0.43, 0.46),
         B("", 32.50, 32.64, 0.90, 1.12), B("", 32.80, 32.98, 0.90, 1.08), B("", 33.90, 34.16, 0.90, 1.05),
@@ -139,7 +142,7 @@ CUISINE = dict(
               ("G3 crochet au-dessus de la poêle", 36.40, 2.55)],   # 13/12 : pour monter sur l'étagère haute,
     leviers=[("cuillère (tiroir du milieu)", 32.215, 0.25), ("loquet de la barrière", 43.40, 1.00)],
     cles=[("K1 fond de l'évier", 34.70, 0.73), ("K2 bout de l'étagère haute", 42.45, 2.25), ("K3 gamelle du chat", 41.86, 0.11)],
-    dangers=[("plaques chaudes (gauche)", 36.36, 36.52, 0.92), ("plaques chaudes (droite)", 36.76, 36.92, 0.92)],   # 13/12 : on peut sautiller entre les plaques,
+    dangers=[("plaques chaudes (gauche)", 36.29, 36.49, 0.92), ("plaques chaudes (droite)", 36.79, 36.99, 0.92)],   # 13/12 : on peut sautiller entre les plaques,
     chemins={
         "1. Principal (boucle forcée)": ((255, 205, 40), [
             (29.2, 0.0, "m"), (29.75, 0.0, "m"), (29.92, 0.12, "s"), (30.25, 0.30, "s"), (30.62, 0.46, "s"),
@@ -393,7 +396,7 @@ def dessiner(piece, rapport, fichier):
         if pl["sorte"] == "sol":
             continue
         col = {"plat": (80, 230, 120), "instable": (255, 150, 30), "lanceur": (255, 60, 220), "levier": (255, 60, 220),
-               "piege": (60, 200, 255), "danger": (255, 60, 60), "caisse": (200, 170, 120), "trampoline": (255, 60, 220)}[pl["sorte"]]
+               "piege": (60, 200, 255), "danger": (255, 60, 60), "caisse": (200, 170, 120), "trampoline": (255, 60, 220), "rabats": (200, 170, 120)}[pl["sorte"]]
         d.line([p(pl["x0"], pl["h"]), p(pl["x1"], pl["h"])], fill=col, width=5)
     # dangers
     for (n, a, b, h) in piece["dangers"]:

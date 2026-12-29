@@ -968,6 +968,130 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
   - captures des 8 écrans au format iPhone paysage.
 - **À tester** : sur un vrai téléphone, et à deux.
 
+## Lobby façon Fortnite pour le choix du jouet (Rafael, 17/12/2026)
+- **Demande** : un lobby à la Fortnite pour choisir son perso en solo et en coop.
+- **Fait** (`ToyScreens.Lobby` et `DrawPersos`) :
+  - caméra de cinématique sur les vrais jouets, tournés vers elle, sur des socles lumineux créés pour l'écran puis détruits ;
+  - étiquettes, rangées de persos cliquables, places du groupe et bouton PRÊT ;
+  - à deux, les jouets sont écartés de 38 cm.
+- **Réglages après captures** : le jouet était de dos (lacet −70° → +110°) ; la lumière des socles brûlait l'image (intensité 1,2 → 0,05) ; la caméra a été remontée au-dessus des peluches ; les flèches ont été déplacées au bout des rangées pour ne plus se chevaucher à deux.
+
+## Passage chambre → couloir : deux quarts de tour (Rafael, 17/12/2026)
+- **Demande** : au passage, le ou les jouets tournent sur leur droite, puis de nouveau sur leur droite.
+- **Fait** :
+  - `ToyLaneDoor` : au seuil, quart de tour vers la porte (0,18 s), traversée de face vers le couloir, puis quart de tour vers la droite du couloir (0,2 s) avant de repartir ;
+  - nouveau champ `Proto25DPlayer.turnYaw`, qui ne touche que l'orientation, pas l'animation.
+- **Testé** : relevé image par image de l'orientation (de face à droite → vers la profondeur pendant la traversée → de nouveau à droite).
+- **Point d'attention** : vu du dessus, le premier quart de tour (de « face à droite » vers la porte, au fond de l'écran) est un tour vers la GAUCHE du jouet ; le second est bien vers sa droite. Le faire « à droite » obligerait à un trois-quarts de tour.
+
+## Chambre agrandie vers l'arrière (Rafael, 17/12/2026)
+- **Demande** : masquer le mur qui cache la vue au début, ou agrandir la map vers l'arrière dans Blender.
+- **Diagnostic** :
+  - le « mur » est le lambris gauche `ARCHI_Lambris_G` (X 0), à 11 cm de la caméra de départ ;
+  - derrière lui il n'y a que du vide, car `ARCHI_MurGauche` a été retiré le 13/12.
+- **Fait dans le jeu** (`ToyChambreArriere.cs`, à l'exécution) :
+  - pas de modification du `.blend` de Rahman : il est en Blender 5.2 et le MCP Blender ne répondait pas ;
+  - pas de modification de sa scène Niveau ;
+  - la chambre est prolongée de 1,6 m (copies des pièces d'architecture), le lambris et la cimaise sont reculés, un mur est ajouté au fond ;
+  - vérifié en capture au départ de la partie.
+
+## Lobby = écran titre, façon Fortnite (Rafael, 17/12/2026)
+- **Demande** (capture du lobby de Fortnite à l'appui) :
+  - des socles sous les persos ;
+  - les QR au-dessus des socles vides, toujours avec la map en fond ;
+  - une UI améliorée ;
+  - le lobby directement dans le menu, avec le choix du mode de jeu.
+- **Fait** :
+  - l'écran titre est devenu le lobby (`DrawLobby`, `UpdateLobby`) ;
+  - socles 3D faits de cylindres (base, liseré lumineux, plateau, disque) ;
+  - QR flottant au-dessus du socle vide ;
+  - onglets JOUER / TUTORIEL / SCORES, panneau de mission, carte du mode (le J2 est ajouté ou retiré), bouton JOUER ;
+  - phone « prêt » de tous les joueurs = départ.
+- **Réglages après captures** : socles réduits (rayon 0,135 → 0,10) ; socle vide moins lumineux ; caméra rapprochée ; J2 placé à gauche du J1 pour libérer la droite ; panneau affiné.
+- **Ensuite** : le TUTORIEL devient un mode de jeu (4ᵉ choix de la carte du mode, l'onglet est retiré) avec le multijoueur désactivé : J2 retiré, aucun J2 ne peut rejoindre, place libre « EN SOLO UNIQUEMENT ». Testé : JOUER lance le tuto avec le jouet choisi.
+- **Pas vérifié** : le QR, car le serveur des manettes était arrêté (on voit « PAVÉ 1 OU CLIC » à la place).
+
+## Lobby déplacé dans le salon, avec Ginger (Rafael, 17/12/2026)
+- **Demande** : « vraiment un lobby comme sur Fortnite dans le salon, avec le chat en fond qui se déplace ».
+- **Fait** :
+  - les jouets sont posés sur le tapis du salon (X 48,5, Y 0,55) le temps de l'écran ;
+  - Ginger, une copie du modèle du boss, marche entre X 47,3 et 49,6, s'arrête (toilette ou regarde autour) puis repart ;
+  - retour au point de départ de la chambre au lancement.
+- **Corrections après les tests** :
+  - il n'y a pas de collisions hors du couloir de jeu : le jouet tombait et revenait dans la chambre. Il est maintenant tenu en kinématique ;
+  - animation de chute bloquée : l'Animator est forcé au sol pendant le lobby ;
+  - le rappel « hors cadre » se déclenchait (« RETOUR AU POINT DE REPRISE ») : il est coupé pendant le lobby, comme le boss et les passages ;
+  - la caméra traînait dans le salon au départ : elle coupe net, avec `ToyCameraBlender34.Warped()`.
+
+## Bêta WebGL en ligne avec mot de passe (Rafael, 17/12/2026)
+- **Demande** : « on va faire un webgl pour avoir une beta en ligne », « avant de faire le webgl met un mot de passe pour accès anticipé », « on le remettra sur vercel ».
+- **Outils** : Claude Code (Opus 5.5), Unity MCP (build), CLI Vercel, Chrome (tests en local puis en ligne).
+- **En ligne** : https://out-beta-orpin.vercel.app (projet Vercel `out-beta`), mot de passe donné par Rafael.
+- **Fait** (`Proto25DBuilder.BuildWebGL`, menu « 4. Build WebGL (proto25d) ») :
+  - écran « ACCÈS ANTICIPÉ » avant le chargement : le jeu n'est téléchargé qu'après le bon mot de passe, retenu ensuite par le navigateur. Verrou côté navigateur seulement (empreinte du mot de passe dans la page) : il écarte les curieux, pas plus ;
+  - build en gzip avec décompression dans le navigateur (70 Mo au lieu de 126 Mo, sous la limite d'envoi de Vercel), seulement pour ce build : les réglages du projet sont rétablis après ;
+  - logo copié à côté de la page.
+- **Corrections en cours de route** : le chargeur d'Unity 6000.0.40 (gzip + décompression dans le navigateur) plantait au démarrage (`cacheControl` et `cachedFetch` sur une URL vide) car il réclame un `workerUrl` que la page ne donne pas. La page lui fournit un worker vide (`Build/worker-vide.js`).
+- **Repéré, pas corrigé** : en WebGL, les flèches ◀ ▶ ▲▼ des boutons du lobby s'affichent vides (symboles absents de la police).
+- **Remettre en ligne** : lancer le menu de build, copier `anatidae-arcade/public/proto25d` (sans `info.json`) dans un dossier, puis `npx vercel deploy --prod` depuis ce dossier.
+
+## Apparition de Ginger comme dans le trailer (Rafael, 17/12/2026)
+- **Demande** : « dans la cuisine l'apparition de ginger bug, premièrement à son apparition il spawn sur lui-même dans le pot, alors qu'il doit faire comme dans le trailer en sortant ailleurs ; de plus après son apparition le pot est encore sur l'étagère alors que comme sur la vidéo il doit rouler par terre pour ne plus gêner ; dès qu'on arrive dans la cuisine il doit y avoir sa cinématique d'apparition ».
+- **Outil** : Claude Code (Opus 5.5) + Unity MCP (tests en jeu au ralenti, captures).
+- **Fait** (`ToyBoss.cs`, `IntroChat`) :
+  - le pot tremble, explose ;
+  - Ginger en jaillit (saut) et atterrit plus loin sur le plan de travail, face au joueur ;
+  - le couvercle retombe sur le plan de travail et y reste (os détaché du pot) ;
+  - le pot bascule, tombe par terre et roule jusqu'à s'arrêter hors du couloir de jeu ;
+  - le déclencheur est à l'entrée de la cuisine et attend la fin de la cinématique de passage ;
+  - caméra recadrée (plan de travail et sol dans le champ).
+- **Corrections en cours de route** : le premier cadrage était trop serré (sol hors champ), il a été reculé. Après une vidéo de contrôle (images capturées dans Unity à 24 i/s, montées avec ffmpeg), le saut de Ginger passait sous le HUD : cadrage remonté, bond abaissé, HUD caché pendant les cinématiques de boss (`ToyHud.cs`).
+
+## Tuto : grimper, suite dans le couloir, passage sans téléportation (Rafael, 17/12/2026)
+- **Demandes** :
+  - « C'EST PARTI ! » doit continuer la partie dans le couloir où le tuto s'arrête ;
+  - le tuto doit apprendre à grimper ;
+  - la transition chambre > couloir doit partir du toboggan, sans téléportation, jusqu'au tapis du couloir.
+- **Fait** :
+  - `PlayAfterTuto` ne recharge plus la scène ;
+  - nouvelle étape GRIMPER (5/7) : course murale, hissage, zone de grimpe ou montée sur un meuble ;
+  - `ToyRoomTransition` conduit le jouet du toboggan au tapis (X 8,3) puis rend la main ; elle le fait sauter s'il bute ;
+  - le tuto attend la fin de cette cinématique avant d'afficher son écran de fin.
+- **Bug trouvé** (relevé image par image) : `ToyLaneDoor` déplaçait le jouet avec la profondeur bloquée. Il restait au seuil puis était téléporté de 1,77 m. Les contraintes sont maintenant levées pendant le glissement.
+- **Piège des captures Unity MCP** : l'outil de capture laisse parfois `Camera.main.targetTexture` rempli (erreurs « path1 »), et la vue Game se fige. Remettre `targetTexture = null`.
+
+## Menu principal refait (Rafael, 17/12/2026)
+- **Demande** : refaire l'UI du menu principal avec la dernière version du logo OUT!, le rendre navigable au clavier et à la souris, et le rendre cohérent avec la manette téléphone.
+- **Outil** : Claude Code (Opus 5.5), Unity MCP pour les captures.
+- **Fait** :
+  - écran titre redessiné (`ToyScreens.DrawTitle`) avec le logo et le fond de la chambre repris de la manette de Mathis, les polices Bungee, Archivo et Space Mono, et les dégradés des boutons du téléphone ;
+  - pause et choix du jouet passés au même style ;
+  - souris sur tous les écrans : survol, clic, flèches et têtes du choix du jouet, bouton RETOUR, lettres du nom et VALIDER ;
+  - le curseur se cache après 4 s sans bouger la souris (borne).
+- **Bugs corrigés** :
+  - avec un seul joueur, une flèche du clavier comptait pour J1 et J2 : le menu sautait de deux lignes (même chose pour la saisie du nom) ;
+  - à la pause, Entrée reprenait toujours la partie au lieu de valider le choix ;
+  - les images importées hors puissance de 2 étaient écrasées en carré (logo, portraits et têtes du tuto) : import refait sans redimensionnement.
+- **À tester à la main** : souris et clavier en vrai (Unity ne laisse pas simuler ces entrées depuis l'outil).
+
+## Tutoriel aux écrans de Mathys (Rafael, 17/12/2026)
+- **Demande** : retravailler le niveau tutoriel avec les écrans de tuto de la page Figma « Interface - Mathys », puis (plus tard) les niveaux et leurs transitions. En cours de route : « pourquoi sur Unity c'est tout pixelisé ? ».
+- **Outils** : Claude Code, plugin Talk To Figma (lecture des cadres T1 à T7, polices et mesures), MCP Unity (compilation, Play, captures, code dans l'éditeur pour sauter d'un écran à l'autre).
+- **Ce qui a été fait** :
+  - `ToyDemo` réécrit : accueil (T1), 6 étapes validées par le vrai geste (T2 à T6 + la porte), fin (T7) avec C'EST PARTI ! / REFAIRE LE TUTO ;
+  - `ToyHud` : chrono en pause et « NIVEAU 1 · TUTO » pendant le tuto ; `ToyScreens` : accès pour le tuto ; `ToyPhones` : bouton de l'étape envoyé au téléphone, qui le fait briller ;
+  - polices libres et portraits ajoutés dans `Resources/UI/`.
+- **Corrections** :
+  - rotations et zooms d'IMGUI faux avec l'échelle 1920 × 1080 (cercle pointillé géant) : calcul refait à la main ;
+  - `ToyScreens` perdait parfois sa référence statique (titre affiché mais jeu « en cours », boutons du tuto sans effet) : elle est reprise à chaque image ;
+  - pixelisation : option « Low Resolution Aspect Ratios » de la vue Game + affichage Windows à 125 % ; MSAA 4x ;
+  - textes adaptés à la borne (joystick, B1, B2) et au téléphone, au lieu du seul texte « joystick » de la maquette.
+- **Vérifié** : compilation sans erreur ; captures en 1920 × 1080 de l'accueil, des étapes 2, 4 et 5, et de la fin ; C'EST PARTI ! lance une vraie partie (chrono qui tourne).
+- **Double saut remis** à la demande de Rafael (`Tuning_CURRENT.doubleJump`, ligne 26 de `Tuning/HISTORIQUE.csv`). Vérifié avec l'autopilote : le double saut part, et le tuto le reçoit. Les étapes glissade, grappin et « lire l'écran » ont aussi été validées en jeu.
+- **Points d'ancrage** (demande de Rafael) : l'étape grappin explique que les points d'ancrage s'affichent tout seuls, avec un anneau rouge quand un crochet est à portée. Le texte, le repère et le bouton allumé changent selon que le crochet est loin, à portée ou attrapé. Les trois cas ont été vérifiés en capture.
+- **À tester** : le tuto en entier à la manette, et sur un téléphone. Revoir les passages réglés pour un seul saut (tabouret de l'étage, palier du château), devenus plus faciles.
+- **Repéré, pas corrigé** : au départ de la chambre, le lambris gauche (`ARCHI_Lambris_G`, scène Niveau de Rahman) se trouve entre la caméra et le jouet, qui est caché sur l'écran titre et au début du tuto.
+
 ## Lumières : couloir de l'étage trop lumineux (Adam, 17/12/2026)
 - **Demande** : « dans des endroits il y a trop de lumière, comme le couloir ». Outils : Claude Code, CLI Unity (tour de la maison en jeu, une capture par pièce, luminosité mesurée sur chaque image avec Pillow).
 - **Mesure avant** (centre de l'image, sur 255) : dans la chambre, 10 % des pixels dépassent 100 et aucun n'est brûlé. Sur la commode du couloir de l'étage, 10 % dépassent 176 et 3,6 % sont brûlés : grosse tache blanche sur le meuble où l'on joue.
@@ -1035,3 +1159,214 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **Lanceurs** (`ToyLauncher`) :
   - le sursaut visuel faisait bondir le mur du fond de la cuisine et le ciel du jardin : le builder avait pris le plus gros objet proche, et les maillages ont leur pivot à l'origine. Le sursaut se fait maintenant autour du bas des pièces (`popGroup`), et le builder ignore les objets de plus de 1,2 m ;
   - panne aléatoire de la roue avant du vélo (30 %) : la roue s'écrase et tremble, petit saut mou. Bot : 2 pannes sur 10.
+
+## Manettes téléphone dans la bêta en ligne, caméra coop (Rafael, 18/12/2026)
+- **Demande** : « réactive les manettes, on doit les inclure au build, et on va travailler la caméra sur le mode coop ». Choix de Rafael : relais hébergé sur Render, et une caméra coop qui cadre les deux jouets.
+- **Outils** : Claude Code (Opus 5.5), Unity MCP (tests en jeu), Node (test du relais).
+- **Constat** : la bêta en ligne cherchait le serveur des manettes à `ws://localhost:8080`, donc sur le PC de chaque joueur. Vercel ne peut pas héberger ce relais.
+- **Relais** :
+  - `render.yaml` (service `out-manettes`) ;
+  - `server.js` : adresse publique via `RENDER_EXTERNAL_URL`, au plus 200 parties, pas de partie « au hasard » pour un téléphone sans code en ligne, ping toutes les 25 s ;
+  - `OutPhones` : wss/https quand la page en https donne `window.outManettes` (`OutPhones.jslib`, `OutPhonesServer`) ;
+  - `Proto25DBuilder` : écrit cette adresse dans la page (`ManettesEnLigne`).
+  - Testé en local : salle, téléphone et commandes relayés, QR vers l'adresse en ligne.
+  - Reste à faire par Rafael : créer le service sur Render (compte), puis refaire le build et le redéployer.
+- **Caméra coop** (`ToyCameraBlender34`) : voir `PROTO25D-CAMERA-GAMEFEEL.md` (Modes et retardataires). Vérifié en jeu avec deux jouets écartés de 1,2, 2 et 2,6 m.
+- **Cinématiques après un game over** (« les transitions de caméra entre les niveaux et l'apparition de Ginger, on ne les a plus si on rejoue directement ») : quand Ginger attrapait le jouet, `ToyBoss.RestartGame` rechargeait la scène sans vider les mémoires statiques « déjà vu » (`ToyRoomTransition.seen`, `ToyBoss.introSeen`), qui survivent au rechargement. Elles sont maintenant vidées à chaque nouvelle partie (game over de Ginger, `ToyScreens.Reload`) et au lancement du mode Play. Un retour au point de reprise les garde. Vérifié en jeu : après le game over, Ginger est de nouveau caché dans le pot sur l'étagère et aucun passage n'est marqué comme vu.
+- **Coop dessus / dessous du lit** (« quand des joueurs passent au-dessus ou en dessous, fais une vue de derrière en third person type GTA », « une vue un peu plus large pour que le joueur du haut voie aussi un peu le ciel pour les points d'ancrage ») : vue arrière dans `ToyCameraBlender34`, et recentrage vertical du cadrage coop. Testé par Unity MCP avec deux fausses manettes téléphone qui courent sur et sous le lit, vidéo enregistrée image par image. Corrections après les vidéos : champ élargi de 52 à 62°, ciel et ancrages gardés au-dessus du jouet du haut, marge sous le jouet du bas (il passait sous la barre de progression).
+- **Logo du lobby** (« le logo OUT! est dans downloads ») : `Resources/UI/Menu/logo-out.png` remplacé par le logo « OUT! — Logo » de Mathis (réveil dans le O), exporté de Figma par Rafael (`Logo OUT!.png`, marges vides rognées, 661 × 303). Vérifié dans le lobby. Le build WebGL reprend ce même fichier pour l'écran de mot de passe de la bêta.
+- **Jouets du lobby en idle** (« ils sont en mode panique ou falling, c'est pas idle ») : l'Animator jouait bien Idle, mais `ToyPersonality` croyait le jouet au bord d'un vide sur son socle (réflexe « vacille au bord ») et montait la panique à 0,6, d'où les bras qui moulinent. Dans le lobby, panique, vacillement et chute sont désactivés ; les petites animations de repos (regard autour) restent. Vérifié : panique 0 pour les deux jouets, capture du lobby.
+- **Évier de la cuisine** (« on ne rentre pas à l'intérieur, impossible de récupérer la clé ») : le bloc de collision « meubles bas » (h 0,86) couvrait toute la ligne de 32,25 à 41,60, cuve comprise, donc on marchait sur un sol invisible au-dessus du fond de l'évier (0,70) et de la clé K1. Le bloc est coupé à l'évier (32,25–34,30 et 35,00–41,60) avec un bloc « sous l'évier » (0–0,67), dans `rework_layout.py`, `Rework_Gameplay.json` et la scène Niveau. Vérifié en jeu : le jouet descend au fond, ramasse K1, et ressort d'un saut (bord de 0,20 m, saut de 0,36 m).
+- **Test de la PR #22 de Rahman** (branche locale `test/map-rahman-22`) : FBX réexportés depuis son `.blend` (copie, Blender 5.1). « 2. Construire la scène » effaçant les retouches à la main, la scène Niveau a été synchronisée avec les FBX sans reconstruction, seulement pour ce que touche la PR : couloir du bas (57 pièces ajoutées dont la lanterne G2 avec chaîne et rosace, 20 replacées : cadres, cimaise haute, radiateur), piste de voitures (9), pots du jardin (8, ancienne planche retirée). Rabats du carton DONS (`ToyFlaps`) branchés : ils se plient bien, mais vers l'intérieur du carton.
+- **Caméra dans l'escalier** (« on voit rien en descendant ») : vue plongeante quand le jouet de tête est sur les marches (35° vers le profil, 28° de plongée en plus, recul × 1,6, visée devant et sous le jouet). Avant : caméra à hauteur du palier, plancher et barrière bébé devant le jouet. Vérifié par captures en haut, au milieu et en bas de la volée, avec retour à la vue 3/4.
+- **Lanterne G2 du couloir du bas** (« pas de rigid body sur la lampe avec la clé dessus ») : la lanterne n'avait aucune collision, on la traversait au lieu de s'y poser pour prendre K2. Ajout d'un volume plein pour l'abat-jour (X 27,76–28,04, h 2,44–2,58) et d'un dessus praticable, dans `rework_layout.py`, `Rework_Gameplay.json` et la scène Niveau. Vérifié : le jouet se pose sur la lanterne et ramasse K2 ; le grappin G2 (dans l'ampoule) n'est pas gêné.
+- **Lanterne G2 qui se balance** (« fais-la balancer quand on s'accroche ») : nouveau `ToySwingLamp` (pendule amorti autour de la rosace, 1,14 m). Accroché, la corde tire la lampe vers le jouet ; lâchée, elle repart sur son élan puis se calme. Le point de grappin et la lumière de la lampe suivent le balancement (la corde reste à l'ampoule). Pièces de la lanterne passées en non static (sinon regroupées au rendu, immobiles). Mis en place dans la scène Niveau et dans `Proto25DReworkBuilder` (refait à la reconstruction). Vérifié : environ 6° de penchée vers le jouet accroché, retour de l'autre côté au lâcher, calme en quelques secondes.
+- **Escalier, suite** (« toujours le même problème de vue ») : la vue plongeante ne démarrait que sur les marches ; sur les cartons et la barrière bébé, on ne voyait pas l'escalier. Zone ajoutée sur le palier, zone de la volée agrandie vers le haut pour les sauts, zones passées dans le code (la scène avait gardé l'ancienne liste). Vérifié sur une vraie descente enregistrée (saut de la barrière, boosts) : plongée active du palier au bas des marches.
+- **Map de Rahman à jour** : ses 2 commits de PR #22 poussés après mon premier export (bac à jouets détaillé et peluches ; plaques de la cuisinière agrandies, miroir) fusionnés, FBX réexportés, scène Niveau synchronisée (32 pièces du bac, pylônes de la piste, 12 pièces de la cuisinière, zones de danger des plaques déplacées comme dans son `rework_layout.py`).
+- **Map de Rahman, 3e commit** (carton des dons fermé, cimaise haute du couloir du bas décalée, rabats à plat) : fusionné, FBX réexportés, rabats et cimaise recalés dans la scène Niveau. Le tout poussé sur la PR #22 (`feat/map-details-test`).
+- **Ginger, combat de boss** (« barre de vie, moins réactif pour l'esquiver par-dessus, repos de 8 s toutes les 15 s, glissade = dégâts, un coup ramène le repos à 3 s ») : `ToyBoss` (états Repos et Vaincu, PV, demi-tour retardé, contact coupé pendant un survol) et `ToyHud` (barre de vie). Vérifié en jeu : double saut par-dessus sans perdre de PV, glissade pendant le repos = 6 → 5 PV et repos ramené de 5,9 s à 3 s.
+- **Bêta en ligne, nouveau mot de passe** (18/12, donné par Rafael, non écrit ici) : empreinte changée dans `Proto25DBuilder` (prochains builds) et dans la page `anatidae-arcade/public/proto25d/index.html`, puis redéployée sur Vercel (`out-beta`). L'ancien accès mémorisé par les navigateurs ne marche plus.
+
+## Aspirateur et stations retirés, par-dessus la #22 (Adam, 18/12/2026, branche `fix/sans-aspirateur`)
+- **Demande** : « ferme la #24 et refais la suppression de l'aspirateur ».
+- **Contexte** : Rafael avait intégré la map de Rahman dans la branche de la #22 le matin même. Ma #24 faisait doublon et entrait en conflit dans la scène Niveau (ToyFlaps du carton, GUID de `ToyFlaps.cs.meta`). Je l'ai fermée.
+- **Changement** (scène Niveau, partie de la dernière version de `feat/map-details-test`) : suppression de `Danger_CI_Aspirateur` (zone de danger, robot `ToyBossAttacks` et son modèle), de `CI_Station_Aspirateur` (22 pièces) et de `N3_Station_Aspirateur`. Rien d'autre ne change dans la scène (73 objets retirés, aucun ajouté).
+- **Git** : le pilote UnityYAMLMerge de `outils/config-git-unity.ps1` passe en `merge -h -p --force --fallback none`. Avant, git lui donnait des fichiers temporaires sans extension `.unity` : il ne savait pas les fusionner et ouvrait une fenêtre d'erreur (« Couldn't locate merge tool… »). Chacun doit relancer le script une fois.
+- **Vérifié en Play** : plus d'aspirateur, on traverse sa zone (X 25,6 → 27,7) sans coup. Console sans erreur (hors serveur des scores).
+
+## Boss du salon : l'aspirateur-robot sort de sous le canapé (Adam, 18/12/2026, branche `feat/boss-aspirateur-salon`)
+- **Demande** : « mets l'aspirateur comme boss dans le salon, il sort du canapé ou quelque chose comme ça, fais un magnifique truc ».
+- **Outils** : Claude Code, Unity par la ligne de commande (tests en Play, captures).
+- **Nouveau script** `Scripts/Boss/ToyAspirateurBoss.cs` :
+  - **cachette** : il dort sous le canapé (X 48,55), sur le couloir de jeu. Le canapé laisse 18 cm, le robot en fait 9 ;
+  - **apparition (6 s)** quand un jouet passe X 46,2. Caméra au ras du sol face au canapé, deux yeux rouges qui clignotent puis s'allument dans le noir, coussins qui tremblent puis sautent. Puis explosion de poussière : il jaillit de sous le canapé vers la caméra en tournoyant, dérape, se cabre face à nous (titre « L'ASPIRATEUR-ROBOT – il dormait sous le canapé… plus maintenant ! ») et regagne le couloir ;
+  - **territoire** : le sol du salon entre le pouf et l'âtre (X 47,30–52,20) ;
+  - **trois attaques**, chacune annoncée (il tremble, ses yeux clignotent) :
+    - **aspiration** : tire vers sa bouche les jouets au sol ou sur un meuble bas ;
+    - **charge tournoyante** le long du sol ;
+    - **geyser de poussière** : colonne de 1,2 m sous un jouet perché (coussins, guéridon, meuble TV), annoncée par des bouffées au même endroit ;
+  - **dégâts** par `ToyPartyManager.HurtByDanger` (PV et fil, OUT! en versus). Après un coup, il recule et se calme ;
+  - **dessin** : le modèle `RobotVacuum.fbx` est animé par le code (penché, tourné, secoué), sans le balai-anse. Poussière en particules (texture ronde générée), lumière rouge des yeux ;
+  - **reprise** : `ToyBoss.ResetAll` le remet à zéro aussi (événement `ResetAllEvent`, une ligne ajoutée dans `ToyBoss`).
+- **Scène Jeu** (`Proto25D_Couloir`) : `OUT_BOSS/Boss_Aspirateur` placé par le menu « 8b. Boss aspirateur (salon) » de `Proto25DBossBuilder`, sans refaire Ginger. Rien d'autre ne change dans la scène.
+- **Corrections pendant les tests** :
+  - posé d'abord à la hauteur de l'étage (Z 0 au lieu de −2,60) ;
+  - lueur rouge trop forte ;
+  - coussins projetés à plusieurs mètres : leurs objets ont leur origine au centre du monde, on les tourne maintenant autour de leur propre centre ;
+  - geyser presque invisible : il était freiné et coupé au premier coup ;
+  - dans le jeu, le sol sous le canapé se voit mal : une lueur rouge au sol trahit le robot.
+- **Vérifié en Play** : cinématique complète, aspiration, geyser et charge font chacun perdre 1 PV. Aucune erreur venant du script.
+
+## 18/12/2026 — Écrans de chargement et présentation de la map (Claude Code, Rafael)
+- **Demande** : écrans de chargement façon Fortnite, et, au lancement d'une partie, une présentation façon Fall Guys qui parcourt la map de la fin au début en montrant bien Ginger et l'aspirateur (version d'Adam, fusionnée avant). Référence : `fallguys _anim.mp4`, dont les images ont été extraites pour en reprendre la structure (chargement, volet, survol avec bandeau, retour aux joueurs).
+- **Fait** :
+  - `ToyIntroPartie.cs` : chargement, volet, survol, décompte ;
+  - branchements dans `ToyScreens`, `ToyHud` et `ToyBoss` ;
+  - aperçus de Ginger et de l'aspirateur pendant le survol ;
+  - 7 illustrations de chargement, rendues depuis le jeu (`Resources/UI/Chargement/`).
+- **Corrections** :
+  - le premier trajet traversait des murs (jardin, frigo, gros plan d'un buisson, mur de la chambre) : on passe maintenant d'une pièce à l'autre par un volet ;
+  - plans du couloir et du départ recadrés ;
+  - « COURS ! » s'affichait deux fois ;
+  - illustrations des boss refaites, car placer le jouet avait déclenché leur apparition.
+- **Vérifié en Play** : séquence complète (≈ 25 s), jouets figés puis libérés, chrono arrêté pendant le survol. Le chrono passe ensuite de 10 à 7 min, à la demande de Rafael.
+
+## 18/12/2026 — Conseils en jeu et combat de l'aspirateur (Claude Code, Rafael)
+- **Demande** : des petits conseils aux endroits où il faut faire demi-tour (couloir du bas, étagère), une explication pour battre Ginger et l'aspirateur à leur apparition, et le même combat que Ginger pour l'aspirateur.
+- **Fait** :
+  - `ToyConseils.cs` : 13 zones de conseil et des cartes de boss ;
+  - `IBossBarre`, partagé par les deux boss ;
+  - combat de l'aspirateur : recharge, glissade, K.O. ;
+  - barre du HUD élargie quand le nom du boss est long ;
+  - le QR du J1 dans le lobby, déplacé à gauche (il passait derrière le mode de jeu) ;
+  - chrono passé à 7 min.
+- **Corrections** :
+  - le nom « L'ASPIRATEUR-ROBOT » chevauchait l'état dans la barre ;
+  - une même glissade pouvait toucher deux fois ;
+  - le rappel « IL RECHARGE ! » pouvait s'afficher après le K.O.
+- **Vérifié en Play** :
+  - conseil de demi-tour sur le carton des DONS ;
+  - carte « COMMENT BATTRE » à la sortie de l'aspirateur ;
+  - glissade pendant la recharge : 6 → 5 PV, et la recharge restante passe de 5 s à 3 s ;
+  - K.O. affiché ;
+  - console : 0 erreur.
+- **Suite (même jour)** :
+  - le boss du salon s'appelle maintenant « ASPIRO » (scène Jeu, carte de boss, survol) ;
+  - rabats du carton des DONS : angle « à plat » calculé, au lieu des 70° qui les enfonçaient (jouets qui lévitaient) ;
+  - nouveaux écrans « PLUS DE CŒURS ! → RETOUR AU POINT DE REPRISE » et « GAME OVER » (`ToyEcransDefaite.cs`).
+  - Vérifié en Play :
+    - rabats fermés au niveau des pieds du jouet ;
+    - séquence de reprise complète ;
+    - écran GAME OVER.
+  - Incident : une retouche du fichier de scène pendant que Unity l'avait ouverte a bloqué l'éditeur sur « modified externally ». Elle servait à garder le nouveau nom sans les réglages de brouillard que l'enregistrement avait ajoutés. Débloqué avec « Reload ».
+- **Suite** : chrono passé à 5 min ; coups de panique toutes les 15 s (`ToyPanique.cs`, bords rouges qui battent et message qui claque sous le chrono). Vérifié en Play à 15 s : « DÉPÊCHE-TOI ! » et « PLUS QUE 4:44 AVANT L'AUBE ». Première tentative sans effet : le nouveau fichier n'avait pas été importé par Unity (actualisation limitée aux scripts déjà connus).
+- **Suite** : effets « pulse » sur les coups de panique (volume de post-process URP créé par le script : vignette rouge, aberration chromatique, déformation de l'objectif ; secousse de la caméra ; chrono qui bat et rougit). Vérifié en Play : battements à 15,15 s et 15,39 s (force 0,88 et 0,81), puis l'effet retombe.
+- **Suite** : les téléphones vibrent en boum-boum à chaque coup de panique. Vérifié avec `faux-telephone.js` : messages `buzz` « panique » reçus à 15, 30 et 45 s.
+- **Suite** : correctif du J2 fantôme en solo (2ᵉ manette qui ajoutait un J2 sans passer par le choix du mode). Vérifié avec deux fausses manettes :
+  - connectées pendant une partie solo : 1 seul jouet, mode solo ;
+  - J2 présent puis SOLO choisi au lobby : la partie démarre avec 1 jouet.
+- **Suite** : modes solo (SOLO, TUTO) bloqués quand J2 est au lobby ; J2 peut quitter avec B2. Vérifié en Play : avec J2, SOLO devient COOP en une image, et un lancement en TUTO forcé démarre en COOP à 2 jouets.
+- **Suite** : grimpe libre avec une touche à part (GRIMPER du téléphone = B5, C / pavé 4 au clavier).
+  - Vérifié en Play avec une manette téléphone simulée : le jouet monte l'oreiller (0,61 → 0,75), puis la tête de lit (0,75 → 1,06), et se hisse en haut.
+  - Corrigé pendant le test : la poussée contre le mur bloquait la montée par frottement. Ajout aussi d'un bond par-dessus les bords fins (rebord du bac).
+- **19/12** : survol de la map, Ginger remplacé par un teasing (pot de whey qui tremble, carte « CE POT EST SUSPECT… »). Vérifié en Play : 9 images du plan de la cuisine, Ginger invisible, pot qui penche par à-coups.
+- **19/12** : UI du grappin (viseur en surimpression, flèche hors cadre, retour téléphone).
+  - Vérifié en Play :
+    - chambre : le point est caché sous le chrono, la flèche « G 0,8 m » pointe vers lui ;
+    - couloir : viseur « GRAPPIN » en haut du cadre, resserrement au lancer, éclair à l'accroche ;
+    - fausse manette : `buzz` « vise » et « accroche » reçus, ainsi que des états avec `aim` à vrai.
+  - Corrigé pendant le test : les crochets sont souvent au ras du haut de l'image, le viseur s'affiche donc jusqu'au bord.
+- **19/12** : écran de connexion de la manette simplifié quand on arrive par le QR code (seulement REJOINDRE). Vérifié avec une capture de Chrome sans fenêtre en 844 × 390, avec un code dans l'adresse et sans code.
+- **Suite** : saisie du code de la télé désactivée sur la manette (`SAISIE_CODE = false`) ; on ne rejoint plus que par le QR code. Vérifié avec une capture de Chrome sans fenêtre, avec et sans code dans l'adresse.
+- **19/12** : salon (K3 déplacée sur la cheminée, montants de la cheminée escaladables), clés repérées pendant le survol, UI de ramassage façon Subway Surfers (slam au centre + panneau à barre segmentée). Tests en Play : escalade du montant jusqu'au manteau et ramassage de la K3 ; les 3 clés du salon ramassées à la suite (captures des 3 états du panneau). Icône de clé rendue depuis le modèle 3D (orientation corrigée après un 1er essai de profil).
+- **Suite 19/12** : K1 du salon déplacée de sous le canapé (Aspiro) vers la table basse ; clés plus visibles (taille, halo, colonne de lumière) ; repères du survol agrandis et plan large du salon montrant ses 3 clés. Vérifié par captures du survol complet à vitesse normale.
+- **20/12** : fil de remontage refait (cordelette dorée torsadée avec contour et perles de lumière, clé qui tourne au bout, lancer puis tirage, anneau d'arrivée), message du rappel au-dessus du jouet (TROP LENT ! / CHUTE ! / AÏE ! + cœur qui tombe), bandeau des messages restylé, corde du grappin avec contour et lueur, viseur rouge, « CLAC ! » / « TCHONG ! ».
+  - Vérifié en Play par captures au ralenti : rappel après un danger, rappel « TROP LENT ! », lancer du grappin avec accroche.
+  - Corrigé pendant les tests :
+    - l'autocollant « VITE !! » chevauchait le message : il est caché pendant le rappel ;
+    - le cœur qui tombait, puis le « -1 », passaient sur le sous-titre : trajectoire changée et « -1 » mis à droite des cœurs ;
+    - le « CLAC ! » sortait de l'écran (crochet en haut du cadre) : il est gardé dans l'écran.
+    - Un 1er test a été fait par erreur au lobby : la partie y était revenue après 60 s d'inactivité.
+- **20/12** (suite) : playtest du jeu par Unity MCP (Claude pilote l'éditeur : lancement des parties par réflexion, téléphones simulés, captures planche contact). Bugs corrigés : retour au lobby pendant l'intro (inactivité), fondus des fonds de messages, « VITE !! » sur le message de panique, polices par défaut sur fin / record / scores / titres de pièce et de boss, matrice GUI invalide, carte QR, clés trop grosses. Faux bugs écartés : téléphones simulés non enregistrés dans `OutPhones` (bouton resté appuyé), borne absente en local. Détail : `PROTO25D-CAMERA-GAMEFEEL.md`.
+- **20/12** (suite) : écran « Choisis ton mode » façon Fortnite, demandé par Rafael à partir d'une capture de Fortnite (vignettes illustrées + panneau de description), ouvert par un clic sur la carte du mode dans le lobby. Au passage, le survol de la souris ne délave plus les textes des menus.
+- **20/12** (suite) : écran d'accueil avant le lobby (logo, accroche « AVANT L'AUBE. », bouton JOUER) demandé par Rafael ; corrigé après une 1re capture : voile à bord net, jouet trop sombre, transition sans fondu.
+- **20/12** (suite) : cinématique d'accroche avant l'accueil, à la demande de Rafael, inspirée d'un court métrage Fortnitemares × FNAF (référence YouTube de Rafael ; seul le titre a pu être lu, pas la vidéo). Aspiro et Ginger poursuivent Cosmo dans la maison (doublures des modèles). Corrigé au fil des captures : doublure de Cosmo à 5 m (échelle réécrite par l'Animator), plans dans les meubles (poursuite déplacée à z = −1,75 après sondage), ballon au premier plan masqué, lueur et teinte rouges trop fortes.
+- **20/12** (suite) : cinématique d'accroche reprise après le retour de Rafael (« attention aux passages à travers des tables / étagères, accentue l'effet panique ») : sondage des maillages du rez-de-chaussée pour borner les trajets, puis battement de cœur, caméra à l'épaule, lignes de vitesse, « !! » et sueur sur Cosmo. Vérifié sur 3 séries de captures.
+
+## Jardin : treillis sans obstacles (Adam, 18/12/2026)
+- **Demande** : les plantes collées au mur du jardin, qu'on doit grimper, blessaient le jouet et le faisaient reculer ; puis « supprime les épines, on doit juste grimper sans obstacles ».
+- **Outil** : Claude Code (Unity par la ligne de commande).
+- **Changement** (scène Niveau, à la demande d'Adam) : suppression des 3 branches d'épines `Grimpe_Branche_Epines_1..3` et de la guêpe `Grimpe_Guepe` (racine `Ajouts_17-12_Jardin`, ajoutées le 17/12). Le script `ToyGuepeVol.cs` n'est plus utilisé.
+- **Vérifié en Play** : les 4 jouets montent le treillis d'une traite et se hissent sur le rebord en haut.
+
+## Grappin : pose de suspension et caméra qui monte (Adam, 18/12/2026)
+- **Demande** : « on dirait qu'il nage dans l'air » au grappin ; quand il prend le chemin du grappin, laisser la caméra monter un peu pour voir ce qu'il fait.
+- **Outil** : Claude Code (Unity par la ligne de commande, rendus de contrôle en Play pour les 4 jouets).
+- **Cause** : l'état `Grappin` jouait le clip `Grapple` en boucle (bras et jambes qui battent), accéléré par la vitesse du balancement. Le jouet faisait aussi demi-tour à chaque élan, quand on poussait en arrière.
+- **Changements** :
+  - `Proto25DPlayer` : clip figé sur une pose de suspension (`grappleHoldPose` = 0,875 : bras vers la corde, jambes pendantes). Le mouvement vient du balancement, de l'inclinaison le long de la corde et des jambes qui traînent (`ToyGrappleFx`). Au grappin, le jouet garde le sens de l'accroche.
+  - `ToyCameraBlender34` : au grappin, la visée monte vers l'ancre (`grappinSuiviAncre` = 0,45, au plus `grappinMonteeMax` = 0,45 m), et l'ancre est gardée dans le cadre. Le lissage vertical fait la transition, à l'accroche comme au lâcher.
+- **Vérifié** : sur le grappin G2 du jardin, la caméra monte de 0,3 m pendant le balancement, et la corde et l'ancre sont visibles. La pose est propre pour Cosmo, Clic, Banane et DuckBot. Compilation sans erreur.
+
+## Grimpe sur le treillis : animation, orientation et caméra (Adam, 18/12/2026)
+- **Demande** : « c'est pas encore réglé l'animation de monter en utilisant les plantes de mur ».
+- **Cause** : la zone de grimpe (`ToyClimbZone`) ne déclenchait pas l'état `Grimper` : le jouet jouait le saut ou la chute en montant, de profil, et la caméra restait au sol (il sortait par le haut de l'image).
+- **Changements** :
+  - `Proto25DPlayer` : `IsClimbing` (accroché à une zone de grimpe). L'état `Grimper` est joué, au rythme de la montée, et se fige quand on s'arrête. Le jouet se tourne vers le mur, à mi-chemin avec l'axe de la caméra (`climbFaceCamera` = 0,5), parce que la caméra du jardin est très de biais : face au mur pile, on le voyait de profil.
+  - `ToyProcedural`, `ToyPersonality` : pas d'étirement ni de pose « en l'air » pendant la grimpe.
+  - `ToyCameraBlender34` : la visée suit la montée du jouet sur le treillis (`grimpeSuivi`).
+- **Vérifié** : rendus en Play de Cosmo, Clic, Banane et DuckBot, vus de dos en train de grimper.
+- **Banane Agent** (« il fait pas d'animation dans ça ») : il n'avait pas de clip de grimpe et jouait son saut. Nouveau clip `BananaAgent/Animations/Banane_Climb.anim` (0,8 s en boucle), calculé par code sur son squelette, ses axes pris sur ses os (le modèle est en Z vers le haut) :
+  - les bras montent chacun leur tour contre le mur, l'autre main tient le treillis à hauteur d'épaule ;
+  - les jambes alternent (genou remonté vers le mur, puis jambe tendue qui pousse) ;
+  - buste penché vers le mur, avec un léger roulis et un petit rebond à chaque prise.
+  - Branché sur l'état `Grimper` dans `Persos/BananaAgent.overrideController`, le contrôleur que lit le jeu. `Proto25DSkinsBuilder` le reprendra seul, par son nom.
+
+## Test de la map de Rahman (PR #22) dans Unity (Adam, 18/12/2026, branche `test/map-rahman-22`)
+- **Demande** : « fais la branche de test et réexporte sa map ».
+- **Outils** : Claude Code, Blender 5.2 en ligne de commande, Unity par la ligne de commande.
+- **Constat** : la PR #22 modifie `derniereversionrafael.blend`, alors que la map du jeu vient de `derniereversionpourraf.blend`. Le fichier de Rahman n'a pas les corrections du 13/12, le levier-cuillère de la cuisine ni les chaussures du couloir. Il contient un Ginger et un pot de whey immobiles dans la cuisine.
+- **Fait sur une copie** (le `.blend` de Rahman n'est pas modifié) :
+  - corrections du 13/12 (`corrections_ld_13-12.py`) ;
+  - levier-cuillère et chaussures repris de la map actuelle ;
+  - export des 6 pièces (`export_unity_proto25d.py`). Mêmes lumières par pièce qu'avant.
+- **Scène Niveau** : les pièces y sont des copies (« Construire la scène » les détache des FBX). Les objets déjà présents prennent la nouvelle forme seuls. Sans relancer la construction, un script ajoute les 172 nouveaux objets, avec les matériaux URP comme le builder :
+  - Ginger et le pot de la cuisine ne sont pas ajoutés : le jeu les fait apparaître ;
+  - pas de collision sur ces détails (le builder en aurait mis sur la chaîne du grappin G2 et dans le bac de départ) ;
+  - l'ancienne planche du pot du jardin est masquée, sa collision est gardée.
+- **Vérifié en Play** : départ (bac à jouets), étagère à chapeaux, cimaise haute (vase, cadres et leurs images), grappin G2, cuisine, pots du jardin. Le jouet tient debout partout. Compilation sans erreur.
+- **Rabats du carton DONS** (« normalement il y a des changements sur le carton ») : `ToyFlaps` posé à la main sur `Col_CI_plat_carton des DONS (ouvert)`, comme le fait `Proto25DReworkBuilder` (sorte `rabats`), sans relancer « Construire la scène ». Rabats `CI_Carton_5b_Rabat_0` et `_1`, charnières sur les bords du carton (X 24,60 et 25,20). Vérifié en Play : relevés au repos (−55°), couchés quand le jouet atterrit (+70°), redressés dès qu'il saute.
+
+## Aspirateur-robot du couloir du bas retiré (Adam, 18/12/2026)
+- **Demande** : « enlève l'aspirateur ».
+- **Changement** (scène Niveau, branche `test/map-rahman-22`) : suppression de `Gameplay_Maison_RDC/Gameplay_CI/Danger_CI_Aspirateur` (X 25,4), avec sa zone de danger (`ToyHazard`) et le robot `Aspirateur_Robot` (`ToyBossAttacks`). Aucun script n'en dépend. La station de recharge (décor de la map) est gardée.
+- **Vérifié en Play** : plus aucun aspirateur dans le jeu, aucun coup reçu dans le couloir du bas. Les erreurs de la console viennent d'URP et du serveur des scores, pas de ce changement.
+- **À savoir** : il est encore décrit dans `rework_layout.py` et `Rework_Gameplay.json` (danger « aspirateur-robot », X 22,6–28,5). « Construire la scène » le remettrait.
+
+## Station de recharge retirée et dernière version de la map de Rahman (Adam, 18/12/2026, branche `test/map-rahman-22`)
+- **Demandes** : « enlève aussi le truc où il se charge » puis « récupère la PR de Rahman, la dernière ».
+- **Station** : `CI_Station_Aspirateur` (X 26,45, 22 pièces) et `N3_Station_Aspirateur` (X 28,07) retirés de la scène Niveau. Ils restent dans le `.blend` : un réexport + « Construire la scène » les remettrait.
+- **PR #22 (2 nouveaux commits)** fusionnée : plaques de la cuisinière agrandies et écartées, miroir remonté, carton des dons de la chambre fermé, cimaise haute décalée de 20 cm, `ToyFlaps` qui ferme le carton à plat sans rebond. Carte réexportée comme la fois d'avant (copie + corrections du 13/12 + levier-cuillère et chaussures).
+- **Correction de la première synchro** : les objets que Rahman a **déplacés** gardaient leur ancienne place dans la scène (elle contient des copies détachées des FBX). Ils sont recalés sur sa map seulement si la scène n'avait pas été retouchée à la main : 6 dans la chambre (rabats du carton), 20 dans le couloir du bas (cimaise haute et ses pièces, miroir…), 21 dans la cuisine, 7 dans le salon. Le tabouret de l'étage garde la version de la scène (même hauteur, élargi par Rafael).
+- **Scène** : zones de danger des plaques recalées (X 36,29–36,49 et 36,79–36,99), réglages de `ToyFlaps` du carton du couloir mis aux nouvelles valeurs (55°, amorti 34).
+- **Vérifié en Play** : le carton se ferme quand le jouet est dessus et se rouvre quand il part ; plus de station ; on traverse sa zone (X 25,6 → 27,7) sans coup ni blocage ; une plaque fait mal, l'espace entre les deux non ; la collision de la cimaise haute suit le visuel (X 19,00–27,40). Console sans erreur.
+- **22/12** : sons et musiques du jeu (`ToyAudio.cs`), à la demande de Rafael. Pas de génération audio disponible (le fournisseur fal.ai n'est pas configuré), donc tout est synthétisé par le code : 4 musiques en boucle (lobby, poursuite, couche de panique, nappe de l'intro) et une trentaine de bruitages. Ils sont branchés sur les événements du jeu et sur la cinématique d'intro. Un vrai fichier dans `Resources/Audio/` remplace le son du même nom. Ajouts tirés de la liste de sons de l'équipe (doc WR505C) : remontage, tic-tac des 10 dernières secondes, réveil à l'aube, glissade, alerte. Vérifié par export WAV (niveaux) et relevés en Play. Corrigé au fil des tests : miaulement joué 3 fois, réveil masqué par l'écran de fin, génération du lobby trop lente (1,3 s → 0,16 s grâce au cache des notes).
+- **24/12** : arènes de boss et cinématiques de K.O., à la demande de Rafael (« dans la cuisine on empêche le joueur de sortir… pareil pour Aspiro au salon »).
+  - Fait : murs de sortie tant que le boss n'est pas vaincu, réveil forcé du boss au contact du mur, cinématique de K.O. (Ginger s'effondre, Aspiro se retourne sur le dos), musiques de boss et voix de chat et d'aspirateur refaites (`ToyBossArene.cs`, `ToyAudioBoss.cs`).
+  - Les vrais enregistrements n'ont pas pu être téléchargés (OpenGameArt refuse les accès automatiques, Freesound demande un compte) : sons synthétisés plus réalistes (formants pour le chat, turbine et souffle pour l'aspirateur), remplaçables par fichier.
+  - Corrigé au fil des tests : rappel caché sous la barre de vie du boss, barrière trop fine, caméra du K.O. d'Aspiro masquée puis coincée dans le meuble TV (Aspiro est maintenant éjecté vers un endroit dégagé), barrière placée à la hauteur d'un jouet lointain, étapes sautées si une image prend du retard.
+
+- **25/12** : combat contre Ginger et défaite, à la demande de Rafael (« on puisse attaquer Ginger en atterrissant sur lui de haut comme dans Mario ou en lui glissant dessus par derrière… se heal d'une barre toutes les 45 secondes… quand on perd nos 3 cœurs c'est game over »).
+  - Fait : coups sur Ginger en lui retombant dessus (le jouet rebondit) ou en glissant dans son dos, à tout moment ; soin de 1 PV toutes les 45 s (et plus de remise à neuf quand le joueur perd ses cœurs) ; plus de cœurs = game over ; deux musiques de boss refaites dans d'autres styles que la musique de base.
+  - Corrigé au fil des tests : un saut sur la tête manqué quand l'image saccade (comparaison avec l'image précédente).
+
+- **25/12 (suite)** : combat d'Aspiro aligné sur Ginger et podium de victoire, à la demande de Rafael (« fais le 3, 6 pour l'écran de victoire fais un podium »).
+  - Aspiro : saut sur son gros bouton jaune (point faible du modèle, qui clignote) ou glissade dans son dos, sonné 1,2 s avec étincelles, demi-tour retardé de 0,6 s pour qu'on puisse passer dans son dos, soin de 1 PV toutes les 45 s. Conseils et texte du mur du salon mis à jour.
+  - Podium (`ToyScreensPodium.cs`) : à la sortie de la maison, podium à trois marches construit à l'arrivée ; les jouets y dansent, les boss vaincus prennent les places restantes ; confettis, projecteurs, caméra qui tourne, score en bas.
+  - Corrigé au fil des tests : Aspiro se retournait instantanément (glissade dans le dos impossible), podium surexposé par les projecteurs, Aspiro posé de travers sur la marche, étiquette du gagnant sur le bandeau du titre.
+
+- **26/12** : clé K3 du couloir du bas déplacée, à la demande de Rafael (« change l'emplacement de la clé du couloir qui est dans le carton, elle est inatteignable »). Elle était dans le bloc plein du carton DONS ; elle passe sur le carton, entre les rabats (`ToyCorrectifsNiveau.cs`, sans toucher la scène de Rahman). Vérifié en Play : on monte l'escalier de cartons depuis la console et on ramasse la clé en sautant sur le carton.
+
+- **26/12 (suite)** : défauts du podium et bilan des clés, à la demande de Rafael (« dans le récap de la partie avec des points montre les clés récupérées / oubliées, d'ailleurs les clés doivent apporter des points »). Les clés valaient déjà 250 points ; le bilan le montre maintenant pièce par pièce sur l'écran de fin. Podium : clés oubliées et flaques proches cachées, libellé SCORE décalé. Testé en solo et à deux joueurs : saisie du nom, top 10, retour au menu ; écran de l'aube vérifié.
+
+- **29/12** : emotes en partie et sur le podium, à la demande de Rafael (« les persos ont des emotes intégrées, fais en sorte qu'on puisse en faire durant la game et sur le podium »). Chaque perso reçoit la liste de ses emotes (Cosmo 1, DuckBot 2, Banane Agent 2, Clic 0), qu'on fait défiler en jeu (E / pavé 0 / Bas) et sur le podium (gauche / droite, B3) ; le clip de l'état Emote est remplacé à la volée par une surcharge d'Animator propre au joueur. Corrigé au fil des tests : une emote commencée avec un autre perso gardait son nom et son clip (relance au changement de perso et à l'arrivée sur le podium).

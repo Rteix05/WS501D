@@ -6,6 +6,7 @@
  3. Fait un prefab par perso (Personnage/Persos/<Nom>_Perso.prefab) et la liste Resources/ToySkins.asset
     (Cosmo, Clic, Banane Agent, DuckBot) lue par ToySkin en jeu.
  4. Place l'objet OUT_TRANSITIONS (ToyRoomTransition) dans la scène Jeu et n'enregistre QUE la scène Jeu.
+ 5. (29/12/2026) Range dans la liste les emotes livrées avec chaque perso (aussi seul : menu « 9b. Emotes des persos »).
  Ne touche ni aux assets d'Adam (BananaAgent.prefab, son override) ni aux scènes Niveau et Lumières.
 */
 using System.Collections.Generic;
@@ -106,6 +107,7 @@ public static class Proto25DSkinsBuilder
         var list = AssetDatabase.LoadAssetAtPath<ToySkinList>(ListPath);
         if (!list) { list = ScriptableObject.CreateInstance<ToySkinList>(); AssetDatabase.CreateAsset(list, ListPath); }
         list.persos = persos.ToArray();
+        FillEmotes(list);
         EditorUtility.SetDirty(list);
         AssetDatabase.SaveAssets();
 
@@ -124,6 +126,52 @@ public static class Proto25DSkinsBuilder
             EditorSceneManager.SaveScene(scene);
         }
         Debug.Log($"[Proto25D] Persos jouables : {string.Join(", ", persos.Select(p => p.nom))}. Passages entre pièces dans la scène Jeu.");
+    }
+
+    // ------------------------------------------------------------------ emotes livrées avec les persos (29/12/2026)
+    // Une emote = un clip du squelette du perso : <Nom>@<Emote>.fbx (Cosmo, Clic, DuckBot) ou Banane_<Emote>.anim (Banane Agent).
+    // Les squelettes sont différents (Generic), on ne prête donc pas une emote d'un perso à un autre.
+    static readonly string[] Emotes = { "Gangnam", "SixSeven", "Radouan", "Remontage", "Ressort_Vide" };
+    static readonly Dictionary<string, string> EmoteNoms = new Dictionary<string, string>
+    {
+        { "Gangnam", "GANGNAM" }, { "SixSeven", "SIX SEVEN" }, { "Radouan", "RADOUAN" }, { "Remontage", "REMONTAGE" }, { "Ressort_Vide", "RESSORT VIDE" },
+    };
+
+    [MenuItem("Anatidae/Proto 2,5D/9b. Emotes des persos")]
+    public static void BuildEmotes()
+    {
+        var list = AssetDatabase.LoadAssetAtPath<ToySkinList>(ListPath);
+        if (!list) { Debug.LogWarning("[Proto25D] Pas de liste des persos : lancer d'abord le menu 9."); return; }
+        FillEmotes(list);
+        EditorUtility.SetDirty(list);
+        AssetDatabase.SaveAssets();
+    }
+
+    static void FillEmotes(ToySkinList list)
+    {
+        list.emoteSlot = FbxClip(CharDir + "/Cosmo@Gangnam.fbx");
+        var log = new List<string>();
+        foreach (var p in list.persos)
+        {
+            var clips = new List<AnimationClip>(); var noms = new List<string>();
+            foreach (var e in Emotes)
+            {
+                AnimationClip c = null;
+                if (p.nom == "Cosmo") c = FbxClip($"{CharDir}/Cosmo@{e}.fbx");
+                else if (p.nom == "Banane Agent") c = AssetDatabase.LoadAssetAtPath<AnimationClip>($"{CharDir}/BananaAgent/Animations/Banane_{e}.anim");
+                else c = FbxClip($"{CharDir}/{p.nom}/{p.nom}@{e}.fbx");
+                if (c) { clips.Add(c); noms.Add(EmoteNoms[e]); }
+            }
+            p.emotes = clips.ToArray(); p.emoteNoms = noms.ToArray();
+            log.Add($"{p.nom} : {(noms.Count > 0 ? string.Join(", ", noms) : "aucune")}");
+        }
+        Debug.Log("[Proto25D] Emotes des persos — " + string.Join(" ; ", log) + (list.emoteSlot ? "" : " (clip Gangnam de Cosmo introuvable !)"));
+    }
+
+    static AnimationClip FbxClip(string path)
+    {
+        if (!File.Exists(path)) return null;
+        return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__preview__"));
     }
 
     // ------------------------------------------------------------------ import Generic (avatar pris sur Idle)
