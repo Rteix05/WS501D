@@ -1,0 +1,10 @@
+NIVEAU ROUTE (apres le jardin) - OUT!
+- blender/niveau_route_v1.blend : le niveau complet, a ouvrir dans Blender
+- blender/Camion_Demenagement.glb + blender/Objet_*.glb (18 objets : cartons, valise, lampe, plante, coussin, cadre, peluche, livres, casserole, vase, tapis, fauteuil, miroir, tabouret...) : animations NLA (Roulage, Lancer = la rampe arriere se releve, Gyrophare)
+- blender/camion/ : scripts qui reconstruisent le camion et les objets ; blender/niveaux/ : scripts du niveau (rejouables)
+- docs/niveaux/route/ : apercus du camion et des objets + route_info.json
+- RECAP-DEVLOG.txt : texte de recap
+
+Sens du jeu : le jouet poursuit le camion de demenagement. Le camion roule DEVANT (son arriere a 4,6 m devant le joueur) et jette ses affaires par l'arriere, vers le jouet. Pas de bras sur le toit.
+Aucun texte sur les ajouts : signes et pictogrammes uniquement.
+Les traits verts/violets dans Blender sont des guides de level design (GP_*), masques au rendu.
