@@ -36,6 +36,8 @@ public class ToyIntroPartie : MonoBehaviour
     public static bool EnCours => inst && inst.phase != Phase.Off;
     /// Décompte en cours (le HUD réapparaît).
     public static bool Decompte => inst && inst.phase == Phase.Decompte;
+    /// Durée de chaque chiffre du décompte (s). 0,6 avant le 29/12 ; 0,9 pour laisser la voix grave « Three, two, one, RUN! » (ToyAudioAmbiance).
+    public const float PasDecompte = 0.9f;
     /// Durée du survol (s) sans pause sur les boss
     public static float VitesseSurvol = 1f;
 
@@ -100,7 +102,7 @@ public class ToyIntroPartie : MonoBehaviour
                 break;
             case Phase.Decompte:
                 Proto25DPlayer.Frozen = true; ToyBoss.CinematicPlaying = false;
-                if (phaseT >= 2.4f) { Liberer(); phase = Phase.Off; }
+                if (phaseT >= 4f * PasDecompte) { Liberer(); phase = Phase.Off; }
                 break;
         }
     }
@@ -487,9 +489,9 @@ public class ToyIntroPartie : MonoBehaviour
     // ---- 4. décompte ----
     void DessinDecompte(float W)
     {
-        float t = phaseT; int n = 3 - Mathf.FloorToInt(t / 0.6f); string s; Color c; float lt;
-        if (n >= 1) { s = n.ToString(); c = n == 3 ? Pink : n == 2 ? Gold : Teal; lt = t % 0.6f / 0.6f; }
-        else { s = "COURS !"; c = Green; lt = (t - 1.8f) / 0.6f; }
+        float t = phaseT; int n = 3 - Mathf.FloorToInt(t / PasDecompte); string s; Color c; float lt;
+        if (n >= 1) { s = n.ToString(); c = n == 3 ? Pink : n == 2 ? Gold : Teal; lt = t % PasDecompte / PasDecompte; }
+        else { s = "COURS !"; c = Green; lt = (t - 3f * PasDecompte) / PasDecompte; }
         float k = Back(lt * 3f), fade = 1f - Mathf.Clamp01((lt - 0.75f) / 0.25f);
         var r = new Rect(0, 340, W, 300); var m = GUI.matrix;
         Sca(Mathf.Lerp(2.2f, 1f, k), r.center);

@@ -165,7 +165,6 @@ public class ToyCinematiqueIntro : MonoBehaviour
             plan = i; sautJoue = false;
             // sons du changement de plan
             if (i > 0) ToyAudio.Sfx("whoosh", i >= 2 ? .6f : .35f);
-            if (i == 0) ToyAudio.Sfx("aspiro_reveil", .75f, 1f, 0f);
             if (i == 1) ToyAudio.Sfx("tremble", .85f, 1f, 0f);
             if (i == 4) ToyAudio.Sfx("montee", .8f, 1f, 0f);
             ToyAspirateurBoss.Apercu = i == 0;                                            // les yeux rouges sous le canapé
@@ -222,8 +221,7 @@ public class ToyCinematiqueIntro : MonoBehaviour
             }
         }
         // ambiance sonore : moteur d'Aspiro pendant la poursuite, halètements de Cosmo, cœur qui accélère (calé sur la vignette)
-        ToyAudio.Boucle("aspiro_moteur", i == 2 ? .5f : i == 3 ? .7f : i == 4 ? .25f : 0f, i == 3 ? 1.08f : 1f);
-        if (i >= 2 && t >= prochainSouffle) { ToyAudio.Sfx(souffle ? "halete" : "halete2", i == 4 ? .65f : .45f); souffle = !souffle; prochainSouffle = t + (i == 4 ? .22f : .28f); }
+        // 29/12 (Adam) : plus de moteur d'aspirateur ni d'halètements ici, la musique composée pour l'intro (musique_nappe) porte la poursuite
         {
             float bpm = Mathf.Lerp(80f, 190f, Mathf.Clamp01(t / Total)), ph = Mathf.Repeat(t * bpm / 60f, 1f);
             float fc = i == 0 ? .35f : i == 1 ? .5f : .85f;

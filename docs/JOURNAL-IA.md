@@ -1370,3 +1370,90 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **26/12 (suite)** : défauts du podium et bilan des clés, à la demande de Rafael (« dans le récap de la partie avec des points montre les clés récupérées / oubliées, d'ailleurs les clés doivent apporter des points »). Les clés valaient déjà 250 points ; le bilan le montre maintenant pièce par pièce sur l'écran de fin. Podium : clés oubliées et flaques proches cachées, libellé SCORE décalé. Testé en solo et à deux joueurs : saisie du nom, top 10, retour au menu ; écran de l'aube vérifié.
 
 - **29/12** : emotes en partie et sur le podium, à la demande de Rafael (« les persos ont des emotes intégrées, fais en sorte qu'on puisse en faire durant la game et sur le podium »). Chaque perso reçoit la liste de ses emotes (Cosmo 1, DuckBot 2, Banane Agent 2, Clic 0), qu'on fait défiler en jeu (E / pavé 0 / Bas) et sur le podium (gauche / droite, B3) ; le clip de l'état Emote est remplacé à la volée par une surcharge d'Animator propre au joueur. Corrigé au fil des tests : une emote commencée avec un autre perso gardait son nom et son clip (relance au changement de perso et à l'arrivée sur le podium).
+
+- **29/12 (Adam)** : sons et musiques refaits avec de vrais enregistrements libres de droits, à la demande d'Adam (« je veux qu'on change complètement tout ce qui est son… que ça se voit pas de l'IA et que ça fait aventure, et qu'on arrive à un boss il devient plus motivant et paniquant… tu peux utiliser des sons libres de droits »).
+  - Sources : Freesound (CC0 et CC BY, choisis parmi les plus téléchargés), packs Kenney (CC0) et musiques de Kevin MacLeod (CC BY 4.0). Aucun son généré par IA. Les skills « openverse » et « real sfx » demandés n'existent pas dans l'annuaire des plugins ; l'API Openverse limite les recherches anonymes à 10 par jour, d'où la recherche sur la page publique de Freesound.
+  - 72 fichiers posés dans `Resources/Audio/` sous les noms de `docs/SONS.md` : ils remplacent les sons synthétisés sans toucher `ToyAudio.cs` ni `ToyAudioBoss.cs` (code de Rafael). Préparés avec ffmpeg : coupe, fondus, mono, crête à −1 dB, boucles fondues pour les ambiances et les musiques.
+  - Nouveau script `ToyAudioAmbiance.cs` : pas du jouet (une foulée tous les 13 cm), cliquetis du ressort en courant, ambiance par pièce (nuit, maison calme, frigo, feu de cheminée, grillons), coup de tonnerre de cinéma à l'arrivée d'un boss.
+  - Couche de panique refaite sans notes (horloge en double vitesse et battement de cœur) pour ne jamais sonner faux sur la nouvelle musique.
+  - Crédits obligatoires des sons CC BY : `docs/SONS-CREDITS.md`.
+  - Vérifié en Play : les 61 sons chargés au lancement viennent des fichiers (0 synthétisé) ; ambiance qui change de la chambre au couloir puis au salon ; pas joués en courant ; à l'arrivée au salon : réveil d'Aspiro, coup de tonnerre, musique de boss, alerte, moteur.
+  - Corrigé au fil des tests : un son en stéréo à phase inversée s'annulait en mono (seul le canal gauche est gardé), deux sons trop faibles remplacés (cri du K.O. de Ginger, fait à partir du miaulement), sons vidés par une coupe faite avant le retrait du silence.
+  - Retours d'Adam (« le son de début… fait comme un cirque d'animaux, je veux quelque chose comme les jeux d'aventure… change le saut et double saut, c'est drôle… rajoute une voix qui dit 3, 2, 1 run en anglais, deep voice ») :
+    - musique du menu « Five Armies » et de l'intro « Achilles » (orchestre épique) à la place de « Pippin the Hunchback » et « Darkling » ; logo : impact grave de cinéma au lieu du carillon ;
+    - saut et double saut refaits en bruitage réaliste (pied qui pousse, tissu, souffle d'air) au lieu des « boing » ;
+    - voix du décompte générée avec ElevenLabs (voix « Brad - Deep Cinematic Narrator », 2 prises, la 2e gardée), découpée mot par mot et calée sur le décompte de `ToyIntroPartie` par `ToyAudioAmbiance`. Vérifié en Play : les mots tombent à 0 / 0,57 / 1,17 / 1,81 s pour 0 / 0,6 / 1,2 / 1,8 s à l'écran.
+
+### 29/12/2026 (Adam) — Musiques composées pour OUT!, voix plus grave, cinématique sans aspirateur
+- **Demande** : voix du décompte plus grave, plus lente et par quelqu'un d'autre ; lobby changé complètement, sans l'aspirateur ; une musique de début créée par Claude et pas un morceau connu ; style électro « run game » / Beat Motion (deux vidéos YouTube en référence).
+- **Musiques** : thème original en ré mineur, écrit note par note. Une première version orchestrale (`compo.py`, banque GeneralUser GS via TinySoundFont) a été remplacée par une version **électro 128 bpm entièrement synthétisée** (`edm.py`, numpy + scipy : kick, clap, supersaw, pluck, basse, sidechain, risers, aucun échantillon).
+  - `musique_lobby` : boucle de 60 s avec intro, montée, drop et retour.
+  - `musique_nappe` : 19 s calées sur les plans de la cinématique, avec le drop sur le saut de Ginger (13,65 s).
+  - Vérifié à la mesure du volume dans le temps (LUFS court terme), puisque Claude ne peut pas écouter.
+- **Voix** : ElevenLabs « Caelan - V3 Cinematic Titan » (eleven_v3), mots découpés par détection de silence, −2 demi-tons, grave renforcé, écho.
+  - Le décompte de `ToyIntroPartie` passe de 0,6 à 0,9 s par chiffre (constante `PasDecompte`), sinon la voix lente déborde.
+  - Mesuré en jeu : 0,00 / 0,96 / 1,85 / 2,77 s.
+- **Fichiers de Rafael touchés** (petites modifs, commentées « 29/12 (Adam) ») :
+  - `ToyCinematiqueIntro.cs` : retrait de la boucle `aspiro_moteur`, de `aspiro_reveil` et des halètements, qui donnaient l'effet « cirque » et l'aspirateur dans le lobby ;
+  - `ToyAudio.cs` : la musique de l'intro attend la fin de l'écran de chargement pour rester calée sur l'image ;
+  - `ToyIntroPartie.cs` : `PasDecompte`.
+
+### 29/12/2026 (Adam) — Musique de la partie composée, Ginger en colère
+- **Demande** : même style que la musique du lobby pour la musique de la partie (celle qui part après « 3, 2, 1 »), et des sons de chat en colère, pas mignons.
+- **`musique_poursuite`** : composée et synthétisée par Claude (`edm.py`, aucun échantillon). C'est de l'électro à 140 bpm qui démarre à pleine énergie sur « RUN! », en boucle de 55 s :
+  - riff de poursuite syncopé sur ré m – si♭ – do – la ;
+  - une montée (roulement, riser) ;
+  - un drop sur le thème d'OUT! au supersaw.
+  - Elle remplace « Run Amok ». La couche `musique_panique` (horloge et cœur) reste par-dessus.
+- **Ginger** : les miaulements mignons (`chat_mrrp`, `chat_miaou`, `chat_aie`, `chat_ko`) et le ronron sont remplacés par des sons Freesound de chat en colère (cris, grondements, crachats, feulement). Le ronron du repos devient un grondement sourd en boucle.
+  - Tout est CC0, sauf « Cat Howl/Growl (2) » de RICHERlandTV (CC BY 4.0, ajouté à la liste à citer).
+- **Test en jeu** : la voix tombe à 0 / 0,89 / 1,79 / 2,71 s, puis `musique_poursuite` démarre ; les 8 fichiers se chargent depuis `Resources/Audio`.
+
+### 30/12/2026 (Adam) — Sons de Ginger synthétisés
+- **Demande** : recréer les sons du chat pour que tous les sons soient à nous.
+- **Fait** : script `chat.py` (numpy + scipy), modèle source-filtre.
+  - La gorge vibre avec une hauteur instable (jitter, shimmer), du grain, une voix qui se casse et de l'air.
+  - Le son passe par des formants qui bougent : i → a → ou, ce qui donne le « mi-a-ou ».
+  - Le feulement et le crachat sont du souffle filtré. Le grondement est une voix très grave qui roule. Les griffes sont des rafales de grattement.
+  - Sons remplacés : `chat_miaou`, `chat_mrrp`, `chat_aie`, `chat_ko`, `chat_feule`, `chat_grogne`, `chat_griffe`, `chat_ronron` (grondement en boucle) et le gros cri `miaou`.
+- **Réglage sans écoute** : comparaison mesurée avec les enregistrements Freesound d'avant (voisement, brillance).
+  - Le premier jet était trop « propre » (voisement 0,85–0,9 contre 0,4–0,5) : on aurait entendu un synthé.
+  - Le second avait trop d'air.
+  - Le troisième est dans les valeurs réelles : voisement 0,4–0,75, brillance 4–5 kHz pour les cris et environ 10 kHz pour le feulement.
+  - **À valider à l'oreille.** Les enregistrements Freesound restent hors du dépôt, prêts à revenir si le rendu ne convainc pas.
+
+### 30/12/2026 (Adam) — Tous les sons recréés pour le jeu
+- **Demande** : recréer tous les sons restants (aspirateur, pas, impacts, ambiances, musiques des boss) pour que tout soit à nous, « identique » aux sons actuels.
+- **Réponse sur « identique »** : une copie exacte resterait l'enregistrement (ou la musique) de quelqu'un d'autre. Claude a donc fabriqué chaque son de zéro, puis l'a calé sur l'ancien : même durée, même courbe de volume, même équilibre grave/aigu.
+- **Bruitages** : `sfx.py`, 58 sons.
+  - Moteurs électriques (harmoniques + turbine + air) pour Aspiro.
+  - Synthèse modale (métal, bois, plastique, cloches) pour les impacts, clés, réveil et horloge.
+  - Souffles balayés pour les whooshes et le grappin.
+  - Grillons et crépitements pour les ambiances.
+  - Cuivres synthétiques pour les fanfares.
+  - Le tic-tac de `mecanisme` est placé sur les attaques de l'ancien son. `musique_panique` est recomposée : horloge à 8 coups/s et cœur à 150 bpm, 4 s pile.
+- **Mesure** : score de timbre de 0,78 à 1,00 (médiane 0,97). Les plus faibles sont `grappin_accroche`, `aspiro_moteur` et `cle`.
+- **Musiques des boss** composées (`edm.py`) :
+  - Ginger : 150 bpm, ré phrygien.
+  - Aspiro : 136 bpm, robotique.
+- **Test en jeu** : 76 clips chargés.
+  - Cuisine : tremble, boss_arrivee, musique_boss_ginger, pot_pop, chat_feule, miaou, chat_grogne, chat_mrrp.
+  - Salon : aspiro_reveil, boss_arrivee, musique_boss_aspiro, alerte, aspiro_moteur.
+  - `SONS-CREDITS.md` est réécrit : plus rien à citer, sauf la voix ElevenLabs.
+- **Retour d'Adam (30/12)** : remettre les sons de chat enregistrés plutôt que la version synthétisée. Les 9 fichiers Freesound du 29/12 sont remis tels quels (vérifiés octet par octet) ; les crédits CC BY de RICHERlandTV et InspectorJ reviennent dans `SONS-CREDITS.md`.
+
+### 30/12/2026 (Adam) — Sons des objets de la map et game over
+- **Demande** : des sons d'objets qu'on entend en s'approchant (le feu, l'eau…) et une voix grave « Game over ».
+- **Fait** :
+  - `objets.py` synthétise 13 boucles `obj_*` : lave-linge, radiateur, frigo, robinet, marmite, plaque, feu, pendule, téléphone qui vibre, arroseur et ses gouttes d'avertissement, lanterne, gouttière.
+  - `ToyAudioObjets.cs` (nouveau, à Adam) retrouve les objets par leur nom dans la map, sans toucher la scène. Le volume monte quand on s'approche, le son vient du bon côté. L'arroseur suit son jet de particules.
+  - Game over : coup sourd + cuivres graves (`gameover`), puis la voix « Game over » (ElevenLabs, Caelan, même traitement grave que le décompte).
+- **Fichier de Rafael touché** : `ToyAudio.cs`, une ligne. Le « wah-wah » de défaite ne joue plus au game over.
+- **Test en jeu** (jouet téléporté près de chaque objet) : chaque son monte près de son objet.
+  - L'arroseur ne sonne que pendant le jet : relevés « JET 0,51 », « — 0,00 », gouttes 0,27 pendant l'avertissement.
+  - Au game over : `gameover` puis `voix_gameover`, sans `defaite`.
+  - Réglages après test : la hauteur compte moins dans la distance (lanterne et gouttière sont en hauteur), et le son de la gouttière est mis au pied de la descente.
+
+## Sons de la première map : envoi sur GitHub (01/01/2027)
+- **Demande d'Adam** : pousser tout le travail sur les sons en indiquant bien que ce sont les sons de la **première map** (niveau 1 : la maison, de la chambre au jardin).
+- Mention ajoutée en tête de `docs/SONS.md`, `docs/SONS-CREDITS.md` et de `ToyAudioObjets.cs`, puis commit et push sur la branche `feat/sons-reels`.

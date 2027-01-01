@@ -1,8 +1,57 @@
 # Sons et musiques d'OUT! (22/12/2026)
 
+> **Sons de la première map (niveau 1 : la maison, de la chambre au jardin).** Tout ce qui est décrit ici a été fait pour cette map : musiques, bruitages, sons des objets, voix et game over. Une autre map (par exemple la route du camion de déménagement) aura besoin de ses propres sons d'objets et d'ambiance.
+
 Script : `unity/anatidae-toolkit/Assets/Proto25D/Scripts/Audio/ToyAudio.cs`.
 
-**Tous les sons sont synthétisés par le code au lancement.** Il n'y a aucun fichier et aucun droit d'auteur, et ça marche en WebGL. Ce sont des sons de remplacement : ils donnent tout de suite du son au jeu, en attendant de vrais sons.
+**Depuis le 30/12/2026 (Adam), tous les sons et musiques du jeu sont créés pour OUT!**, posés dans `Resources/Audio/` (76 fichiers). Les bruitages sont synthétisés de zéro par des scripts Python, les musiques sont composées (électro), sauf la voix du décompte (ElevenLabs) et les sons de Ginger, qui sont de vrais enregistrements de chat en colère (Freesound ; deux auteurs à citer, en CC BY). Détail et méthode : [`SONS-CREDITS.md`](SONS-CREDITS.md).
+
+Les sons synthétisés par le code restent en secours : si un fichier est retiré, le jeu reprend le son synthétisé du même nom.
+
+| Musique | Morceau |
+|---|---|
+| `musique_lobby` | **composée pour OUT!** : électro 128 bpm, thème du jeu, montée et drop (boucle de 60 s) |
+| `musique_poursuite` | **composée pour OUT!** : électro 140 bpm, part sur « RUN! » à pleine énergie, riff de poursuite, montée, drop sur le thème du jeu (boucle de 55 s) |
+| `musique_boss_ginger` | **composée pour OUT!** : 150 bpm, ré phrygien (mi bémol menaçant), basse qui martèle (boucle de 51 s) |
+| `musique_boss_aspiro` | **composée pour OUT!** : 136 bpm, robotique, arpèges et basse en doubles croches « aspirées » (boucle de 56 s) |
+| `musique_nappe` | **composée pour OUT!** : intro calée sur les plans de la cinématique, drop sur le saut de Ginger (13,65 s) ; démarre avec l'image, pas pendant le chargement |
+| `musique_panique` | horloge accélérée + battement de cœur (sans notes, pour ne pas sonner faux sur la poursuite) |
+
+## Sons des objets de la map (`ToyAudioObjets.cs`, 30/12)
+
+Quand un jouet s'approche d'un objet, sa boucle monte : plus fort quand on est tout près, et du bon côté (gauche ou droite). Les objets sont retrouvés par leur nom dans la map, donc la scène n'est pas modifiée. Le volume baisse un peu pendant les cinématiques et les combats de boss.
+
+| Pièce | Objet (nom dans la map) | Son | Rayon |
+|---|---|---|---|
+| Couloir du bas | `CI_Buanderie_LaveLinge` | `obj_lavelinge` : tambour qui tourne, eau qui clapote | 3 m |
+| Couloir du bas | `CI_Radiateur_Fonte` | `obj_radiateur` : glouglou, petits « tic » du métal | 2 m |
+| Couloir | `N2_Cuisine_Frigo` | `obj_frigo` : bourdonnement | 2,2 m |
+| Cuisine | `N3_Robinet` | `obj_robinet` : gouttes qui tombent dans l'évier | 2,2 m |
+| Cuisine | `N3_Marmite` | `obj_marmite` : ça mijote, bulles | 2 m |
+| Cuisine | `N3_Cuisiniere_Plaque` | `obj_plaque` : grésillement (c'est brûlant) | 1,6 m |
+| Cuisine | `N3_Frigo` | `obj_frigo` | 2,2 m |
+| Salon | `SAL_Feu` | `obj_feu` : feu de cheminée qui crépite | 3,5 m |
+| Salon | `SAL_Horloge` | `obj_horloge` : pendule, tic… tac | 3 m |
+| Salon | `SAL_Telephone_Perdu` | `obj_telephone` : téléphone perdu qui vibre au sol | 2,2 m |
+| Jardin | `Jet_Gouttes` (arroseur) | `obj_arroseur` : **seulement pendant le jet** | 4,5 m |
+| Jardin | `Avertissement_Gouttes` | `obj_arroseur_goutte` : gouttes pendant l'avertissement | 3 m |
+| Jardin | `JD_Lanterne_Deco_Flamme` | `obj_lanterne` : petite flamme | 2,2 m |
+| Jardin | `JD_Maison_Aile_Gouttiere_Regard` | `obj_gouttiere` : gouttes au pied de la descente | 2,5 m |
+
+Pour ajouter un objet, il suffit d'une ligne dans `Liste` (début du nom dans la map, son, volume, rayon) et d'un fichier `obj_*.ogg` dans `Resources/Audio`.
+
+**Game over** : un coup sourd et des cuivres graves (`gameover`), puis la voix grave « Game over » (`voix_gameover`, même voix que le décompte) quand l'écran claque. Le « wah-wah » de `defaite` ne joue plus au game over, seulement au retour au point de reprise.
+
+## Ambiances et pas (`ToyAudioAmbiance.cs`, 29/12)
+Script à part, qui passe par `ToyAudio.Sfx` / `ToyAudio.Boucle` (le code de `ToyAudio` n'est pas modifié). Sans fichier, ces sons sont muets.
+
+| Nom | Quand |
+|---|---|
+| `pas_1` … `pas_4` | une foulée tous les 13 cm quand le jouet court au sol |
+| `mecanisme` | cliquetis du ressort, en boucle, plus fort quand il court vite |
+| `amb_chambre`, `amb_couloir`, `amb_cuisine`, `amb_salon`, `amb_jardin` | ambiance de la pièce du premier jouet (fondu de 1,5 s), baissée pendant les combats et les cinématiques |
+| `boss_arrivee` | coup de tonnerre de cinéma quand la musique d'un boss démarre |
+| `voix_3`, `voix_2`, `voix_1`, `voix_run` | voix très grave « Three, two, one, RUN! » sur le décompte du départ (ElevenLabs, voir les crédits). Le décompte passe à 0,9 s par chiffre (`ToyIntroPartie.PasDecompte`) |
 
 ## Remplacer un son par un vrai fichier
 1. Télécharger le son (wav, ogg ou mp3).
@@ -96,7 +145,7 @@ Voix de Ginger et aspirateur Aspiro refaits pour sonner plus vrai : `ToyAudioBos
 
 ## Pas encore fait
 - Pas de son pour : le remontage de la clé au téléphone (la mécanique n'existe pas encore), les pas des parents, les portes.
-- Pas de vrais enregistrements de chat ni d'aspirateur : les sites de sons libres (OpenGameArt, Freesound) refusent les téléchargements automatiques. Les télécharger à la main (Pixabay, CC0), puis les poser sous les noms ci-dessus.
+- *(22/12, dépassé)* Les vrais enregistrements de chat et d'aspirateur ont été posés le 29/12, puis remplacés le 30/12 par des sons synthétisés pour le jeu.
 - Pas de réglage séparé du volume musique / bruitages dans le menu. Le volume général des réglages (`ToyGameSettings`) s'applique à tout.
 
 ## Pour écouter les sons synthétisés hors du jeu

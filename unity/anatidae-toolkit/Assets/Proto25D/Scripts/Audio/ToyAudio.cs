@@ -118,7 +118,7 @@ public partial class ToyAudio : MonoBehaviour
         if (voulue == null)
         {
             var e = ToyScreens.Current;
-            if (ToyCinematiqueIntro.EnCours) voulue = "musique_nappe";
+            if (ToyCinematiqueIntro.EnCours) voulue = ToyIntroPartie.EnCours ? "" : "musique_nappe";   // 29/12 : la musique de l'intro part avec l'image (pas pendant l'écran de chargement), elle est calée sur les plans
             else if (e == ToyScreens.Screen.Jeu || e == ToyScreens.Screen.Pause) voulue = ToyScreens.InLobby ? "musique_lobby" : (ToyBossArene.MusiqueBoss ?? "musique_poursuite");
             else if (e == ToyScreens.Screen.Fin) voulue = "";
             else voulue = "musique_lobby";
@@ -152,7 +152,7 @@ public partial class ToyAudio : MonoBehaviour
         battPrec = b;
         if (ToyRoomTransition.Playing && !transPrec) Sfx("transition", 0.7f);
         transPrec = ToyRoomTransition.Playing;
-        if (ToyEcransDefaite.Actif && !defaitePrec) Sfx("defaite", 0.8f, 1f, 0f);
+        if (ToyEcransDefaite.Actif && !defaitePrec && !ToyAudioObjets.EstGameOver()) Sfx("defaite", 0.8f, 1f, 0f);   // 30/12 (Adam) : au game over, c'est la voix grave (ToyAudioObjets)
         defaitePrec = ToyEcransDefaite.Actif;
         var ec = ToyScreens.Current;
         if (ec != ecranPrec) { if (ec == ToyScreens.Screen.Fin) { jingle = ToyScreens.Won ? "victoire" : "defaite"; jingleApres = Mathf.Max(jingleApres, Time.unscaledTime + 0.05f); } ecranPrec = ec; }
