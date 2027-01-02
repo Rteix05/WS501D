@@ -24,6 +24,7 @@ public static class Proto25DSceneSplit
     public const string MainScene = "Assets/Proto25D/Proto25D_Couloir.unity";
     public const string LevelScene = "Assets/Proto25D/Proto25D_Couloir_Niveau.unity";
     public const string LightScene = "Assets/Proto25D/Proto25D_Couloir_Lumieres.unity";
+    public const string Chapitre2Scene = "Assets/Proto25D/Proto25D_Chapitre2.unity";
     public const string MergedScene = "Assets/Proto25D/_Build/Proto25D_Couloir_Fusion.unity";
     static readonly string[] LevelPrefixes = { "Map_", "Col_", "MECA_", "Boost_", "Gameplay_", "Passage_", "Points_Grappin" };
     static readonly string[] LightPrefixes = { "Lumieres" };
@@ -115,7 +116,7 @@ public static class Proto25DSceneSplit
         try
         {
             var main = EditorSceneManager.OpenScene(MainScene, OpenSceneMode.Single);
-            foreach (var p in new[] { LevelScene, LightScene })
+            foreach (var p in new[] { LevelScene, LightScene, Chapitre2Scene }.Where(File.Exists))   // chapitre 2 (29/12/2026) s'il est construit
                 EditorSceneManager.MergeScenes(EditorSceneManager.OpenScene(p, OpenSceneMode.Additive), main);
             foreach (var g in main.GetRootGameObjects().Where(g => g.GetComponent<Proto25DSceneLoader>())) Object.DestroyImmediate(g);
             Directory.CreateDirectory(Path.GetDirectoryName(MergedScene));

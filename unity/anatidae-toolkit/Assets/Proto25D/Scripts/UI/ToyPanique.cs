@@ -26,8 +26,22 @@ public class ToyPanique : MonoBehaviour
     public static float Battement { get; private set; }
     Volume vol; Vignette vig; ChromaticAberration ca; LensDistortion ld;
 
-    static readonly string[] Messages = { "DÉPÊCHE-TOI !", "LE TEMPS PASSE !", "L'AUBE ARRIVE !", "PLUS VITE !", "TIC TAC, TIC TAC…", "LE CARTON T'ATTEND !" };
-    static readonly string[] MessagesFin = { "VITE !!", "C'EST LA FIN !", "COURS !!", "L'AUBE SE LÈVE !" };
+    // 01/01/2027 : messages d'après le lore validé (docs/LORE-PROPOSITION.md), selon le chapitre et le moment
+    static readonly string[] MessagesMaison = { "DÉPÊCHE-TOI !", "SUIS LES CLÉS DE HULO !", "L'AUBE ARRIVE !", "HULO A BESOIN DE TOI !", "TIC TAC, TIC TAC…", "PLUS VITE !" };
+    static readonly string[] MessagesMaisonFin = { "VITE !!", "L'AUBE SE LÈVE !", "COURS !!", "HULO VA PARTIR !" };
+    static readonly string[] MessagesRue = { "LE CAMION S'ÉLOIGNE !", "HULO EST DEDANS !", "NE LE PERDS PAS !", "PLUS VITE !" };
+    static readonly string[] MessagesEgouts = { "HULO APPELLE !", "ILS ARRIVENT !", "LES RATS T'ONT ENTENDU !", "PLUS VITE !", "ILS VONT LE DÉMONTER !", "TIC TAC, TIC TAC…" };
+    static readonly string[] MessagesEgoutsFin = { "VITE !!", "HULO PANIQUE !", "COURS !!", "L'AUBE SE LÈVE !" };
+    static readonly string[] MessagesLibres = { "SORTEZ D'ICI !", "EMMÈNE HULO !", "FILEZ !", "PLUS VITE !" };
+
+    static string[] Liste(bool fin)
+    {
+        var c2 = ToyChapitre2.Instance;
+        if (c2 && c2.phase == ToyChapitre2.Phase.Liberes) return MessagesLibres;
+        if (c2 && c2.phase == ToyChapitre2.Phase.Rue) return MessagesRue;
+        if (c2 && (c2.phase == ToyChapitre2.Phase.Egouts || c2.phase == ToyChapitre2.Phase.Chute)) return fin ? MessagesEgoutsFin : MessagesEgouts;
+        return fin ? MessagesMaisonFin : MessagesMaison;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -51,7 +65,7 @@ public class ToyPanique : MonoBehaviour
             if (enJeu && ToyHud.Remaining > 0f && !ToyEcransDefaite.Actif)
             {
                 restant = ToyHud.Remaining; t = 0f;
-                var liste = restant <= 60f ? MessagesFin : Messages; msg = liste[n++ % liste.Length];
+                var liste = Liste(restant <= 60f); msg = liste[n++ % liste.Length];
                 // les téléphones vibrent en boum-boum (motif joué par la page de la manette)
                 foreach (var pc in ToyPhones.Slots) if (pc != null && pc.Connected) pc.Buzz(restant <= 60f ? 700 : 420, restant <= 60f ? "panique-fin" : "panique");
             }
@@ -152,7 +166,8 @@ public class ToyPanique : MonoBehaviour
         float a = Mathf.Clamp01(t / 0.08f) * Mathf.Clamp01((Duree - t) / 0.35f);
         if (a > 0.05f) vuA = Time.unscaledTime;                              // le texte est lisible : le « VITE !! » du HUD s'efface
         float k = Back(t * 4f), shake = t < 0.5f ? Mathf.Sin(t * 95f) * 9f * (1f - t / 0.5f) : 0f;
-        var r = new Rect(0, 238, W, 110); var c = new Vector2(W / 2, r.center.y);
+        float haut2 = ToyPile.Y("panique", 158f);                            // sous le compteur de la rue ou la barre de boss
+        var r = new Rect(0, haut2, W, 110); var c = new Vector2(W / 2, r.center.y);
         var m = GUI.matrix;
         GUI.matrix = m * Matrix4x4.TRS(c, Quaternion.Euler(0, 0, -3f), Vector3.one * Mathf.Lerp(2.2f, 1f, k) * (1f + 0.05f * b2)) * Matrix4x4.Translate(-(Vector3)c);
         var ombre = St(fBungee, fin ? 92 : 80, new Color(Ink.r, Ink.g, Ink.b, a));
@@ -162,7 +177,7 @@ public class ToyPanique : MonoBehaviour
         GUI.matrix = m;
         int mm = Mathf.FloorToInt(restant / 60f), ss = Mathf.FloorToInt(restant % 60f);
         string sous = "PLUS QUE " + mm + ":" + ss.ToString("00") + " AVANT L'AUBE";
-        var sr = new Rect(W / 2 - 300, 344, 600, 44);
+        var sr = new Rect(W / 2 - 300, haut2 + 108, 600, 44);
         float sa = a * Mathf.Clamp01((t - 0.15f) * 6f);
         GUI.color = new Color(1, 1, 1, sa);
         // la couleur passée à DrawTexture ignore GUI.color : le fondu est mis dans les couleurs (sinon le fond reste seul à l'écran)

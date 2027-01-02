@@ -18,7 +18,7 @@ using UnityEngine;
 public static class Proto25DBossBuilder
 {
     const string Dir = "Assets/Proto25D/Boss";
-    static readonly string[] Looping = { "Idle", "Walk", "Run", "Sprint", "Trot", "Sneak", "LookAround", "Groom", "GrabHold" };
+    static readonly string[] Looping = { "Idle", "Walk", "Run", "Sprint", "Trot", "Sneak", "LookAround", "Groom", "GrabHold", "NormalRun", "MaxSpeedSprint", "PanickedLookBack", "Rolling", "IDLE", "CRYING_IN_BOX", "PANIC" };   // IDLE… : le hibou à sauver (01/01/2027)   // les 3 derniers : le rat des égouts (29/12/2026)
 
     [MenuItem("Anatidae/Proto 2,5D/8. Boss (aspirateur, Ginger)")]
     public static void Build()
@@ -105,9 +105,19 @@ public static class Proto25DBossBuilder
     static Vector3 B2U(float x, float y, float z) => new Vector3(-x, z, -y);
 
     // ------------------------------------------------------------------ import + contrôleur
-    class Model { public string name; public GameObject prefab; public Avatar avatar; public AnimatorController ctrl; }
+    internal class Model { public string name; public GameObject prefab; public Avatar avatar; public AnimatorController ctrl; }
 
-    static Model Prepare(string name, string avatarClip)
+    static readonly string[] HierarchieGardee = { "RatKing", "GarbageTruck", "Razor", "Bruiser", "RatSoldat", "RatKingMoto", "CartonJouets", "MechaOwl" };
+    /// Met le modèle à la hauteur voulue (m), d'après ses renderers.
+    internal static void Hauteur(GameObject holder, float h)
+    {
+        var piv = holder.transform.Find("Pivot"); if (!piv) return;
+        var rs = holder.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) return;
+        var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+        if (b.size.y > 1e-4f) piv.localScale *= h / b.size.y;
+    }
+
+    internal static Model Prepare(string name, string avatarClip)
     {
         string folder = $"{Dir}/{name}", src = $"{folder}/{name}@{avatarClip}.fbx";
         var files = Directory.GetFiles(folder, name + "@*.fbx").Select(f => f.Replace('\\', '/')).OrderBy(f => f == src ? 0 : 1).ToArray();
@@ -120,6 +130,9 @@ public static class Proto25DBossBuilder
             if (path == src) mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             else { mi.avatarSetup = ModelImporterAvatarSetup.CopyFromOther; mi.sourceAvatar = av; }
             mi.importAnimation = true; mi.importLights = false; mi.importCameras = false;
+            // le rat : ses clips n'ont que l'armature (FBX légers) ; sans ça, Unity retire le nœud racine « RatKing »
+            // et les chemins des os ne correspondent plus à ceux du modèle (clip qui ne s'applique pas)
+            if (HierarchieGardee.Contains(name)) mi.preserveHierarchy = true;   // idem pour le camion poubelle et les persos du chapitre 2
             var def = mi.defaultClipAnimations;
             if (def.Length > 0) { var c = def[0]; c.name = clip; c.loopTime = Looping.Contains(clip); mi.clipAnimations = new[] { c }; }
             mi.SaveAndReimport();
@@ -140,7 +153,7 @@ public static class Proto25DBossBuilder
         return new Model { name = name, prefab = AssetDatabase.LoadAssetAtPath<GameObject>(src), avatar = av, ctrl = ac };
     }
 
-    static GameObject MakeModel(Transform parent, string goName, Vector3 pos, Model m, float scale, float lift)
+    internal static GameObject MakeModel(Transform parent, string goName, Vector3 pos, Model m, float scale, float lift)
     {
         var holder = new GameObject(goName); holder.transform.SetParent(parent, false); holder.transform.position = pos;
         // nœud « Pivot » : échelle, hauteur et orientation (l'Animator impose position/échelle de la racine du modèle)
@@ -164,7 +177,7 @@ public static class Proto25DBossBuilder
             {
                 string mn = ms[i] ? ms[i].name : "";
                 if ((outline || mn.Contains("Outline")) && mLine) ms[i] = mLine;
-                else if (mn.Contains("Ginger_Fur") && mVertex) ms[i] = mVertex;
+                else if ((mn.Contains("Ginger_Fur") || mn.Contains("VertexColor") || mn.EndsWith("Paint") || mn == "RatFlat") && mVertex) ms[i] = mVertex;   // chapitre 2 : RAZOR, BRUISER, rats, moto, carton, hibou   // Paint : couleurs par sommet du camion poubelle
             }
             r.sharedMaterials = ms;
         }

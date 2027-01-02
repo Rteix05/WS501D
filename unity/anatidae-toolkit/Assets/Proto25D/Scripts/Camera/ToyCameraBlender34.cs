@@ -177,6 +177,7 @@ public class ToyCameraBlender34 : MonoBehaviour
     }
 
     Camera cam; CinemachineBrain brain;
+    bool imposeAvant;
     Vector3 vel; float yVel, lookVel, look, recul = 1f, reculVel, anchorProg, roundTime, mirror, mirrorVel, flipT, startProg, pauseT; bool init, started;
     Proto25DPlayer followed; Vector3 framePoint, fwdScreen = Vector3.right; Matrix4x4 targetVP = Matrix4x4.identity; bool hasTarget;
     class Track { public ToyCourseZone zone; public float avg, travel = 1f; }
@@ -192,7 +193,13 @@ public class ToyCameraBlender34 : MonoBehaviour
     public static Proto25DPlayer Leader => Live ? instance.followed : null;
     /// La caméra défile seule en ce moment.
     public static bool Scrolling { get; private set; }
+    /// Chapitre 2, poursuite du camion (29/12/2026) : > 0 = la caméra avance seule à cette vitesse (m/s), dès maintenant,
+    /// même si le jouet de tête traîne (elle peut le dépasser : il sort alors par le bord arrière).
+    public static float DefilementImpose;
     /// Cinématique (boss) : pose de caméra imposée, mélangée avec la pose de jeu selon CineWeight (0..1).
+    /// Boss en combat (29/12/2026) : il donne chaque image ses pieds et sa tête, gardés dans le cadre si possible (recul).
+    public static Vector3 BossPieds, BossTete; public static float BossVu = -9f;
+    public static void CadrerBoss(Vector3 pieds, Vector3 tete) { BossPieds = pieds; BossTete = tete; BossVu = Time.time; }
     public static float CineWeight; public static Vector3 CinePos; public static Quaternion CineRot = Quaternion.identity; public static float CineFov = 40f;
     /// Point du couloir au centre du cadre (pour ramener un jouet sorti par le fil).
     public static Vector3? FramePoint => Live && instance.followed ? instance.framePoint : (Vector3?)null;
@@ -318,15 +325,18 @@ public class ToyCameraBlender34 : MonoBehaviour
         bool solo = party && party.mode == ToyPartyManager.Mode.Solo;
         bool coopMode = party && party.mode == ToyPartyManager.Mode.Coop;
         Scrolling = (versus ? autoScrollVersus : solo ? autoScrollSolo : coopMode && coopCadrerTous ? autoScrollSoloCoop && defilementCoop : autoScrollSoloCoop) && started && pauseT <= 0f && roundTime > scrollDelai;
+        bool impose = DefilementImpose > 0f && !ToyBoss.CinematicPlaying;
+        if (impose) Scrolling = true;
         if (versus || Scrolling)
         {
-            if (!init) anchorProg = centerProg;
-            float speed = Scrolling ? Mathf.Min(scrollVitesseMax, scrollVitesseDepart + scrollAcceleration * (roundTime - scrollDelai)) : 0f;
+            if (!init || (impose && !imposeAvant)) anchorProg = centerProg;
+            float speed = impose ? DefilementImpose : Scrolling ? Mathf.Min(scrollVitesseMax, scrollVitesseDepart + scrollAcceleration * (roundTime - scrollDelai)) : 0f;
             float floor = pasDeRetourEnArriere ? anchorProg : float.MinValue;
-            anchorProg = Mathf.Max(floor + speed * dt, centerProg);
-            anchorProg = Mathf.Min(anchorProg, leadProg + avanceMax);                    // jamais loin devant le jouet
+            anchorProg = Mathf.Max(floor + speed * dt, impose ? Mathf.Min(centerProg, anchorProg + reculCentreMax) : centerProg);
+            if (!impose) anchorProg = Mathf.Min(anchorProg, leadProg + avanceMax);       // jamais loin devant le jouet
             centerProg = anchorProg;
         }
+        imposeAvant = impose;
 
         // anticipation dans le sens de la course (en défilement : seulement vers l'avant du parcours)
         float vx = Vector3.Dot(leader.Velocity, R);
@@ -355,6 +365,7 @@ public class ToyCameraBlender34 : MonoBehaviour
                 if (Mathf.Abs(Vector3.Dot(gp - lp, D)) > 0.6f) continue;               // autre couloir de jeu
                 softPts.Add(gp); gTop = Mathf.Max(gTop, gp.y);
             }
+        if (Time.time - BossVu < 0.25f && Mathf.Abs(Vector3.Dot(BossPieds, R) * Dir - leadProg) < 2.4f) { softPts.Add(BossPieds); softPts.Add(BossTete); }
         float groundMid = (minFeet + maxFeet) * 0.5f;
         // hauteur visée : le sol (les petits sauts sont absorbés), + une part de la hauteur des sauts, + un léger décalage vers les grappins
         float lift = 0f;

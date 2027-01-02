@@ -24,6 +24,9 @@ public partial class ToyScreens : MonoBehaviour
     public static bool InGame => Current == Screen.Jeu || !instance || !instance.started;
     /// Au rechargement de la scène (Recommencer, game over de Ginger) : on repart directement en jeu.
     public static bool SkipTitle;
+    /// 31/12/2026 : relance directe (rejouer le chapitre, recommencer) : on garde le nombre de joueurs et le mode.
+    public static int RelanceJoueurs = 1; public static ToyPartyManager.Mode RelanceMode = ToyPartyManager.Mode.Solo;
+    public static void MemoriserJoueurs() { var pm = ToyPartyManager.Instance; RelanceJoueurs = Proto25DPlayer.All.Count; if (pm) RelanceMode = pm.mode; }
     static bool demoNext, demoDirect;
     static ToyScreens instance;
 
@@ -70,7 +73,14 @@ public partial class ToyScreens : MonoBehaviour
         bool demo = demoNext; demoNext = false;
         ToyDemo.Active = demo;
         if (demo) { SkipTitle = false; bool direct = demoDirect; demoDirect = false; Go(direct ? Screen.Jeu : Screen.Persos); }   // tuto : on choisit son jouet (sauf « refaire le tuto »)
-        else if (SkipTitle) { SkipTitle = false; Go(Screen.Jeu); ToyIntroPartie.Lancer(); }
+        else if (SkipTitle)
+        {
+            SkipTitle = false;
+            var pm = ToyPartyManager.Instance;
+            if (pm && RelanceJoueurs > 1) { pm.EnsurePlayer2(); pm.ClearBanner(); pm.mode = RelanceMode == ToyPartyManager.Mode.Solo ? ToyPartyManager.Mode.Coop : RelanceMode; }
+            else if (pm) pm.mode = RelanceMode;
+            Go(Screen.Jeu); ToyIntroPartie.Lancer();
+        }
         else Go(Screen.Titre);
     }
 
@@ -126,7 +136,7 @@ public partial class ToyScreens : MonoBehaviour
         Lobby();
         Podium();                                                           // victoire : podium à l'arrivée (ToyScreensPodium.cs)
         // pendant ce qu'on regarde sans jouer (survol de la map, cinématiques, écrans de défaite), l'inactivité ne compte pas
-        bool spectacle = ToyIntroPartie.EnCours || ToyBoss.CinematicPlaying || ToyRoomTransition.Playing || ToyEcransDefaite.Actif;
+        bool spectacle = ToyIntroPartie.EnCours || ToyBoss.CinematicPlaying || ToyRoomTransition.Playing || ToyEcransDefaite.Actif || ToyCineVideo.EnCours || ToyFinPartie.Visible;
         idle = AnyInput() || spectacle ? 0f : idle + Time.unscaledDeltaTime;
         if (idle > inactivite && Current != Screen.Titre) { QuitToBorne(); return; }
         if (idle > inactivite && Current == Screen.Titre && !accueil && !modeMenu) OuvrirAccueil();   // lobby abandonné : retour à l'accueil (cinématique comprise)
@@ -156,6 +166,7 @@ public partial class ToyScreens : MonoBehaviour
                 if (all) { Go(Screen.Jeu); ToyPartyManager.Notify("C'EST PARTI !"); }
                 break;
             case Screen.Jeu:
+                if (ToyEcransDefaite.Actif || ToyFinChapitre.Visible || ToyCineVideo.EnCours || ToyFinPartie.Visible) break;   // game over ou bilan du chapitre : ils lisent les boutons eux-mêmes
                 if (StartDown()) { Go(Screen.Pause); sel = 0; break; }
                 CheckEnd();
                 break;
@@ -240,7 +251,7 @@ public partial class ToyScreens : MonoBehaviour
                 if (Current == Screen.Persos && ready[i]) { ready[0] = ready[1] = true; }
                 if (Current == Screen.Titre) PlayFromLobby();
                 break;
-            case "pause": if (Current == Screen.Jeu) { Go(Screen.Pause); sel = 0; } break;
+            case "pause": if (Current == Screen.Jeu && !ToyCineVideo.EnCours && !ToyFinPartie.Visible) { Go(Screen.Pause); sel = 0; } break;
             case "resume": if (Current == Screen.Pause) Go(Screen.Jeu); break;
             case "quit": if (Current == Screen.Pause) { Time.timeScale = 1f; Reload(true); } break;
             case "next":
@@ -299,14 +310,23 @@ public partial class ToyScreens : MonoBehaviour
     // ------------------------------------------------------------------ fin de partie et score
     void CheckEnd()
     {
-        if (ToyDemo.Active || ToyBoss.CinematicPlaying || ToyRoomTransition.Playing) return;
+        if (ToyDemo.Active || ToyBoss.CinematicPlaying || ToyRoomTransition.Playing || ToyFinPartie.Visible) return;
         float lead = float.MinValue; foreach (var p in Proto25DPlayer.All) lead = Mathf.Max(lead, -p.transform.position.x);
         float fin = GameObject.Find("Map_JD_Jardin") ? xArrivee : 59.3f;   // sans le jardin, la sortie est au bout du salon
         bool arrived = lead >= fin, dawn = ToyHud.Remaining <= 0f;
+        if (ToyChapitre2.Present) { arrived = ToyChapitre2.Termine; if (ToyChapitre2.Instance.DansLaRue) dawn = false; }   // chapitre 2 : la partie finit à la sortie des égouts
         if (!arrived && !dawn) return;
         won = arrived; remaining = ToyHud.Remaining;
         keys = 0; foreach (var k in ToyKey.Count.Values) keys += k.got;
         score = Mathf.RoundToInt(remaining) * 10 + keys * 250 + (won ? 1000 : 0);
+        if (ToyChapitre2.Present) score += ToyFinChapitre.SecondesChap1 * 10;   // 31/12/2026 : le temps gardé au chapitre 1 compte aussi
+        if (won && ToyChapitre2.Present)
+        {   // épilogue (déjà vu après la vidéo du Rat King, ou joué ici), écran de fin du jeu, puis le podium (02/01/2027)
+            int sec = Mathf.RoundToInt(remaining) + ToyFinChapitre.SecondesChap1;
+            System.Action ecran = () => ToyFinPartie.Ouvrir(score, sec, () => Go(Screen.Fin));
+            if (ToyChapitre2.Instance.epilogueVu) ecran(); else ToyCineVideo.Jouer("cine10", ecran);
+            return;
+        }
         Go(Screen.Fin);
     }
 
@@ -330,6 +350,9 @@ public partial class ToyScreens : MonoBehaviour
     // ------------------------------------------------------------------ navigation
     public static void BackToTitle() { if (instance) instance.Reload(true); }
     // accès pour le tutoriel (ToyDemo) : valider, axes des deux joueurs, refaire le tuto, lancer la vraie partie
+    public static bool Retour() => instance && (instance.Back(0) || instance.Back(1));
+    /// Fin de partie tout de suite (après la vidéo de fin), sans repasser par le jeu.
+    public static void VerifierFin() { if (instance && Current == Screen.Jeu) instance.CheckEnd(); }
     public static bool Confirm() => instance && (instance.Ok(0) || instance.Ok(1));
     public static float AxisX(int i) => instance ? instance.PX(i) : 0f;
     public static float AxisY(int i) => instance ? instance.PY(i) : 0f;
@@ -347,7 +370,7 @@ public partial class ToyScreens : MonoBehaviour
     void Reload(bool toTitle)
     {
         ToyIntroPartie.Charger();                                          // écran de chargement pendant le rechargement
-        SkipTitle = !toTitle; ToyRoomTransition.ResetSeen(); ToyBoss.ResetIntros();   // nouvelle partie : passages et apparitions des boss se rejouent
+        SkipTitle = !toTitle; if (!toTitle) MemoriserJoueurs(); ToyRoomTransition.ResetSeen(); ToyBoss.ResetIntros();   // nouvelle partie : passages et apparitions des boss se rejouent
         Time.timeScale = 1f; Proto25DPlayer.Frozen = false; ToyBoss.CinematicPlaying = false; ToyCameraBlender34.CineWeight = 0f;
         ToyKey.Count.Clear();
         var pl = FindFirstObjectByType<Proto25DPlayer>(); var scene = pl ? pl.gameObject.scene : gameObject.scene;
@@ -813,6 +836,7 @@ public partial class ToyScreens : MonoBehaviour
             if (dx != 0) { var sk = Skin(p); sk.Next(dx); }
             for (int j = 0; j < ToySkin.Count; j++) if (Clicked(303 + i * 20 + j) && !ToySkin.Locked(j)) { var sk = Skin(p); sk.Apply(j); sk.Save(); }
         }
+        if (ToyChapitre2.Present && (Clicked(614) || Input.GetKeyDown(KeyCode.C))) ToyChapitre2.DepartAuChapitre2 = !ToyChapitre2.DepartAuChapitre2;   // chapitre 2 (29/12/2026)
         if (Clicked(612) || stepY(0) != 0) { OuvrirMenuMode(); return; }   // clic sur la carte ou ▲▼ : écran des modes
         // J2 rejoint : B1 du J2 (pavé 1), clic sur la place libre, ou un 2e téléphone qui se connecte
         bool ph2 = ToyPhones.Slots[1] != null && ToyPhones.Slots[1].Connected;
@@ -945,6 +969,16 @@ public partial class ToyScreens : MonoBehaviour
         TF(new Rect(mt.xMax + 16, mc.y + 14, 300, 44), Menu[lobbyMode], fBungee, 28, Cream, TextAnchor.MiddleLeft, true);
         TF(new Rect(mt.xMax + 16, mc.y + 56, 320, 30), MenuSub[lobbyMode], fArchivo, 18, Muted, TextAnchor.MiddleLeft);
         Hot(mc, 612);
+        if (ToyChapitre2.Present && lobbyMode != 3)
+        {
+            // chapitre de départ : 1 = la maison (puis la suite), 2 = directement dans la rue
+            bool c2 = ToyChapitre2.DepartAuChapitre2; var cc = new Rect(mc.x, mc.y - 96, mc.width, 54); bool ch = over == 614;
+            Box(cc, new Color(.08f, .06f, .18f, .92f), 22, ch ? Gold : GlassEdge, 2);
+            TF(new Rect(cc.x + 20, cc.y, 150, cc.height), "CHAPITRE", fBungee, 18, Gold, TextAnchor.MiddleLeft);
+            TF(new Rect(cc.x + 170, cc.y, cc.width - 230, cc.height), c2 ? "2 · LA DÉCHETTERIE" : "1 · LA MAISON", fBungee, 22, Cream, TextAnchor.MiddleLeft);
+            Mono(new Rect(cc.xMax - 70, cc.y, 56, cc.height), "C", 16, Muted, TextAnchor.MiddleRight);
+            Hot(cc, 614);
+        }
         TF(new Rect(mc.xMax - 70, mc.y, 50, mc.height), "▼", null, 22, over == 612 ? Cream : Gold);   // la carte s'ouvre en menu
         var go = new Rect(mc.x, mc.yMax + 16, mc.width, 128); bool gh = over == 620;
         float pul = 1f + .025f * Mathf.Sin(t * 4f) + (gh ? .03f : 0f); var m0 = GUI.matrix; Sca(new Vector2(pul, pul), go.center);

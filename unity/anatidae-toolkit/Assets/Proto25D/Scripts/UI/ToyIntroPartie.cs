@@ -15,6 +15,10 @@
  Pendant 1 à 4 : jouets figés (Proto25DPlayer.Frozen), HUD caché et chrono arrêté (ToyBoss.CinematicPlaying).
  La caméra est pilotée par ToyCameraBlender34.CinePos/CineRot/CineFov/CineWeight.
  Coordonnées des plans : X Blender le long du couloir (Unity x = −X).
+ CHAPITRE 2 (30/12/2026, mode « 2 · LA DÉCHETTERIE » du lobby) : son propre chargement (titre, mission, astuces) et son
+ propre survol. Depuis le 01/01/2027, rien ne divulgâche les égouts : le premier survol ne montre que la rue et le camion
+ (« Hulo est dans sa benne »). Le survol des égouts (LancerEgouts) est joué à l'arrivée en bas, après la chute : Hulo dans
+ son carton, le Rat King sur son estrade, puis les salles et leurs sous-boss jusqu'aux jouets.
 */
 using System.Collections.Generic;
 using UnityEngine;
@@ -60,7 +64,8 @@ public class ToyIntroPartie : MonoBehaviour
 
     void Show(float min, bool thenFly)
     {
-        if (phase != Phase.Chargement) { phaseT = 0f; progres = 0f; art = -1; astuce = Random.Range(0, Astuces.Length); }
+        egouts = false;
+        if (phase != Phase.Chargement) { phaseT = 0f; progres = 0f; art = -1; astuce = Random.Range(0, 1000); }
         phase = Phase.Chargement; chargeMin = min; enchainer = thenFly;
     }
 
@@ -110,6 +115,7 @@ public class ToyIntroPartie : MonoBehaviour
     {
         Proto25DPlayer.Frozen = false; ToyBoss.CinematicPlaying = false; ToyCameraBlender34.CineWeight = 0f;
         ApercuBoss(null);
+        egouts = false;
         ToyHud.Relancer();
     }
 
@@ -126,7 +132,7 @@ public class ToyIntroPartie : MonoBehaviour
         public Plan(float X, float sol, float z, float recul, float haut, float derriere, float fov, float duree, string piece, float pause = 0f, string boss = null, string sousTitre = null, bool coupe = false)
         { this.X = X; this.sol = sol; this.z = z; this.recul = recul; this.haut = haut; this.derriere = derriere; this.fov = fov; this.duree = duree; this.piece = piece; this.pause = pause; this.boss = boss; this.sousTitre = sousTitre; this.coupe = coupe; }
         public Vector3 Pos => new Vector3(-X + derriere, sol + haut, z + recul);
-        public Vector3 Vise => new Vector3(-X, sol + 0.22f, z);
+        public Vector3 Vise => boss == "HULO" ? new Vector3(-X, sol + 0.12f, z - 0.14f) : new Vector3(-X, sol + 0.22f, z);   // Hulo : par-dessus le bord du carton
     }
 
     /// Plans du survol, de l'ARRIVÉE (jardin) au DÉPART (chambre). duree = temps pour aller au plan suivant.
@@ -145,26 +151,61 @@ public class ToyIntroPartie : MonoBehaviour
         new Plan( 3.5f,  0.00f, -0.38f, 2.4f, 1.30f, 1.5f, 55f, 1.3f, "LA CHAMBRE"),
     };
 
+    /// Plans du survol du CHAPITRE 2, de l'ARRIVÉE (repaire du Rat King) au DÉPART (début de la rue).
+    public static readonly Plan[] PlansChap2 =
+    {
+        // 01/01/2027 : la rue seulement (pas les égouts ni leurs boss : ce serait divulgâcher le lore)
+        new Plan( 98.0f, -2.60f, -2.15f, 2.6f, 1.40f, 1.5f, 55f, 1.4f, "LA RUE"),
+        new Plan( 84.0f, -2.60f, -2.15f, 4.2f, 1.60f, 2.8f, 52f, 1.2f, "LA RUE", 2.6f, "LE CAMION POUBELLE", "Hulo est dans sa benne : rattrape-le !"),
+    };
+
+    /// 01/01/2027 : survol des ÉGOUTS, joué quand les jouets y arrivent (après la chute du carton) : d'abord Hulo et le Rat King
+    /// au fond du repaire, puis on remonte les salles jusqu'aux jouets, sur le quai du collecteur.
+    public static readonly Plan[] PlansEgouts =
+    {
+        new Plan(230.3f, -7.50f, -2.40f, 0.70f, 0.72f, 0.12f, 34f, 1.0f, "LE REPAIRE", 3.6f, "HULO", "il pleure dans son carton, au fond du repaire", true),
+        new Plan(225.9f, -7.50f, -2.15f, 1.7f, 0.50f, 0.5f, 44f, 0.9f, "LE REPAIRE", 3.6f, "RAT KING", "il croit que Hulo a fait chasser les rats", true),
+        new Plan(201.0f, -7.00f, -2.15f, 2.8f, 1.60f, 1.6f, 55f, 0.9f, "LE TERRITOIRE DU RAT KING", 0f, null, null, true),
+        new Plan(180.7f, -7.20f, -2.15f, 2.4f, 0.50f, 1.0f, 50f, 0.9f, "LE RING DE BRUISER", 3.4f, "BRUISER", "le cogneur du gang garde le passage", true),
+        new Plan(167.0f, -7.50f, -2.15f, 3.0f, 1.70f, 1.6f, 58f, 0.9f, "LA GRANDE CITERNE", 0f, null, null, true),
+        new Plan(145.1f, -7.50f, -2.15f, 1.9f, 0.50f, 0.4f, 46f, 0.9f, "LA DÉCHARGE", 3.2f, "LES RATS DU GANG", "un saut sur la tête et ils sont K.O. !", true),
+        new Plan(138.9f, -7.20f, -2.15f, 2.4f, 0.50f, 1.0f, 50f, 0.9f, "L'ATELIER DE RAZOR", 3.2f, "RAZOR", "il veut démonter Hulo pour ses pièces", true),
+        new Plan(126.0f, -7.50f, -2.15f, 2.6f, 1.40f, 1.5f, 55f, 0.9f, "LA STATION DE POMPAGE", 0f, null, null, true),
+        new Plan(108.5f, -7.50f, -2.15f, 2.6f, 1.40f, 1.5f, 55f, 0.9f, "LE COLLECTEUR"),
+    };
+    static bool egouts;          // survol des égouts en cours (LancerEgouts)
+    /// Arrivée dans les égouts : survol des égouts (Hulo, le Rat King, les salles), puis 3, 2, 1.
+    public static void LancerEgouts()
+    {
+        if (!inst || ToyDemo.Active) return;
+        egouts = true; inst.phase = Phase.Volet; inst.phaseT = 0f; Bloquer(true);
+    }
+
+    /// La partie se joue au chapitre 2 (départ dans la rue).
+    public static bool Chap2 => ToyChapitre2.DepartAuChapitre2 && ToyChapitre2.Present;
+    static Plan[] PlansActifs => egouts ? PlansEgouts : Chap2 ? PlansChap2 : Plans;
+
     /// Plan final : au-dessus des jouets, au départ.
     static Plan PlanDepart()
     {
+        if (Chap2 && !egouts) { var d = ToyChapitre2.Instance.departRue; return new Plan(-d.x, d.y - 0.05f, d.z, 1.05f, 1.45f, -0.35f, 50f, 0f, "LE DÉPART"); }
         Vector3 c = Vector3.zero; int n = 0;
         foreach (var p in Proto25DPlayer.All) { c += p.transform.position; n++; }
         if (n == 0) c = new Vector3(-0.3f, 0.3f, -0.38f); else c /= n;
         return new Plan(-c.x, c.y - 0.1f, c.z, 1.05f, 1.45f, -0.35f, 50f, 0f, "LE DÉPART");
     }
 
-    static Plan PlanN(int i) => i < Plans.Length ? Plans[i] : PlanDepart();
-    static int NbPlans => Plans.Length + 1;
+    static Plan PlanN(int i) => i < PlansActifs.Length ? PlansActifs[i] : PlanDepart();
+    static int NbPlans => PlansActifs.Length + 1;
 
     /// Pose de la caméra au temps t du survol (pauses comprises). Public pour les tests dans l'éditeur.
     public static void Pose(float t, out Vector3 pos, out Quaternion rot, out float fov, out int seg, out float u)
     {
-        seg = 0; u = 0f;
+        seg = 0; u = 0f; float avance = 1f;                                     // 02/01/2027 : la caméra s'approche doucement pendant l'arrêt (égouts)
         for (int i = 0; i < NbPlans - 1; i++)
         {
             var a = PlanN(i);
-            if (t < a.pause) { seg = i; u = 0f; break; }                       // arrêt sur ce plan (boss)
+            if (t < a.pause) { seg = i; u = 0f; avance = t / a.pause; break; }                       // arrêt sur ce plan (boss)
             t -= a.pause;
             if (t < a.duree || i == NbPlans - 2) { seg = i; u = Mathf.Clamp01(t / a.duree); break; }
             t -= a.duree;
@@ -174,7 +215,9 @@ public class ToyIntroPartie : MonoBehaviour
             // coupe : petit travelling sur le plan, balayage, puis on arrive sur le suivant (pas de traversée de mur)
             var a = PlanN(seg); var b = PlanN(seg + 1); var dx = Vector3.right * 0.35f;
             Plan q = u < 0.5f ? a : b; Vector3 off = u < 0.5f ? dx * u : -dx * (1f - u);
-            pos = q.Pos + off; rot = Quaternion.LookRotation(q.Vise + off - pos, Vector3.up); fov = q.fov; return;
+            if (q.pause > 0f) off += Vector3.left * q.recul * 0.26f;                 // le sujet à gauche, la fiche à droite
+            pos = q.Pos + off; if (egouts && q.pause > 0f) pos = Vector3.Lerp(pos, q.Vise + off, 0.22f * (u < 0.5f ? Mathf.SmoothStep(0f, 1f, avance) : 0f));
+            rot = Quaternion.LookRotation(q.Vise + off - pos, Vector3.up); fov = q.fov; return;
         }
         float e = Mathf.SmoothStep(0f, 1f, u) * 0.35f + u * 0.65f;               // un peu d'élan, pas d'arrêt net entre les plans
         var p0 = PlanN(Mathf.Max(0, seg - 1)); var p1 = PlanN(seg); var p2 = PlanN(Mathf.Min(NbPlans - 1, seg + 1)); var p3 = PlanN(Mathf.Min(NbPlans - 1, seg + 2));
@@ -197,6 +240,7 @@ public class ToyIntroPartie : MonoBehaviour
     {
         tSurvol = 0f; survolTotal = DureeTotale() / Mathf.Max(0.2f, VitesseSurvol); segPrec = -1; piece = ""; bossPlan = default; bossT = 0f;
         ToyCameraBlender34.CineWeight = 1f;
+        if (Chap2 && !egouts && ToyChapitre2.Instance.camion) ToyChapitre2.Instance.camion.Presenter(ToyChapitre2.Instance.departRue);   // le camion attend devant le départ
         MajSurvol(0f);
     }
 
@@ -212,7 +256,8 @@ public class ToyIntroPartie : MonoBehaviour
         // carte de boss : pendant l'arrêt sur son plan
         bool surBoss = cur.boss != null && u <= 0f;
         if (surBoss) { if (bossPlan.boss != cur.boss) { bossPlan = cur; bossT = 0f; ApercuBoss(cur.boss); } bossT += dt; }
-        else if (bossPlan.boss != null) { bossT = -Mathf.Abs(bossT); bossPlan.boss = null; ApercuBoss(null); }
+        else if (bossPlan.boss != null) { bossT = -Mathf.Abs(bossT); bossPlan.boss = null; }
+        if (!surBoss && (!cur.coupe || u >= 0.5f)) ApercuBoss(null);               // il reste à l'image jusqu'au balayage
         if (tSurvol >= DureeTotale()) FinSurvol();
     }
 
@@ -229,6 +274,10 @@ public class ToyIntroPartie : MonoBehaviour
         if (boss == bossMontre) return;
         bossMontre = boss;
         ToyAspirateurBoss.Apercu = boss != null && boss == "ASPIRO";
+        ToyRatBoss.Presenter(boss == "RAZOR" || boss == "BRUISER" || boss == "RAT KING" ? boss : null, bossPlan.X);   // 02/01/2027 : ils attaquent devant la caméra
+        ToyRatSoldat.Presenter(boss == "LES RATS DU GANG", bossPlan.X);
+        ToyCartonJouets.Montrer(boss == "HULO");
+        ToyRatBoss.Apercu = boss == "RAT KING";                                        // 01/01/2027 : le Rat King attend sur son estrade (sans sa moto)
         foreach (var b in ToyBoss.All) if (b.kind == ToyBoss.Kind.Chat) b.Apercu(boss == "CE POT EST SUSPECT…");   // Ginger reste caché : seul son pot tremble
     }
 
@@ -252,6 +301,25 @@ public class ToyIntroPartie : MonoBehaviour
         "L'aube arrive vite : chaque seconde qui reste compte dans le score final.",
         "En coop, le fil de remontage ramène celui qui traîne derrière. Restez groupés !",
     };
+    static readonly string[] AstucesChap2 =
+    {
+        // 01/01/2027 : rien sur les égouts ni leurs boss (la chute doit rester une surprise)
+        "Dans la rue, la caméra n'attend personne : sors du cadre et c'est OUT !",
+        "Un cercle rouge au sol ? Un déchet va tomber dessus : change de place !",
+        "Bande orange au sol : le camion jette un encombrant. Appuie sur BAS pour glisser dessous !",
+        "Sacs et cartons restent par terre : saute par-dessus. Les canettes roulent et te bousculent !",
+        "Tends l'oreille : le hululement de Hulo te dit où il est.",
+        "Les clés de Hulo sont tombées du carton : ramasse-les avant que le camion ne les enterre !",
+    };
+    static readonly string[] AstucesEgouts =
+    {
+        "Dans la station de pompage, la vanne de la passerelle coupe les jets de vapeur.",
+        "Dans la grande citerne, la vanne lance la crue : grimpe vite avant que l'eau monte !",
+        "Les rats du gang ? Un saut sur la tête et ils sont K.O. !",
+        "Razor, Bruiser, le Rat King : saute-leur sur la tête, ou glisse-leur dessus par derrière !",
+        "Les passerelles et les crochets du repaire servent à passer au-dessus du Rat King quand il charge.",
+    };
+    static string[] AstucesActives => Chap2 ? (ToyChapitre2.Instance && ToyChapitre2.Instance.phase >= ToyChapitre2.Phase.Egouts ? AstucesEgouts : AstucesChap2) : Astuces;
 
     static void Kit()
     {
@@ -352,15 +420,15 @@ public class ToyIntroPartie : MonoBehaviour
         // étiquette du mode
         var pm = ToyPartyManager.Instance; string mode = pm ? pm.ModeName : "";
         var tag = new Rect(70 + dx, 642, 300, 44); Penche(tag, Gold, 0.3f);
-        T(new Rect(tag.x + 22, tag.y, tag.width, tag.height), mode.Length > 0 ? "NIVEAU 1 · " + mode : "NIVEAU 1", fBungee, 24, Ink, TextAnchor.MiddleLeft, false, 0);
-        Contour(new Rect(64 + dx, 690, 1200, 110), "LA NUIT DE CLIC", fBungee, 92, Cream, 5);
-        T(new Rect(72 + dx, 800, 1000, 44), "Fuis le carton des dons et traverse toute la maison avant l'aube !", fArchivo, 32, new Color(.9f, .87f, 1f));
+        T(new Rect(tag.x + 22, tag.y, tag.width, tag.height), (Chap2 ? "CHAPITRE 2" : "NIVEAU 1") + (mode.Length > 0 ? " · " + mode : ""), fBungee, 24, Ink, TextAnchor.MiddleLeft, false, 0);
+        Contour(new Rect(64 + dx, 690, 1200, 110), Chap2 ? "LA DÉCHETTERIE" : "LA NUIT DE CLIC", fBungee, 92, Cream, 5);
+        T(new Rect(72 + dx, 800, 1100, 44), Chap2 ? "Hulo a été jeté dans le camion poubelle : rattrape-le avant qu'il ne disparaisse !" : "Fuis le carton des dons et traverse toute la maison avant l'aube !", fArchivo, 32, new Color(.9f, .87f, 1f));
 
         // astuce
         var ab = new Rect(70 + dx, 870, 1060, 120); Box(new Rect(ab.x, ab.y + 6, ab.width, ab.height), new Color(0, 0, 0, .35f), 22);
         Box(ab, new Color(.13f, .1f, .26f, .9f), 22); Box(new Rect(ab.x, ab.y, 10, ab.height), Teal, 5);
         T(new Rect(ab.x + 34, ab.y + 14, 300, 30), "ASTUCE", fBungee, 24, Teal, TextAnchor.MiddleLeft, false, 0);
-        T(new Rect(ab.x + 34, ab.y + 46, ab.width - 60, 66), Astuces[astuce % Astuces.Length], fArchivo, 28, Cream, TextAnchor.UpperLeft, true, 0);
+        T(new Rect(ab.x + 34, ab.y + 46, ab.width - 60, 66), AstucesActives[astuce % AstucesActives.Length], fArchivo, 28, Cream, TextAnchor.UpperLeft, true, 0);
 
         // joueurs (en bas à droite) : tête + PRÊT
         float px = W - 90;
@@ -452,15 +520,17 @@ public class ToyIntroPartie : MonoBehaviour
 
         // bandeau bas gauche : étiquette verte (pièce) + barre noire (mission)
         float e = Back(Mathf.Min(phaseT, 9f) * 2.5f), x = -40 + (1f - e) * -700;
-        var bar = new Rect(x + 300, 900, 1000, 74);
+        int fs = piece.Length > 16 ? 28 : piece.Length > 12 ? 32 : 40;                 // noms longs du chapitre 2 (« LA STATION DE POMPAGE »)
+        float tagW = Mathf.Max(360f, St(fBungee, fs, Color.white, TextAnchor.MiddleLeft).CalcSize(new GUIContent(piece)).x + 120f);
+        var bar = new Rect(x + tagW - 60f, 900, 1000, 74);
         Penche(new Rect(bar.x, bar.y, bar.width, bar.height), new Color(.06f, .05f, .1f, .92f * a), 0.3f);
-        T(new Rect(bar.x + 100, bar.y, bar.width - 200, bar.height), "Fuis le carton des dons et file au jardin avant l'aube !", fArchivo, 27, new Color(1, 1, 1, a), TextAnchor.MiddleLeft, false, 0);
+        T(new Rect(bar.x + 100, bar.y, bar.width - 200, bar.height), Chap2 || egouts ? (egouts ? "Suis le hululement de Hulo et arrache-le au Rat King !" : "Rattrape le camion poubelle pour sauver Hulo !") : "Fuis le carton des dons et file au jardin avant l'aube !", fArchivo, 27, new Color(1, 1, 1, a), TextAnchor.MiddleLeft, false, 0);
         var ic = new Rect(bar.xMax - 92, bar.y + 7, 60, 60); Box(ic, new Color(Gold.r, Gold.g, Gold.b, a), 30); T(ic, "☀", null, 36, new Color(Ink.r, Ink.g, Ink.b, a), TextAnchor.MiddleCenter, false, 0);
         float pk = Back(pieceT * 3f);
-        var tag = new Rect(x, 884, 360, 106);
+        var tag = new Rect(x, 884, tagW, 106);
         Penche(tag, new Color(Green.r, Green.g, Green.b, a), 0.3f);
         var m = GUI.matrix; Sca(Mathf.Lerp(0.6f, 1f, pk), tag.center);
-        Contour(new Rect(tag.x + 70, tag.y, tag.width - 60, tag.height), piece, fBungee, piece.Length > 12 ? 30 : 40, new Color(1, 1, 1, a), 3, TextAnchor.MiddleLeft);
+        Contour(new Rect(tag.x + 70, tag.y, tag.width - 60, tag.height), piece, fBungee, fs, new Color(1, 1, 1, a), 3, TextAnchor.MiddleLeft);
         GUI.matrix = m;
 
         // en haut à droite : passer
@@ -477,7 +547,7 @@ public class ToyIntroPartie : MonoBehaviour
             var card = new Rect(W - 820 + sx, 300, 760, 230);
             var mm = GUI.matrix; Penche(new Rect(card.x + 8, card.y + 12, card.width, card.height), new Color(0, 0, 0, .4f), 0.12f);
             Penche(card, new Color(.13f, .1f, .26f, .94f), 0.12f); Penche(new Rect(card.x, card.y, card.width, 12), Red, 0.12f);
-            var bt = new Rect(card.x + 50, card.y + 34, 150, 44); Penche(bt, Red, 0.3f); T(new Rect(bt.x + 26, bt.y, bt.width, bt.height), bossPlan.boss.StartsWith("CE POT") ? "???" : "BOSS", fBungee, 26, Cream, TextAnchor.MiddleLeft, false, 0);
+            var bt = new Rect(card.x + 50, card.y + 34, bossPlan.boss == "HULO" ? 205 : 150, 44); Penche(bt, Red, 0.3f); T(new Rect(bt.x + 26, bt.y, bt.width, bt.height), bossPlan.boss.StartsWith("CE POT") ? "???" : bossPlan.boss.StartsWith("LE CAMION") ? "DANGER" : bossPlan.boss == "HULO" ? "À SAUVER" : bossPlan.boss == "LES RATS DU GANG" ? "GANG" : "BOSS", fBungee, 26, Cream, TextAnchor.MiddleLeft, false, 0);
             Contour(new Rect(card.x + 46, card.y + 84, card.width - 60, 90), bossPlan.boss, fBungee, bossPlan.boss.Length > 16 ? 44 : bossPlan.boss.Length > 12 ? 50 : 70, Gold, 4);
             T(new Rect(card.x + 50, card.y + 172, card.width - 80, 40), bossPlan.sousTitre, fArchivo, 28, new Color(.9f, .87f, 1f), TextAnchor.MiddleLeft, false, 0);
             GUI.matrix = mm;

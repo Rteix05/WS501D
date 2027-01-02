@@ -4,9 +4,10 @@
  1. RETOUR AU POINT DE REPRISE (depuis le 25/12 : seulement dans le tuto ; ailleurs, plus de cœurs = game over) — ≈ 3,2 s, par-dessus le jeu :
     flash rouge, « PLUS DE CŒURS ! » qui claque, les 3 cœurs se brisent, puis une carte « RETOUR AU POINT DE REPRISE »
     (nom de la pièce, clé de remontage qui tourne) pendant que le fil ramène le jouet, et les cœurs se remplissent un à un.
- 2. GAME OVER (Ginger attrape un jouet arrêté, ou plus de cœurs / tous K.O. depuis le 25/12) — jusqu'au rechargement : écran assombri, bandes rayées rouge et noir
-    qui traversent, « GAME OVER » qui claque et tremble, la cause, un résumé de la partie (pièce atteinte, clés, temps)
-    et « ON RECOMMENCE DU DÉBUT… » avec une barre.
+ 2. GAME OVER (Ginger attrape un jouet arrêté, ou plus de cœurs / tous K.O. depuis le 25/12) — refait le 31/12/2026 (maquette « 6c ») :
+    écran grisé, « GAME OVER » en onomatopée qui tombe et tremble, « CRAC ! », la cause, la pièce où l'on a perdu,
+    la frise des 12 pièces (croix rouge) et deux boutons : REJOUER LE CHAPITRE (1 ou 2, choisi d'office, seul au bout
+    de 8 s) ou ÉCRAN TITRE. Rejouer le chapitre 2 recharge la partie avec le départ dans la rue (DepartAuChapitre2).
 
  Appelés par ToyPartyManager.Hurt (reprise) et ToyBoss (attrape). Le HUD reste visible sous la reprise (on voit les cœurs).
 */
@@ -22,6 +23,10 @@ public class ToyEcransDefaite : MonoBehaviour
     float t, duree;
     string piece = "", cause = "", sousCause = "";
     int cles, clesTotal; float tempsJoue; bool coop;
+    int pieceIdx, choix = 1; float prevX; bool relance;
+    /// Chapitre où l'on vient de perdre (1 ou 2 ; 0 = aucun) : lu par ToyBoss.RelancerPartie pour rejouer ce chapitre.
+    public static int ChapitrePerdu;
+    const float AutoRejouer = 8f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
@@ -32,6 +37,8 @@ public class ToyEcransDefaite : MonoBehaviour
     }
 
     public static bool Actif => inst && inst.kind != Kind.Off;
+    /// Écran de game over affiché (le HUD se cache).
+    public static bool GameOverVisible => inst && inst.kind == Kind.GameOver;
 
     /// Plus de cœurs (solo) ou tous K.O. (coop) : retour au point de reprise.
     public static void Reprise(Proto25DPlayer p, bool tousKo)
@@ -46,12 +53,17 @@ public class ToyEcransDefaite : MonoBehaviour
     public static void GameOver(string cause, string sousCause)
     {
         if (!inst) return;
-        if (inst.kind == Kind.GameOver && inst.t < 3f) return;
-        inst.kind = Kind.GameOver; inst.t = 0f; inst.duree = 3.6f; inst.cause = cause; inst.sousCause = sousCause;
+        if (inst.kind == Kind.GameOver) return;                              // déjà affiché : on attend le choix du joueur
+        inst.kind = Kind.GameOver; inst.t = 0f; inst.duree = 9999f; inst.cause = cause; inst.sousCause = sousCause;
+        inst.choix = 1; inst.relance = false;
         float X = float.MinValue; foreach (var q in Proto25DPlayer.All) if (q) X = Mathf.Max(X, -q.transform.position.x);
-        inst.piece = ToyHud.PieceDe(X == float.MinValue ? 0f : X);
+        if (X == float.MinValue) X = 0f;
+        inst.piece = ToyHud.PieceDe(X); inst.pieceIdx = ToyHud.PieceIndex(X);
+        ChapitrePerdu = ToyChapitre2.Present && inst.pieceIdx >= 6 ? 2 : 1;
+        if (ToyGameSettings.secousses && Camera.main) ToyCameraManager.Shake(Camera.main.transform.position, 0.014f);
+        foreach (var pc in ToyPhones.Slots) if (pc != null && pc.Connected) pc.Buzz(500, "game over");
         inst.cles = inst.clesTotal = 0;
-        foreach (var kv in ToyKey.Count) { inst.cles += kv.Value.got; inst.clesTotal += kv.Value.total; }
+        foreach (var kv in ToyKey.Count) if (ToyHud.ChapitreDe(kv.Key) == ChapitrePerdu) { inst.cles += kv.Value.got; inst.clesTotal += kv.Value.total; }   // clés du chapitre perdu
         var hud = FindAnyObjectByType<ToyHud>();
         inst.tempsJoue = hud ? hud.totalSeconds - ToyHud.Remaining : 0f;
     }
@@ -61,6 +73,26 @@ public class ToyEcransDefaite : MonoBehaviour
         if (kind == Kind.Off) return;
         t += Time.unscaledDeltaTime;
         if (t >= duree || (kind == Kind.Reprise && (ToyScreens.InLobby || !ToyScreens.InGame))) kind = Kind.Off;
+        if (kind == Kind.GameOver && !relance && t > 1.6f)
+        {
+            float x = ToyScreens.AxisX(0) + ToyScreens.AxisX(1);
+            if (Mathf.Abs(x) > .5f && Mathf.Abs(prevX) <= .5f) { choix = x < 0 ? 0 : 1; t = Mathf.Max(t, 2.2f); }
+            prevX = x;
+            if (ToyScreens.Confirm() || (choix == 1 && t > 1.6f + AutoRejouer)) Choisir(choix == 1);
+        }
+    }
+
+    /// REJOUER LE CHAPITRE (on recharge la partie au début du chapitre) ou ÉCRAN TITRE.
+    void Choisir(bool rejouer)
+    {
+        relance = true;
+        if (rejouer)
+        {
+            var pl = FindFirstObjectByType<Proto25DPlayer>();
+            ToyBoss.RelancerPartie(pl ? pl.gameObject.scene : gameObject.scene);
+        }
+        else { ChapitrePerdu = 0; ToyScreens.BackToTitle(); }
+        kind = Kind.Off;
     }
 
     // ------------------------------------------------------------------ dessin
@@ -196,68 +228,77 @@ public class ToyEcransDefaite : MonoBehaviour
     void DrawGameOver(float W)
     {
         float a = Ease(t / 0.35f), cx = W / 2;
-        GUI.color = new Color(Ink.r, Ink.g, Ink.b, .78f * a); GUI.DrawTexture(new Rect(0, 0, W, 1080), Texture2D.whiteTexture);
+        // écran grisé, bords rouges
+        GUI.color = new Color(.35f, .35f, .38f, .55f * a); GUI.DrawTexture(new Rect(0, 0, W, 1080), Texture2D.whiteTexture);
+        GUI.color = new Color(Ink.r, Ink.g, Ink.b, .55f * a); GUI.DrawTexture(new Rect(0, 0, W, 1080), Texture2D.whiteTexture);
         GUI.color = Color.white;
         var redEdge = new Color(Red.r, Red.g, Red.b, .5f * a);
-        GUI.DrawTexture(new Rect(0, 0, W, 300), Grad(redEdge, new Color(Red.r, Red.g, Red.b, 0)));
-        GUI.DrawTexture(new Rect(0, 780, W, 300), Grad(new Color(Red.r, Red.g, Red.b, 0), redEdge));
+        GUI.DrawTexture(new Rect(0, 0, W, 260), Grad(redEdge, new Color(Red.r, Red.g, Red.b, 0)));
+        GUI.DrawTexture(new Rect(0, 820, W, 260), Grad(new Color(Red.r, Red.g, Red.b, 0), redEdge));
 
-        // bandes rayées rouge et noir qui traversent (haut et bas du titre)
-        float sl = Ease((t - 0.05f) * 2.2f);
-        for (int b = 0; b < 2; b++)
+        // GAME OVER : tombe d'en haut, écrase tout (rebond), puis tremble
+        float ft = t - 0.1f;
+        if (ft > 0f)
         {
-            float y = b == 0 ? 210 : 560, off = (b == 0 ? 1f : -1f) * ((1f - sl) * (W + 400) + t * 60f);
-            var band = new Rect(-200 + off, y, W + 400, 46);
-            Penche(new Rect(band.x - 40, band.y, band.width + 80, band.height), new Color(Ink.r, Ink.g, Ink.b, .95f), 0f);
-            for (float x = band.x - 60; x < band.xMax; x += 64) Penche(new Rect(x, band.y, 32, band.height), Red, 0.7f);
+            float y = ft < .25f ? Mathf.Lerp(-300f, 18f, ft / .25f) : ft < .37f ? Mathf.Lerp(18f, -8f, (ft - .25f) / .12f) : ft < .45f ? Mathf.Lerp(-8f, 0f, (ft - .37f) / .08f) : 0f;
+            var c = new Vector2(cx, 250 + y);
+            if (ft > .25f && !secoueGo) { secoueGo = true; if (ToyGameSettings.secousses && Camera.main) ToyCameraManager.Shake(Camera.main.transform.position, 0.014f); }
+            var tr = ToyHudKit.Tremble(ft - .25f, .5f, 22f, 3f);
+            ToyHudKit.Onomatopee(c + tr, "GAME OVER", 132, Cream, Red, ToyHudKit.Prune, 1120f, 51, -3f + Mathf.Sin(t * 7f), ToyGameSettings.secousses ? 4f + 8f * Mathf.Clamp01(1f - (ft - .25f) / .6f) : 0f, 15f);
+            if (ft > .3f)
+            {
+                float k = ToyHudKit.Back((ft - .3f) / .2f) * (ft < 1.2f ? 1f : Mathf.Clamp01(1f - (ft - 1.2f) / .3f));
+                if (k > .01f) { var p = new Vector2(250, 120); var m = GUI.matrix; ToyHudKit.Sca(k, p); ToyHudKit.Onomatopee(p, "CRAC !", 46, Gold, Red, new Color(0, 0, 0, 0), 300f, 41, -12f, 0f, 8f); GUI.matrix = m; }
+            }
         }
+        else secoueGo = false;
 
-        // GAME OVER qui claque et tremble
-        float k = Back((t - 0.15f) * 2.8f), shake = t > 0.15f && t < 0.7f ? Mathf.Sin(t * 80f) * 14f * (1f - (t - 0.15f) / 0.55f) : 0f;
-        if (t > 0.15f)
-        {
-            var r = new Rect(0, 280, W, 260); var m = GUI.matrix;
-            Sca(Mathf.Lerp(3f, 1f, k), new Vector2(cx, r.center.y)); Rot(-2.5f, new Vector2(cx, r.center.y));
-            Contour(new Rect(r.x + shake, r.y, r.width, r.height), "GAME OVER", fBungee, 200, Red, 10);
-            GUI.matrix = m;
-        }
-
-        // cause
+        // cause + pièce
         float ck = Back((t - 0.6f) * 3f);
         if (t > 0.6f)
         {
-            var tag = new Rect(cx - 380, 640 + (1f - ck) * 60f, 760, 70);
-            Penche(tag, Gold, 0.25f);
-            GUI.Label(tag, cause, St(fBungee, 36, Ink, TextAnchor.MiddleCenter));
-            GUI.Label(new Rect(cx - 500, tag.yMax + 14, 1000, 40), sousCause, St(fArchivo, 28, Cream, TextAnchor.MiddleCenter));
+            var m = GUI.matrix; Sca(Mathf.Max(.01f, ck), new Vector2(cx, 470));
+            var tag = new Rect(cx - 220, 440, 440, 40);
+            ToyHudKit.Etiquette(tag, cause, 18, Ink, Gold);
+            GUI.Label(new Rect(cx - 600, 488, 520, 70), "PERDU DANS", St(fMono, 20, Cream, TextAnchor.MiddleRight));
+            ToyHudKit.Texte(new Rect(cx - 70, 488, 700, 70), piece, piece.Length > 16 ? 44 : 54, Cream, 9f, TextAnchor.MiddleLeft);
+            int n = ChapitrePerdu == 2 ? pieceIdx - 6 + 1 : pieceIdx + 1;
+            string info = "CHAPITRE " + ChapitrePerdu + " · PIÈCE " + n + "/" + (ChapitrePerdu == 2 ? ToyHud.NbPieces - 6 : 6) + " · " + cles + (clesTotal > 0 ? "/" + clesTotal : "") + " CLÉS · " + Mathf.FloorToInt(tempsJoue / 60f) + ":" + Mathf.FloorToInt(tempsJoue % 60f).ToString("00");
+            GUI.Label(new Rect(cx - 600, 560, 1200, 30), info, St(fMono, 16, ToyHudKit.Lilas, TextAnchor.MiddleCenter));
+            if (!string.IsNullOrEmpty(sousCause)) GUI.Label(new Rect(cx - 600, 592, 1200, 32), sousCause, St(fArchivo, 22, new Color(Cream.r, Cream.g, Cream.b, .8f), TextAnchor.MiddleCenter));
+            GUI.matrix = m;
         }
 
-        // résumé : pièce, clés, temps
+        // frise des 12 pièces
         if (t > 1.0f)
         {
-            string[] lab = { "PIÈCE ATTEINTE", "CLÉS", "TEMPS" };
-            string[] val = { piece, cles + (clesTotal > 0 ? " / " + clesTotal : ""), Mathf.FloorToInt(tempsJoue / 60f) + ":" + Mathf.FloorToInt(tempsJoue % 60f).ToString("00") };
-            float bw = 300, gap = 24, x0 = cx - (3 * bw + 2 * gap) / 2;
-            for (int i = 0; i < 3; i++)
-            {
-                float e = Back((t - 1.0f - i * 0.12f) * 4f);
-                var r = new Rect(x0 + i * (bw + gap), 800 + (1f - e) * 50f, bw, 96);
-                GUI.color = new Color(1, 1, 1, Mathf.Clamp01((t - 1.0f - i * 0.12f) * 5f));
-                Box(r, Card, 22, new Color(1, 1, 1, .18f), 2);
-                GUI.Label(new Rect(r.x, r.y + 12, r.width, 26), lab[i], St(fMono, 17, Gold, TextAnchor.MiddleCenter));
-                GUI.Label(new Rect(r.x, r.y + 40, r.width, 46), val[i], St(fBungee, i == 0 && val[i].Length > 12 ? 24 : 32, Cream, TextAnchor.MiddleCenter));
-                GUI.color = Color.white;
-            }
+            GUI.color = new Color(1, 1, 1, Mathf.Clamp01((t - 1.0f) * 4f));
+            var e = ToyHudKit.EtatsFrise(pieceIdx, ToyHudKit.Etat.Ratee, ToyChapitre2.DepartAuChapitre2);
+            ToyHudKit.Frise(cx, 640, e);
+            GUI.color = Color.white;
         }
 
-        // on recommence
+        // boutons : ÉCRAN TITRE / REJOUER LE CHAPITRE n
         if (t > 1.4f)
         {
-            float p = Mathf.Clamp01((t - 1.4f) / 1.6f);
-            var r = new Rect(cx - 300, 940, 600, 18);
-            GUI.Label(new Rect(cx - 400, 900, 800, 34), "ON RECOMMENCE DU DÉBUT…", St(fBungee, 24, new Color(Cream.r, Cream.g, Cream.b, .6f + .4f * Mathf.Sin(t * 6f)), TextAnchor.MiddleCenter));
-            Box(r, new Color(0, 0, 0, .6f), 9);
-            Box(new Rect(r.x + 3, r.y + 3, Mathf.Max(12, (r.width - 6) * p), 12), Red, 6);
+            float bk = Back((t - 1.4f) * 3f); var m = GUI.matrix; Sca(Mathf.Max(.01f, bk), new Vector2(cx, 900));
+            string lab = "REJOUER LE CHAPITRE " + ChapitrePerdu;
+            var bt = new Rect(cx - 160, 860, 600, 96); var bh = new Rect(cx - 500, 866, 300, 84);
+            if (choix == 1) Box(new Rect(bt.x - 9, bt.y - 9, bt.width + 18, bt.height + 18), Cream, 38f);
+            ToyHudKit.StickerRouge(bt, 30f);
+            ToyHudKit.Picto("restart", new Vector2(bt.x + 54, bt.center.y), 50f);
+            ToyHudKit.Texte(new Rect(bt.x + 84, bt.y - 4, bt.width - 100, bt.height), lab, 34, Cream, 7f);
+            if (choix == 0) Box(new Rect(bh.x - 9, bh.y - 9, bh.width + 18, bh.height + 18), Cream, 34f);
+            ToyHudKit.StickerCreme(bh, 26f);
+            ToyHudKit.Picto("home", new Vector2(bh.x + 46, bh.center.y), 42f);
+            GUI.Label(new Rect(bh.x + 74, bh.y, bh.width - 84, bh.height - 4), "ÉCRAN TITRE", St(fBungee, 25, Ink, TextAnchor.MiddleCenter));
+            GUI.matrix = m;
+            if (choix == 1)
+            {
+                float reste = Mathf.Max(0f, 1.6f + AutoRejouer - t);
+                GUI.Label(new Rect(cx - 400, 990, 800, 30), "B1 : VALIDER · ON REJOUE SEUL DANS " + Mathf.CeilToInt(reste) + " S", St(fMono, 15, new Color(Cream.r, Cream.g, Cream.b, .8f), TextAnchor.MiddleCenter));
+            }
         }
     }
+    bool secoueGo;
 }

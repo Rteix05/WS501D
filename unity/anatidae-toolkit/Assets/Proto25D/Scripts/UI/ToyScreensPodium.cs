@@ -28,8 +28,9 @@ public partial class ToyScreens
     bool podiumCam;
     readonly List<GameObject> clesCachees = new List<GameObject>();
     readonly List<Renderer> decorCache = new List<Renderer>();
-    static readonly string[] SallesCles = { "LA CHAMBRE", "LE COULOIR", "LE COULOIR D'EN BAS", "LA CUISINE", "LE SALON", "LE JARDIN" };   // = ToyHud.RoomName
-    static readonly string[] SallesCourt = { "CHAMBRE", "COULOIR", "EN BAS", "CUISINE", "SALON", "JARDIN" };
+    static readonly string[] SallesCles = { "LA CHAMBRE", "LE COULOIR", "LE COULOIR D'EN BAS", "LA CUISINE", "LE SALON", "LE JARDIN",
+        "LA RUE", "LE COLLECTEUR", "LA STATION DE POMPAGE", "LA DÉCHARGE", "LA GRANDE CITERNE", "LE TERRITOIRE DU RAT KING" };   // = ToyHud.RoomName (pièces à clés)
+    static readonly string[] SallesCourt = { "CHAMBRE", "COULOIR", "EN BAS", "CUISINE", "SALON", "JARDIN", "RUE", "COLLECTEUR", "POMPES", "DÉCHARGE", "CITERNE", "TERRITOIRE" };
 
     bool PodiumVisible => podium && won && Current == Screen.Fin;
     bool PodiumVoulu => started && won && (Current == Screen.Fin || Current == Screen.Nom || Current == Screen.Scores);
@@ -139,6 +140,15 @@ public partial class ToyScreens
         decorCache.Clear();
         foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             if (r.enabled && r.name.StartsWith("JD_Flaque") && r.bounds.SqrDistance(podiumCentre) < 1.5f * 1.5f) { r.enabled = false; decorCache.Add(r); }
+        CacherRats();
+    }
+
+    /// Chapitre 2 : les rats (et le Rat King K.O.) trop près des marches sont cachés le temps du podium.
+    void CacherRats()
+    {
+        void C(Transform o) { if (o && (o.position - podiumCentre).sqrMagnitude < 1.3f * 1.3f) foreach (var r in o.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; decorCache.Add(r); } }
+        foreach (var q in Object.FindObjectsByType<ToyRatSoldat>(FindObjectsSortMode.None)) C(q.transform);
+        foreach (var q in ToyRatBoss.Tous) if (q) C(q.transform);
     }
 
     void FermerPodium()
@@ -229,9 +239,11 @@ public partial class ToyScreens
         GUI.DrawTexture(new Rect(-10, -10, 4000, 300), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(.05f, .03f, .12f, .55f), 0, 0);
         var big = new Rect(W / 2 - 700, 26, 1400, 140);
         var m0 = GUI.matrix; Sca(Vector2.one * Mathf.Lerp(1.6f, 1f, a), big.center);
-        OutF(big, "DEHORS !", fBungee, 116, Gold, 7f);
+        bool fin2 = ToyChapitre2.Present;                                   // 31/12/2026 : fin du chapitre 2 = fin de la partie
+        OutF(big, fin2 ? "LIBRES !" : "DEHORS !", fBungee, 116, Gold, 7f);
         GUI.matrix = m0;
-        StickerF(new Rect(W / 2 - 280, 158, 560, 56), "LA MAISON EST DERRIÈRE TOI", 22, Teal, -3f);
+        if (fin2) StickerF(new Rect(W / 2 - 360, 158, 720, 56), "CHAPITRE 2 TERMINÉ · HULO EST SAUVÉ", 22, Teal, -3f);
+        else StickerF(new Rect(W / 2 - 280, 158, 560, 56), "LA MAISON EST DERRIÈRE TOI", 22, Teal, -3f);
 
         // étiquettes : numéro sur la marche, nom au-dessus de la tête
         if (cam)
@@ -269,7 +281,8 @@ public partial class ToyScreens
         // score : carte compacte en bas
         var c = new Rect(W / 2 - 520, 1080 - 205, 1040, 124); Card(c, Gold, 40);
         string[] lab = { "AVANT L'AUBE", "CLÉS", "SORTIE" };
-        string[] val = { $"{Mathf.RoundToInt(remaining)} s × 10", $"{keys} × 250", "+ 1 000" };
+        int secondes = Mathf.RoundToInt(remaining) + (ToyChapitre2.Present ? ToyFinChapitre.SecondesChap1 : 0);   // les 2 chapitres
+        string[] val = { $"{secondes} s × 10", $"{keys} × 250", "+ 1 000" };
         for (int i = 0; i < 3; i++)
         {
             TF(new Rect(c.x + 40 + i * 200, c.y + 16, 190, 34), lab[i], fMono, 18, Lilac, TextAnchor.MiddleLeft);

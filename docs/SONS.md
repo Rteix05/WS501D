@@ -93,6 +93,12 @@ Voix de Ginger et aspirateur Aspiro refaits pour sonner plus vrai : `ToyAudioBos
 | `ko_impact` | le coup final | — |
 | `boss_vaincu` | fanfare de K.O. | — |
 | `barriere` | la barrière de la sortie saute | — |
+| `camion_moteur` | cinématiques : le camion arrive et repart | — |
+| `camion_frein` | cinématiques : freins du camion | — |
+| `neon_gresille` | cinématiques : néon du repaire | — |
+| `carton_racle` | cinématiques : carton poussé au sol | — |
+| `rue_aube` | cinématiques : rue au petit matin | — |
+| `metal_tombe`, `couronne_tombe` | cinématiques de K.O. : clé à molette de RAZOR, couronne du Rat King | — |
 
 ## Pas encore fait
 - Pas de son pour : le remontage de la clé au téléphone (la mécanique n'existe pas encore), les pas des parents, les portes.

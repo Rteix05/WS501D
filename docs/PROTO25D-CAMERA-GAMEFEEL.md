@@ -394,7 +394,7 @@ Tout est dessiné en IMGUI dans le style du HUD de Rahman (cartes violettes, ban
 ## Chargement et présentation de la map (18/12/2026)
 Script `Scripts/UI/ToyIntroPartie.cs`, qui démarre seul et reste entre les scènes. Il s'inspire des écrans de chargement de Fortnite et de la présentation des manches de Fall Guys.
 - **Écran de chargement**
-  - Illustration plein écran qui zoome doucement, choisie au hasard dans `Resources/UI/Chargement/` : 7 plans du jeu, dont l'aspirateur et Ginger.
+  - Illustration plein écran qui zoome doucement, choisie au hasard dans `Resources/UI/Chargement/` : 12 plans du jeu, dont l'aspirateur et Ginger. Depuis le 30/12, 5 plans du chapitre 2 en plus (camion poubelle, Rat King sur sa moto-trône, collecteur, station de pompage, grande citerne), tirés au hasard avec les autres quel que soit le chapitre.
   - Logo, étiquette « NIVEAU 1 · mode », titre « LA NUIT DE CLIC », mission, une astuce au hasard, têtes des joueurs avec « PRÊT », barre de progression en %.
   - Affiché au lancement, à chaque rechargement de scène (recommencer, game over de Ginger) et au « JOUER » du lobby.
 - **Survol** (une vraie partie seulement, pas le tuto)
@@ -405,6 +405,11 @@ Script `Scripts/UI/ToyIntroPartie.cs`, qui démarre seul et reste entre les scè
   - B1, Espace, F, Entrée ou un clic : passer.
 - **Décompte** : la caméra rejoint les jouets, puis « 3, 2, 1, COURS ! ».
 - Pendant tout ça : jouets figés, HUD caché, chrono arrêté. Durée totale : environ 25 s, dont 15 s de survol.
+- **Chapitre 2 (30/12/2026)** : quand la partie part au chapitre 2 (`ToyIntroPartie.Chap2`), tout est propre au chapitre.
+  - Chargement : « CHAPITRE 2 · mode », titre « LA DÉCHETTERIE », mission du camion et du Rat King, 8 astuces du chapitre (cercles rouges, encombrants à glisser, vannes, crue, Rat King).
+  - Survol (`ToyIntroPartie.PlansChap2`) : repaire, arrêt « BOSS » sur le **Rat King** sur sa moto-trône, citerne, décharge, pompage, collecteur, puis la rue avec un arrêt « DANGER » sur le **camion poubelle**, que `ToyCamionPoubelle.Presenter` pose à 7,8 m devant le départ. Il finit au-dessus des jouets au début de la rue.
+  - Les jouets sont placés dans la rue dès le chargement (`ToyChapitre2`), et la poursuite ne démarre qu'après le décompte.
+  - L'étiquette verte de la pièce s'élargit pour les noms longs (« LA STATION DE POMPAGE »).
 - **Réglages** : les plans sont dans `ToyIntroPartie.Plans` (X Blender, sol, recul, hauteur, durée, pause, boss). `ToyIntroPartie.Pose(t, …)` sert à prévisualiser le trajet dans l'éditeur.
 
 ## Conseils en jeu et combat de l'aspirateur (18/12/2026)
@@ -678,3 +683,178 @@ Demande : « la musique de boss doit être totalement différente de la musique 
   - En jeu : l'état « Emote » du contrôleur reste le même ; `Proto25DPlayer.StartEmote` pose sur l'Animator une surcharge propre au joueur et y remplace le clip Gangnam par l'emote choisie. E / pavé 0 / accroupi 0,4 s lance la dernière emote choisie ; pendant l'emote, E / pavé 0 ou un nouvel appui sur Bas passe à la suivante. Une bulle au-dessus du jouet donne son nom (et « 1 / 2 » s'il y en a plusieurs). Changer de perso relance l'emote avec les siennes.
   - Podium : à l'arrivée, chaque jouet danse avec sa dernière emote. Gauche / droite, Bas, E / pavé 0, B2 ou B3 la changent (B1 reste « continuer ») ; le nom est affiché sous l'étiquette du joueur, et l'aide en bas le rappelle.
   - Vérifié en Play : SIX SEVEN puis RADOUAN avec DuckBot, REMONTAGE en boucle avec Banane, passage de Banane à DuckBot pendant une emote, podium avec changement d'emote (le clip joué suit). Les appuis ont été simulés par script (pas de clavier à distance).
+
+## Chapitre 2 : la rue et les égouts (29/12/2026, à valider)
+Plan complet : `docs/niveaux/CHAPITRE-2-LD.md`. Scène additive **`Proto25D_Chapitre2.unity`**, construite par **Anatidae > Proto 2,5D > 10. Chapitre 2 (rue + égouts)** à partir de `Map/RT_Route.fbx` et `Map/EG_Egouts.fbx` (export : `blender -b blender/niveau_route_v1.blend -P blender/niveaux/export_unity_proto25d.py -- unity/anatidae-toolkit/Assets/Proto25D/Map RT_Route EG_Egouts`). Le menu l'ajoute aux Build Settings, au chargeur de la scène Jeu et à la fusion du build WebGL. Il ne touche pas aux scènes de Rahman ni d'Adam.
+- **Enchaînement** (`ToyChapitre2`) : à la sortie du jardin, le mur de fin de la maison est coupé à l'exécution.
+  - **Rue** : écran « CHAPITRE 2 · LA DÉCHETTERIE », chrono « TIENS BON » de 60 s.
+    - La caméra avance seule à 0,48 m/s (`ToyCameraBlender34.DefilementImpose` ; 0,40 avant le 30/12). La poursuite dure 50 s, pour que la caméra s'arrête avant la bouche d'égout. Si on change la vitesse ou la durée, un garde-fou lance la chute quand la caméra arrive à la bouche.
+    - Sortir du cadre élimine (`ToyPartyManager.HorsCadreFatal`) : game over en solo, OUT! jusqu'aux égouts en coop (game over si les deux sortent).
+  - **Chute** : le couvercle de la bouche d'égout (X 100,2) s'ouvre, le camion lâche le carton de jouets, et les jouets OUT! reviennent. Sauter dans le trou pose le jouet sur le quai du collecteur (au bout de 9 s, c'est automatique).
+  - **Égouts** : gameplay du chapitre 1 (cœurs, fil, clés).
+  - **Repaire** : toucher le carton des prisonniers les libère, puis la sortie (X 179,4) termine la partie avec le podium habituel.
+- **Camion provisoire** (`ToyCamionPoubelle`) : le camion de Mathis roule devant le cadre. Toutes les 2,2 → 1,1 s, il lâche devant le jouet de tête :
+  - un sac (obstacle plein à sauter) ;
+  - ou une canette qui roule vers les jouets.
+  Une ombre rouge avertit 0,8 s avant. Touché = −1 PV et petit recul, sans fil de remontage pour ne pas être ramené hors du cadre. **Rafael** : mettre son camion animé sous `Camion_Visuel` et brancher son animation de jet sur l'événement `OnJet`.
+- **Égouts (version 2, 5 salles)** : seuls les objets `EG_GP_..` ont des collisions (le décor, regroupé en lots `EG_Lot_<salle>_<famille>`, n'en a plus). La brume et les cônes de lumière (`EG_Brume`, `EG_Rayon_`) servent aux rendus Blender et sont cachés dans Unity. Le reste :
+  - eau = danger ;
+  - 2 jets alternés (période 2,4 s), coupés par la vanne de la station de pompage (`EG_MECA_Vanne_Z2`) ;
+  - vanne de crue de la grande citerne (`ToyCrue`) : l'eau monte du bas au haut de la boîte `EG_MECA_Crue_Z4` (3,1 m) en 30 s ;
+  - échelles = zones de grimpe ;
+  - radeaux qui flottent (`ToyRadeau`) ;
+  - points de reprise à chaque niveau.
+  Les grappins des égouts sont ajoutés aux jouets au démarrage.
+- **Éclairage et textures des égouts (29/12)** : même recette que la maison.
+  - `ToyAmbiance` (scène Lumières) a 6 pièces de plus : la rue (`Map_RT_Route`) et une par salle (`Map_EG_Collecteur`, `Map_EG_Pompage`, `Map_EG_Decharge`, `Map_EG_Citerne`, `Map_EG_Repaire`, des groupes de lots créés par le builder). Leurs réglages sont **dans le code** (`ParDefaut`) et remplacent ceux enregistrés dans la scène. Les pièces d'une scène chargée après coup sont recherchées toutes les 2 s ; `ToyAmbianceDetails` refait alors ses sondes de reflets.
+  - Les lumières des égouts sont réglées par `Proto25DLighting.Tune` (néons à 0,42). Les émissifs sont plafonnés à `EmissionMax`. Les fûts de feu vacillent et les lampes `_Clignote` tombent en panne par moments (`Scripts/Chapitre2/ToyLumiereVivante.cs`).
+  - Pendant la phase Égouts, la rue ne projette plus d'ombre (`ToyChapitre2.OmbresRue`). Sinon, son trottoir avant cache le soleil.
+  - Textures : `Map/Textures_Chapitre2/EG_Tex_*.png` (couleur claire et normal map `_N`), générées par `blender/niveaux/textures_egouts.py`. Elles sont posées par la table `Textures` du builder : préfixe du matériau, texture, taille du motif en mètres, relief. Elles se multiplient avec la couleur Blender, donc la teinte ne change pas. Les UV viennent de `build_egouts.py` (projection cubique en mètres, lots seulement).
+- **Boss : le Rat King (29/12)**. Modèle et animations de Rafael (`blender/RatKing_Skinned.glb`), convertis en FBX par `blender/export_ratking.py` (18 clips dans `Boss/RatKing/`).
+  - Placé par le builder sur `CH2_Boss_Depart`, à l'échelle 0,07. Les FBX sans maillage demandent `preserveHierarchy` (sinon les chemins d'os sont faux et aucun clip ne bouge).
+  - Script `Scripts/Boss/ToyRatBoss.cs` (barre de boss via `IBossBarre`, sons et musique punk dans `Audio/ToyAudioRat.cs`).
+  - **Apparition** (6,6 s) : il dort sur sa moto-trône, vroum, rire, saut batte levée (clip Spawn), atterrissage, titre « RAT KING », bandes noires.
+  - **Attaques** : coup de batte, fouet de la queue, charge (SuddenBoost → sprint → coup de ventre). Un « ! » rouge prévient.
+  - **Le battre** : mêmes règles que Ginger et Aspiro (saut sur la tête, glissade dans le dos, 8 PV, soin toutes les 45 s). Arène `repaire` dans `ToyBossArene` (X 169 → 177,35, sol −7,5), cinématique de K.O. propre.
+  - La caméra garde le boss dans le cadre (`ToyCameraBlender34.CadrerBoss`).
+  - Après le K.O., le carton des jouets prisonniers s'ouvre au contact (`attendreBoss`).
+- **Camion poubelle (29/12)**. Modèle et animations de Rafael (`blender/GarbageTruck_RobloxRig.glb`), convertis par `blender/export_camion.py` (`Boss/GarbageTruck/GarbageTruck@Rolling|ThrowGarbage.fbx`).
+  - Le builder le pose sous `Camion_Poubelle/Camion_Visuel`, à l'échelle 0,21 (5,2 m de long), **au milieu de la chaussée (z −2,15), 7,8 m devant le centre du cadre** (refait le 30/12). Il est solide (BoxCollider + Rigidbody cinématique). Au départ, il se place directement devant les jouets. Le camion de déménagement de Mathis reste dans la scène, caché.
+  - **Chaussée vidée (30/12)** : `ViderChaussee` dans `Proto25DChapitre2Builder` cache (sans les supprimer du `.blend`) les objets posés sur la chaussée entre X 75,5 et 102,5 (objets lancés, plots, poubelle, voiture garée, figurine), soit 76 objets. Les trottoirs ne changent pas.
+  - `ToyCamionPoubelle` (v2, 30/12) : Rolling en boucle (vitesse des roues selon la vitesse du camion), léger tangage du châssis, fumée d'échappement, ThrowGarbage à chaque jet. Depuis le 30/12, plus de déchets et un rythme irrégulier : base de 2,0 → 1,1 s, multipliée par un tirage entre 0,4 et 1,6 ; une fois sur 4, une rafale (second jet 0,35–0,7 s après) ; après 6 s, une salve de 2–4 déchets une fois sur 2 ; 2–4 petits morceaux par jet. Les déchets de la benne sont figés en permanence dans la pose du clip Rolling à t = 0 : sinon ils restaient en l'air derrière le camion.
+    - Un cercle rouge suit le jouet de tête. À 1,2 s, le déchet part de l'arrière de la benne en vrai tir balistique (gravité 9,81, cloche 0,35–0,7 m) et tourne sur lui-même. Son ombre au sol grossit et fonce en descendant.
+    - Impact : écrasement, poussière, éclats colorés, petit tremblement. Le sac s'affale et lâche des détritus ; le carton rebondit une fois ; la canette ou la bouteille rebondit deux fois puis roule vers les jouets. Des détritus de décor volent aussi sur les côtés, sans collision.
+  - **Benne cohérente (30/12, retour de Rafael)** : le clip ThrowGarbage faisait voler TOUS les déchets de la benne (ils retombaient 4–6 m derrière puis réapparaissaient dans la benne), en plus des déchets du script. Maintenant, pendant le jet, la pose des déchets de la benne est figée (`LateUpdate`) ; seul le déchet lancé quitte la benne. C'est la vraie pièce du modèle, à sa taille réelle (sac et carton ≈ 0,3 m, canette 0,12, bouteille 0,2), lancée depuis sa place. Elle est cachée dans la benne puis y revient en grossissant 1,5–3,5 s après.
+  - Sac et carton restent au sol, pleins, à sauter ; canette et bouteille roulent vers les jouets. Touché = −1 PV et recul vers l'arrière (attention : dans la rue, il peut faire sortir du cadre). Rien ne disparaît à l'écran : les objets au sol sont retirés une fois derrière la caméra (`ToyNettoyageRue`).
+  - **Encombrants à glisser (30/12)** : toutes les ~7 s (5,3 s en fin de rue), à partir de 8 s, le camion jette un vieux radiateur ou un meuble bas sur pieds. Il se redresse en vol et se pose debout, 1,8–2,4 m devant le jouet de tête. Après 20 s, 40 % de chances d'en jeter 2–3 à la suite, espacés de 0,5–0,65 m.
+    - Vide dessous 0,11 m (0,095 au départ, trop juste) : le jouet debout (0,15) est bloqué, glissé (0,07) il passe. Hauteur 0,6–0,62 + 0,11, trop haut pour le double saut (0,65). Les pieds sont aux bords, hors du couloir.
+    - Collé contre l'encombrant à l'arrêt, une glissade normale ne démarre pas (il faut au moins 0,25 m/s d'élan). « Bas » la lance quand même (`Proto25DPlayer.ForceSlide`, appelé par `ToyEncombrant.OnCollisionStay`). C'était le retour de Rafael : « on m'a dit de glisser mais on ne pouvait pas glisser en dessous ».
+    - Une bande orange au sol prévient, avec « GLISSE DESSOUS ! ». Le même message revient si on le percute debout (`ToyEncombrant`). Il reste toujours opaque, même quand un jouet passe dessous (transparence retirée le 30/12 à la demande de Rafael).
+    - Un encombrant ne tombe jamais sur un autre, ni un déchet sur un encombrant (`Liberer`).
+    - Testé en Play avec le pilote automatique : debout, bloqué ; en glissade, passé sous le radiateur et sous le meuble ; collé à l'arrêt contre le meuble puis « bas », passé.
+- **HUD** :
+  - pièces LA RUE, LE COLLECTEUR, LA STATION DE POMPAGE, LA DÉCHARGE, LA GRANDE CITERNE, LE REPAIRE ;
+  - étiquette « CH.2 · n » ;
+  - la barre de progression ne montre que les pièces du chapitre en cours ;
+  - le bilan des clés de l'écran de fin inclut les 4 salles à clés des égouts.
+- **Lobby** : carte CHAPITRE au-dessus du mode de jeu (clic ou touche C). Sur « 2 · LA DÉCHETTERIE », la partie commence directement dans la rue. Sinon, on joue la maison puis on enchaîne.
+
+## Rework de l'UI de jeu façon Crash Bandicoot (31/12/2026, à valider)
+Maquette validée par Rafael (artefact « Rework UI »), puis intégrée en IMGUI. Le menu (lobby façon Fortnite) et la pause ne changent pas. `Interface/ToyUIKit.cs` (Adam) n'est pas touché.
+- **`UI/ToyHudKit.cs`** (nouveau) : kit de dessin du HUD. Il fournit les stickers bonbon, le texte détouré, les pictos (`Resources/UI/Icones/*.png`, 31 icônes), les têtes nettes (`Resources/UI/Tetes/Tete_0..3.png`), la bulle d'onomatopée générée, le tremblement d'écran (respecte « secousses ») et la frise des 12 pièces.
+- **`ToyHud`** : le dessin est refait, la logique est gardée.
+  - Plus de panneaux : une grosse icône et un gros chiffre. Les compteurs glissent à l'écran quand il se passe quelque chose : clés en haut à gauche, cœurs + tête en haut à droite, nom de la pièce en bas à gauche.
+  - Seul le chrono reste affiché en permanence, avec la jauge lune → soleil.
+  - Sous 30 s, ou quand on vient de perdre un cœur : bords rouges, bulle « VITE !! » qui bat chaque seconde et « TIC / TAC ». Sous 10 s, la caméra tremble un peu.
+  - La barre du bas a été retirée.
+- **`ToyGrosMessages`** (nouveau) : gros messages en onomatopée, avec tremblement de caméra et vibration des téléphones.
+  - OUT! en versus et en coop ;
+  - AÏE ! quand on perd un cœur ;
+  - CRAC ! / K.O. ! sur les boss ;
+  - VROUM ! au départ du camion.
+- **Fin du chapitre 1 (`ToyFinChapitre`)** : bilan à l'entrée de la rue.
+  - Contenu : secondes × 10, clés du chapitre 1 × 250, boss vaincus, carte « CHAPITRE 2 · LA DÉCHETTERIE ».
+  - Boutons : CONTINUER (part seul au bout de 5 s) ou ÉCRAN TITRE.
+  - Le score du chapitre 1 s'ajoute au score final.
+- **Game over (`ToyEcransDefaite`)** :
+  - à l'écran : GAME OVER qui tombe et tremble, la cause, la pièce où l'on a perdu, les clés du chapitre, la frise ;
+  - **REJOUER LE CHAPITRE 1 ou 2** est le choix par défaut, lancé seul au bout de 8 s ; l'autre choix est ÉCRAN TITRE ;
+  - rejouer recharge la scène et repart directement en jeu (`ToyScreens.SkipTitle`), dans la chambre ou au début de la rue (`ToyChapitre2.DepartAuChapitre2`).
+  - `ToyBoss` et `ToyPartyManager` ne relancent plus la partie d'eux-mêmes : c'est l'écran qui décide.
+- **À plusieurs (coop / OUT!)** :
+  - les lignes de vie de tous les joueurs restent affichées, plus compactes, avec l'étiquette J1 / J2 à la couleur du joueur ;
+  - une pastille J1 / J2 flotte au-dessus de chaque jouet ;
+  - un joueur à 0 cœur en coop a la tête grisée, avec « K.O. ! » et « RETOUR DANS n S » (`ToyPartyManager.KoJusqua`) ; le cri « J2 K.O. ! » remplace l'ancien bandeau ;
+  - quand tout le monde est K.O., le game over dit « TOUS K.O. ! » ;
+  - « rejouer le chapitre » repart avec le même nombre de joueurs et le même mode (`ToyScreens.RelanceJoueurs` / `RelanceMode`). Avant, la relance repartait en solo.
+- **Podium** : en fin de chapitre 2, il affiche « LIBRES ! », et les secondes des deux chapitres comptent dans le score.
+- **Pas encore fait** :
+  - écran de chargement refait ;
+  - score détaillé par chapitre sur l'écran de fin (planche 6b) ;
+  - les messages de panique (« COURS !! ») gardent l'ancien style et masquent la bulle VITE quand ils sont affichés.
+
+## Chapitre 2 : sous-boss, rats à un coup, moto du Rat King et jouet à sauver (01/01/2027, à valider)
+- **Modèles de Rafael** exportés par `blender/export_persos_ch2.py` (un FBX par clip dans `Boss/<Nom>/`) : `Razor`, `Bruiser`, `RatSoldat`, `RatKingMoto`, `CartonJouets`, `MechaOwl`, et le `RatKing` mis à jour (19 clips, dont `Spawn` et `SpawnMoto`). L'ancien `export_ratking.py` ne lit plus les nouveaux GLB.
+- **`ToyRatBoss` gère plusieurs rats** (`ToyRatBoss.Tous`) : le Rat King (`estRoi`), RAZOR et BRUISER (cinématique courte : ricanement puis saut dans l'arène) et leurs versions affaiblies du territoire (simple réveil). Les noms de clips sont des champs, avec un repli si le modèle n'a pas le clip (RAZOR et BRUISER n'ont ni `KO` ni `Hit`).
+- **Points de vie** : Rat King 10 PV, 1,2 s d'invulnérabilité après un coup. RAZOR et BRUISER 5 PV (Ginger et Aspiro : 6). Versions affaiblies 3 PV.
+- **Arrivée du Rat King** : il arrive sur sa moto (clip `SpawnMoto` joué sur le rat et la moto, 4 s), la gare sur l'estrade, puis bondit (`Spawn`). Il est caché tant qu'il n'est pas arrivé.
+- **Arènes** (`ToyBossArene`) : une barrière par rat boss, placée au X de sortie donné par le boss (`xSortieArene`). La musique de boss se joue dans chaque arène.
+- **Rats de base et soldats** (`ToyRatSoldat`) : ronde, « ! » puis poursuite, coup de tuyau annoncé (`PipeAttack`). **Un saut sur la tête les met K.O.** (le jouet rebondit, « PAF ! »). Un contact de côté fait perdre un cœur. Ils reviennent quand la partie recommence. Ils sont posés à une place dégagée (jamais sous une passerelle basse) et font demi-tour devant un plafond bas. 16 rats au total.
+- **Carton et jouet à sauver** : le carton (`EXIT_BOX`) et le hibou mécanique (`CRYING_IN_BOX`, puis `EXIT_BOX` et `IDLE`) remplacent la cage du repaire. `ToyCartonJouets` les anime à l'ouverture.
+- **Égouts agrandis** : le HUD, la frise des écrans de fin (15 pièces, couronne sur les pièces de boss), le survol de l'intro et le constructeur suivent les nouvelles salles (atelier de Razor 134–144, ring de Bruiser 174–186, territoire 186–216, repaire 216–232).
+
+## Lore en jeu et retours de test du chapitre 2 (01/01/2027)
+- **Messages de panique** (`ToyPanique`) : listes propres à chaque moment (maison, rue, égouts, fin du chrono, Hulo libéré) qui parlent de Hulo (« HULO A BESOIN DE TOI ! », « ILS VONT LE DÉMONTER ! »…).
+- **Hululement de Hulo** (`ToyHulo`, sons `hulo_hulule`, `hulo_panique`, `hulo_joie` synthétisés dans `ToyAudioRat`) : il hulule depuis le camion dans la rue, panique pendant la chute, puis guide dans les égouts (plus fort en approchant du repaire, affolé quand le Rat King est réveillé). Une bulle dorée « HOU-HOU… » montre d'où vient le son, collée au bord de l'écran avec une flèche quand Hulo est hors du cadre.
+- **Textes de récit** (`ToyRecit`) : encadrés de BD en bas à droite, une fois par partie, aux moments clés du lore (« HULO A DISPARU… », « UNE PLUME DE HULO… », « L'ATELIER DE RAZOR », « « LE MOUCHARD » »…). Ils sont cachés pendant le tuto, les cinématiques et les transitions.
+- **Plus de divulgâchage des égouts** :
+  - le survol du chapitre 2 ne montre plus que la rue et le camion (« Hulo est dans sa benne : rattrape-le ! ») ;
+  - un **second survol** (`ToyIntroPartie.LancerEgouts`) est joué à l'arrivée dans les égouts : Hulo dans son carton, le Rat King debout au sol (sans sa moto), puis Bruiser, Razor et les salles jusqu'aux jouets ;
+  - la mission et les astuces de l'écran de chargement ne parlent plus des égouts ;
+  - dans la frise des pièces, les salles d'égout pas encore atteintes s'affichent « ??? ».
+  La vidéo Blender « le Rat King reconnaît Hulo » viendra se placer juste avant ce second survol.
+- **Déchets du camion** : ils ne tombent plus sur une clé pas encore ramassée (elle devenait irrécupérable). Canettes et bouteilles qui roulent bousculent le jouet **sans dégâts** : seuls les déchets qui tombent sur un jouet font perdre un cœur.
+- **Razor et Bruiser** : ils se tenaient dans des blocs du décor. Le constructeur cherche maintenant une place vraiment libre en testant les triangles du décor, qui est fusionné en gros maillages : Razor à 0,50 m derrière le couloir, Bruiser à 0,70 m.
+- **Collisions de la map** : contrôle complet des égouts. Aucune collision sans visuel (mur invisible) et aucun objet de taille jouet qu'on traverse sur le couloir. Seule exception : les radeaux valise et tapis, dont la collision était bien plus basse que le modèle. Elle monte maintenant jusqu'au dessus du visuel.
+
+### Tests en jeu du lore et corrections (01/01/2027)
+- **Règle unique des dégâts** : perdre un cœur rend le jouet **invulnérable 3 s**, quelle que soit la source (`Proto25DPlayer.PerdreCoeur` / `Invulnerable`, durée `DureeInvulnerable`). Le jouet clignote pendant ce temps.
+  - Les 3 s comptent à partir du moment où le joueur reprend la main (fin du rappel par le fil).
+  - Pendant la protection, une chute ou une sortie du cadre ramène le jouet sans coûter de cœur. Exception : dans la rue, sortir du cadre reste éliminatoire. Le mode OUT! n'a pas de cœurs : rien n'y change.
+  - Un jouet qui reste dans une zone de danger (`ToyHazard`) est touché à la fin de la protection.
+  - Pour ajouter un danger : appeler `ToyPartyManager.HurtByDanger`, sans délai propre à l'objet.
+- **Rats** (`ToyRatSoldat`) : après un coup, le rat recule 1,4 s et ne vise plus le jouet tant qu'il est protégé.
+- **Message de panique** : il descend de 110 px quand la place sous le chrono est prise (compteur « TIENS BON » de la rue, barre de vie d'un boss).
+- **Bulle de Hulo** : elle reste sous les cœurs. Hulo panique dès que le Rat King se réveille (il attendait jusqu'à 20 s).
+
+## HUD, rats, collisions et survol des égouts (02/01/2027, testé dans l'éditeur)
+- **Messages du centre** : ils demandent leur place à `UI/ToyPile.cs` (`ToyPile.Y("bandeau", hauteur)`). Ordre : panique, VITE !!, bandeau (`Notify`), message du chapitre 2. La pile commence sous le chrono, le compteur « TIENS BON » ou la barre de boss. Ne plus mettre de hauteur fixe au centre de l'écran.
+- **Cœurs** : toujours affichés (`ToyHud.DrawVies`). Les textes du récit se placent au-dessus d'un conseil ouvert.
+- **Rats** (`ToyRatSoldat`) : ils voient le jouet à 1,8 m (soldats 2,2 m), viennent à lui et frappent avec `PipeAttack` (le tuyau touche à 0,30 s). Seul le coup de tuyau blesse ; les toucher de côté le déclenche aussitôt. Ils s'arrêtent devant un mur ou au bord.
+- **Placement des rats** : calculé à la fin de `build_egouts.py` (`_fenetres_pnj`) : sol libre, rien au-dessus, rien entre le rat et la caméra. 10 rats de base, 8 soldats.
+- **Collisions** : caisses avec couvercle et quatre côtés, mur de la corniche (X 113,6) et cloison Z1/Z2 (X 117,5) solides, caisse devant l'armoire de la passerelle, conduit épaissi.
+- **Survol des égouts animé** : Hulo pleure dans son carton (`ToyCartonJouets.Montrer`, rabats ouverts) ; RAZOR et BRUISER arrivent en courant et frappent, le Rat King frappe deux fois (`ToyRatBoss.Presenter`) ; trois rats du gang accourent et donnent leur coup de tuyau (`ToyRatSoldat.Presenter`, plan « LES RATS DU GANG »). Sujet à gauche, fiche à droite, caméra qui s'approche.
+- **Ancien carton à barreaux** retiré de `build_egouts.py` : il cachait Hulo et le carton de Rafael.
+
+## Cinématiques Blender en jeu (01/01/2027, aperçus en place)
+- **Lecteur** `ToyCineVideo` : vidéos de `Assets/StreamingAssets/Cinematiques/`, lues par URL (seul mode qui marche en WebGL, donc sur la borne).
+
+| Fichier | Moment |
+|---|---|
+| `cine04.mp4` | fin du jardin, avant le bilan du chapitre 1 |
+| `cine05.mp4` | fin de la rue, avant de sauter dans la bouche d'égout |
+| `cine06.mp4` | arrivée dans les égouts, avant le survol |
+| `cine06b.mp4` | juste après la 6 (flashback du « mouchard ») |
+| `cine10.mp4` | sortie des égouts gagnée, avant le podium |
+
+- **Livrer une version finale** : remplacer le fichier en gardant le nom. Format : H.264, `yuv420p`, 24 i/s, **sans piste son et sans texte**. Le jeu affiche les textes dans son propre style (table de `ToyCineVideo`, même minutage que `docs/cinematiques/textes.json`).
+- **Sons et musique** : joués par le jeu, calés sur les images du storyboard (table de `ToyCineVideo`). Nouveaux sons synthétisés dans `ToyAudioCine`.
+- **Passer** : B2 deux fois (le premier appui affiche « ENCORE B2 POUR PASSER »). Passer la 6 saute aussi la 6 bis, passer la 5 saute aussi la 5b.
+- **Secours** : vidéo absente, illisible ou plus de 6 s de chargement = le jeu continue. Sans la vidéo 5, le camion lâche le carton comme avant.
+- Pas de vidéo au départ direct au chapitre 2 (la 4 est à la fin du chapitre 1), ni dans le tutoriel.
+- **Messages** : quand un message de panique s'affiche, celui du chapitre 2 descend en dessous. Les barres de vie de Ginger et d'Aspiro disparaissent dès que la rue commence.
+- **Ginger** n'attrape plus un jouet immobile pendant ses 3 s de protection.
+- Le texte « ENCORE UNE CLÉ ! », qui parle des rats, n'apparaît plus que dans les égouts.
+
+## Cinématiques : 9 vidéos, dialogues et K.O. (02/01/2027, testé dans l'éditeur avec les 9 vidéos finales)
+
+`ToyCineVideo` joue les 9 vidéos de `StreamingAssets/Cinematiques/`. Pour livrer une finale, remplacer le fichier en gardant son nom.
+
+| Vidéo | Quand | Si le fichier manque |
+|---|---|---|
+| `cine04` | fin du jardin | bilan du chapitre 1 directement |
+| `cine05`, puis `cine05b` | fin de la rue ; après la 5b, les jouets sont déjà sur le quai des égouts | sans la 5b : on saute soi-même dans la bouche, comme avant |
+| `cine06`, puis `cine06b` | arrivée dans les égouts | survol directement |
+| `cine_ko_razor`, `cine_ko_bruiser` | défaite du boss, après le « K.O. ! » ; ensuite la barrière saute | séquence de K.O. du jeu |
+| `cine_ko_ratking`, puis `cine10` sans fondu | défaite du Rat King, puis **écran de fin** (`ToyFinPartie`) et podium | sans la vidéo du K.O. : on ouvre le carton, on sort, et la 10 se joue à la sortie |
+
+- **Dialogues** : `docs/cinematiques/textes.json` fait foi (nom, texte, début, fin). `Editor/Proto25DTextesCine.cs` le recopie dans `Resources/Cinematiques/` à l'ouverture du projet, avant chaque Play et chaque build. Ne pas modifier la copie.
+- **Boutons** : B1 affiche toute la réplique, B1 maintenu accélère la vidéo ×2, B2 deux fois passe la vidéo.
+- **Chargement** : deux lecteurs ; la vidéo suivante se charge pendant la lecture.
+- **Sons** : calés dans `ToyCineVideo.Table`. Deux nouveaux : `metal_tombe` (clé à molette) et `couronne_tombe`.
+- **Mesuré avec les vidéos finales** : aucun arrêt pendant la lecture, moins de 0,05 s entre deux vidéos, retour fluide quand on relâche B1. À revérifier : sons à l'oreille, coop, WebGL.
+
+### Fin du jeu et postes des rats (02/01/2027, décidé par Rafael, testé dans l'éditeur)
+- **Écran de fin** (`ToyFinPartie`) : « HULO EST SAUVÉ ! » sur une image de la cinématique 10 (`Cine.photo`, 9,3 s, avant son fondu au blanc), temps, clés, boss et score. B1, ou 9 s : podium.
+- **Podium** : les rats à moins de 1,3 m sont cachés ; le bilan compte aussi les 3 clés du territoire (29 au total).
+- **Rats déplacés** (`PostesPnj` dans `Proto25DChapitre2Builder`, prioritaire sur les marqueurs de `build_egouts.py`) : soldats 2 et 3 dans la station de pompage, soldat 4 devant la porte du repaire, rats 2 et 3 écartés sur le gros tuyau du collecteur. Dans le Blender, leurs marqueurs sont encore à l'ancienne place.

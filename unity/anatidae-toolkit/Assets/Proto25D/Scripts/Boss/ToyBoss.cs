@@ -88,7 +88,7 @@ public class ToyBoss : MonoBehaviour, IBossBarre
     {
         get
         {
-            if (ToyScreens.InLobby || !ToyScreens.InGame) return null;
+            if (ToyScreens.InLobby || !ToyScreens.InGame || ToyChapitre2.HorsMaison) return null;
             foreach (var b in All)
                 if (b.combat && b.state != State.Dormant && b.state != State.Intro && (b.state != State.Vaincu || b.stateT < 4f)) return b;
             return null;
@@ -269,7 +269,7 @@ public class ToyBoss : MonoBehaviour, IBossBarre
                     attackDir = Mathf.Sign(dist); attackTarget = target;
                     bool versus = party && party.mode == ToyPartyManager.Mode.OutVersus;
                     bool still = target.IsGrounded && target.Velocity.magnitude < vitesseImmobile;
-                    if (attrapeGameOver && !versus && still) { StartGrab(target); break; }
+                    if (attrapeGameOver && !versus && still && !target.Invulnerable) { StartGrab(target); break; }
                     Go(State.Attaque); break;
                 }
                 if (kind == Kind.Chat && dy > porteeSaut + 0.05f && Mathf.Abs(dist) < 0.35f) { Idle("LookAround"); break; }   // trop haut : il guette
@@ -297,7 +297,7 @@ public class ToyBoss : MonoBehaviour, IBossBarre
                 if (stateT > 0.9f) Play("GrabHold");
                 if (gameOver <= 0f) ToyEcransDefaite.GameOver("GINGER T'A ATTRAPÉ !", "Ne reste jamais immobile près de lui : il attrape les jouets arrêtés.");
                 gameOver = Mathf.Clamp01(stateT / 0.5f);
-                if (stateT > 3.0f) RestartGame();
+                // 31/12/2026 : c'est l'écran de game over (ToyEcransDefaite) qui relance le chapitre ou revient au titre
                 break;
             case State.Saut:
                 float u = Mathf.Clamp01(stateT / jumpDur);
@@ -549,6 +549,10 @@ public class ToyBoss : MonoBehaviour, IBossBarre
         Proto25DPlayer.Frozen = false; CinematicPlaying = false; ToyCameraBlender34.CineWeight = 0f;
         ToyKey.Count.Clear();
         ResetIntros(); ToyRoomTransition.ResetSeen();                       // on recommence du début : passages et apparition de Ginger se rejouent
+        // 31/12/2026 : on rejoue le chapitre où l'on a perdu (chapitre 2 = départ dans la rue)
+        if (ToyEcransDefaite.ChapitrePerdu == 2) ToyChapitre2.DepartAuChapitre2 = true;
+        else if (ToyEcransDefaite.ChapitrePerdu == 1) ToyChapitre2.DepartAuChapitre2 = false;
+        ToyScreens.SkipTitle = true; ToyScreens.MemoriserJoueurs();   // coop : J2 revient après le rechargement
         ToyIntroPartie.Charger();
 #if UNITY_EDITOR
         UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scene.path, new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));

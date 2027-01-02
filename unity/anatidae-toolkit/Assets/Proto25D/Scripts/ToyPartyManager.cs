@@ -31,7 +31,7 @@ public class ToyPartyManager : MonoBehaviour
     public float coopKoTime = 3f;
 
     public static ToyPartyManager Instance { get; private set; }
-    void Awake() { Instance = this; }
+    void Awake() { Instance = this; KoJusqua.Clear(); }
 
     // ---------------------------------------------------------------- persos jouables (ToySkin)
     bool skinsStarted;
@@ -55,7 +55,7 @@ public class ToyPartyManager : MonoBehaviour
     {
         var m = Instance; if (!m || m.busy.Contains(p) || m.outPlayers.Contains(p)) return;
         if (m.mode == Mode.OutVersus) { m.StartCoroutine(m.Out(p)); return; }
-        p.hp--;
+        if (!p.PerdreCoeur()) return;                       // encore protégé par le cœur perdu juste avant
         if (p.hp > 0) { m.StartCoroutine(m.Leash(p, null, p.LastSafe, 0.15f, "AÏE !", string.IsNullOrEmpty(what) ? "LE FIL TE RAMÈNE" : what.ToUpper(), true, true)); return; }
         m.Hurt(p, null, true);
     }
@@ -92,6 +92,7 @@ public class ToyPartyManager : MonoBehaviour
             // le jouet de tête n'est jamais OUT!… sauf si la caméra défile seule (façon SpeedRunners) et qu'il traîne
             if (offTime[p] < grace || (mode == Mode.OutVersus && p == leader && !fell && !ToyCameraBlender34.Scrolling)) continue;
             offTime[p] = 0f;
+            if (HorsCadreFatal && mode != Mode.OutVersus) { SortieFatale(p); continue; }
             if (mode == Mode.OutVersus) StartCoroutine(Out(p));
             else { lastFell = fell; Hurt(p, leader); }
         }
@@ -122,13 +123,14 @@ public class ToyPartyManager : MonoBehaviour
     bool lastFell;
     void Hurt(Proto25DPlayer p, Proto25DPlayer leader, bool alreadyDamaged = false)
     {
-        if (!alreadyDamaged) p.hp--;
+        bool perdu = alreadyDamaged || p.PerdreCoeur();      // protégé : le fil le ramène sans lui coûter de cœur
+        if (p.hp > 0 && perdu) ToyGrosMessages.Cri("AÏE !", p.transform.position, ToyHudKit.Red);   // petit cri (31/12/2026)
         if (p.hp > 0)
         {
             // défilement (solo / coop seul en jeu) : retour à un endroit sûr DANS le cadre
             Vector3 to = leader && leader != p ? SafeSpotBehind(leader, p) : ToyCameraBlender34.Scrolling ? SafeSpotInFrame(p) : SafeSpotNear(p.spawn, p);
             StartCoroutine(Leash(p, leader && leader != p ? leader.transform : null, to, 0f,
-                lastFell ? "CHUTE !" : "TROP LENT !", leader && leader != p ? "LE FIL TE RAMÈNE À J" + (leader.playerIndex + 1) : "LE FIL TE RAMÈNE", false, true));
+                lastFell ? "CHUTE !" : "TROP LENT !", leader && leader != p ? "LE FIL TE RAMÈNE À J" + (leader.playerIndex + 1) : "LE FIL TE RAMÈNE", false, perdu));
             return;
         }
         // plus de cœurs (solo) ou tous K.O. (coop) : GAME OVER, la partie recommence du début (25/12/2026).
@@ -149,30 +151,32 @@ public class ToyPartyManager : MonoBehaviour
     }
 
     bool gameOverEnCours;
-    IEnumerator GameOverCoeurs(Proto25DPlayer p, bool coop)
+    IEnumerator GameOverCoeurs(Proto25DPlayer p, bool coop, string titre = null, string texte = null)
     {
         if (gameOverEnCours) yield break;
         gameOverEnCours = true;
         busy.Add(p); p.controllable = false; p.AnimKO(true);
         var rb = p.GetComponent<Rigidbody>(); if (rb && !rb.isKinematic) rb.linearVelocity = Vector3.zero;
         Proto25DPlayer.Frozen = true;
-        ToyEcransDefaite.GameOver(coop ? "TOUS K.O. !" : "PLUS DE CŒURS !", "Tu as perdu tes 3 cœurs : la partie recommence du début.");
-        yield return new WaitForSecondsRealtime(3.2f);
-        ToyBoss.RelancerPartie(gameObject.scene);
+        ToyEcransDefaite.GameOver(titre ?? (coop ? "TOUS K.O. !" : "PLUS DE CŒURS !"), texte ?? (coop ? "Plus personne debout : vous avez perdu tous vos cœurs." : "Tu as perdu tes 3 cœurs."));
+        // 31/12/2026 : l'écran de game over propose REJOUER LE CHAPITRE ou ÉCRAN TITRE et relance lui-même la partie
+        yield break;
     }
 
     IEnumerator KoThenReturn(Proto25DPlayer p)
     {
         busy.Add(p); p.controllable = false; p.AnimKO(true);
-        Banner($"J{p.playerIndex + 1} K.O. !");
+        KoJusqua[p] = Time.time + 1.2f + coopKoTime;        // 31/12/2026 : le HUD affiche K.O. + le retour (ToyHud)
+        ToyGrosMessages.Cri($"J{p.playerIndex + 1} K.O. !", p.transform.position, ToyHudKit.Red);
         yield return new WaitForSeconds(1.2f);              // on le voit pleurer avant qu'il disparaisse
         SetVisible(p, false); p.AnimKO(false);
         yield return new WaitForSeconds(coopKoTime);
-        busy.Remove(p);
+        busy.Remove(p); KoJusqua.Remove(p);
         var l = Leader();
         p.hp = p.maxHp;
         SetVisible(p, true);
         yield return Leash(p, l ? l.transform : null, l ? SafeSpotBehind(l, p) : p.spawn, 0f, "DE RETOUR !", "LE FIL TE REMONTE", false, false);
+        p.Proteger();
     }
 
     /// Rappel par le fil de remontage : le fil file de la clé jusqu'au jouet, puis le tire en arc jusqu'au point sûr
@@ -201,6 +205,7 @@ public class ToyPartyManager : MonoBehaviour
         p.TeleportTo(to, false);
         p.controllable = true;
         busy.Remove(p); offTime[p] = 0f;
+        if (perdu) p.Proteger();                            // les 3 s comptent à partir du moment où on reprend la main
         if (ToyCameraManager.Instance && from == null) ToyCameraManager.Instance.OnPlayersWarped();
     }
 
@@ -312,9 +317,40 @@ public class ToyPartyManager : MonoBehaviour
         return g ?? pos;
     }
 
+    // ---------------------------------------------------------------- chapitre 2 : poursuite du camion (29/12/2026)
+    /// Rue du chapitre 2 : la caméra avance seule et sortir du cadre élimine (règle OUT!) au lieu de coûter un cœur.
+    /// Solo : game over. Coop : le jouet est OUT! jusqu'aux égouts (RevenirTous) ; game over si les deux le sont.
+    public static bool HorsCadreFatal;
+    void SortieFatale(Proto25DPlayer p)
+    {
+        Debug.Log($"[Chapitre 2] {p.name} sort du cadre dans la rue en {p.transform.position} (sol {p.GroundY:F2})");
+        const string T = "LE CAMION EST PARTI !", X = "Tu es sorti du cadre : dans la rue, la caméra n'attend personne.";
+        if (mode == Mode.Solo || Proto25DPlayer.All.Count <= 1) { p.hp = 0; StartCoroutine(GameOverCoeurs(p, false, T, X)); return; }
+        ToyGrosMessages.Out(p.transform.position);                                  // gros « OUT! » qui tremble (31/12/2026)
+        outPlayers.Add(p); p.controllable = false; SetVisible(p, false);
+        p.GetComponent<Rigidbody>().isKinematic = true;
+        Banner($"J{p.playerIndex + 1} : OUT!");
+        bool reste = false; foreach (var q in Proto25DPlayer.All) if (!outPlayers.Contains(q) && !busy.Contains(q)) reste = true;
+        if (!reste) { p.hp = 0; StartCoroutine(GameOverCoeurs(p, true, T, X)); }
+    }
+    /// Fin de la rue : les jouets OUT! reviennent près de « pos » (bouche d'égout).
+    public void RevenirTous(Vector3 pos)
+    {
+        int i = 0;
+        foreach (var p in Proto25DPlayer.All)
+        {
+            if (!outPlayers.Contains(p)) continue;
+            outPlayers.Remove(p); SetVisible(p, true); p.controllable = true;
+            p.GetComponent<Rigidbody>().isKinematic = false;
+            p.TeleportTo(pos - p.right * (0.15f + 0.12f * i++), false);
+        }
+        offTime.Clear();
+    }
+
     // ---------------------------------------------------------------- versus
     IEnumerator Out(Proto25DPlayer p)
     {
+        ToyGrosMessages.Out(p.transform.position);                                  // gros « OUT! » qui tremble (31/12/2026)
         outPlayers.Add(p); p.controllable = false; SetVisible(p, false);
         p.GetComponent<Rigidbody>().isKinematic = true;
         Banner($"J{p.playerIndex + 1} : OUT!");
@@ -331,14 +367,14 @@ public class ToyPartyManager : MonoBehaviour
 
     public void ResetRound()
     {
-        StopAllCoroutines();
+        StopAllCoroutines(); HorsCadreFatal = false;
         outPlayers.Clear(); busy.Clear(); offTime.Clear(); crumbs.Clear();
         foreach (Transform c in transform) if (c.name == "Fil_de_remontage") Destroy(c.gameObject);
         int i = 0;
         foreach (var p in Proto25DPlayer.All)
         {
             var rb = p.GetComponent<Rigidbody>(); rb.isKinematic = false;
-            SetVisible(p, true); p.controllable = true; p.hp = p.maxHp;
+            SetVisible(p, true); p.controllable = true; p.hp = p.maxHp; p.FinProtection();
             p.TeleportTo(p.spawn - p.right * 0.12f * i++, false);
         }
         if (ToyCameraManager.Instance) ToyCameraManager.Instance.OnPlayersWarped();
@@ -380,6 +416,8 @@ public class ToyPartyManager : MonoBehaviour
     public void ClearBanner() { bannerT = 0f; }
 
     public bool IsOut(Proto25DPlayer p) => outPlayers.Contains(p);
+    /// Coop : jouets K.O. et heure de leur retour par le fil (HUD).
+    public static readonly Dictionary<Proto25DPlayer, float> KoJusqua = new Dictionary<Proto25DPlayer, float>();
 
     /// Interface des menus : cache cet affichage (et le HUD) pendant que l'écran titre ou la pause est ouvert.
     public static bool MasquerHud;
@@ -408,7 +446,7 @@ public class ToyPartyManager : MonoBehaviour
     static Font bannerFont; GUIStyle bSt, bOm; float bannerAge; string bannerShown;
     void DrawBanner()
     {
-        if (bannerT <= 0 || string.IsNullOrEmpty(banner)) return;
+        if (bannerT <= 0 || string.IsNullOrEmpty(banner) || (ToyIntroPartie.EnCours && !ToyIntroPartie.Decompte)) return;   // pas par-dessus le survol
         if (banner != bannerShown) { bannerShown = banner; bannerAge = 0f; }
         if (Event.current.type == EventType.Repaint) bannerAge += Time.unscaledDeltaTime;
         if (!bannerFont) bannerFont = Resources.Load<Font>("UI/Polices/Bungee");
@@ -423,7 +461,7 @@ public class ToyPartyManager : MonoBehaviour
         float W = Screen.width / sc;
         bSt.normal.textColor = new Color(1f, .97f, .92f, a); bOm.normal.textColor = new Color(.08f, .05f, .14f, a);
         float tw = bSt.CalcSize(new GUIContent(banner)).x + 70f;
-        var c = new Vector2(W / 2f, 1080f * 0.2f + 40f);
+        var c = new Vector2(W / 2f, ToyPile.Y("bandeau", 82f) + 36f);              // sous le compteur, la barre de boss et la panique
         var r = new Rect(c.x - tw / 2f, c.y - 36f, tw, 72f);
         pop = Mathf.Max(pop, 0.01f); GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), c);
         void P(Rect q, Color col, float rad) => GUI.DrawTexture(q, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, col, Vector4.zero, new Vector4(rad, rad, rad, rad));

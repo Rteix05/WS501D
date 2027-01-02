@@ -58,13 +58,21 @@ public class ToyAmbianceDetails : MonoBehaviour
     readonly List<Renderer> ciels = new List<Renderer>();
     readonly List<(Renderer r, Material[] mats, ShadowCastingMode sh)> vitres = new List<(Renderer, Material[], ShadowCastingMode)>();
     readonly Dictionary<Material, Material> copiesVerre = new Dictionary<Material, Material>();
-    bool construit;
+    bool construit; int nbPieces; float prochaineRecherche;
 
     void OnEnable() { construit = false; }
     void OnDisable() { Detruire(); }
 
     void Update()
     {
+        // 29/12/2026 : une pièce arrivée après coup (scène du chapitre 2, chargée en asynchrone) : on reconstruit (sondes de reflets)
+        if (construit && Time.unscaledTime >= prochaineRecherche)
+        {
+            prochaineRecherche = Time.unscaledTime + 2f;
+            var amb = GetComponent<ToyAmbiance>(); int n = 0;
+            if (amb && amb.pieces != null) foreach (var p in amb.pieces) if (GameObject.Find(p.decor)) n++;
+            if (n > nbPieces) construit = false;
+        }
         if (!construit) Construire();
         if (Application.isPlaying && feu)
             foreach (var f in feux)
@@ -92,6 +100,7 @@ public class ToyAmbianceDetails : MonoBehaviour
             boites.Add(b);
         }
         if (boites.Count == 0) return;      // scène Niveau pas encore chargée : on réessaiera
+        nbPieces = boites.Count;
         Detruire();
         construit = true;
         if (!shaderRai) shaderRai = Shader.Find("Proto25D/RaiLumiere");

@@ -61,6 +61,8 @@ public class ToyConseils : MonoBehaviour
         ToyBoss.ResetAllEvent += Oublier;
     }
 
+    /// Un conseil est affiché en bas au centre (les textes du récit se mettent au-dessus).
+    public static bool Visible => inst && inst.t >= 0f && !ToyPartyManager.MasquerHud;
     /// Nouvelle partie (ou partie recommencée) : les conseils peuvent revenir.
     public static void Oublier()
     {

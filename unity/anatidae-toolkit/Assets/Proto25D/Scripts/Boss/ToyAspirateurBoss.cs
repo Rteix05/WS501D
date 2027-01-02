@@ -99,7 +99,7 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
     {
         get
         {
-            if (!inst || !inst.combat || ToyScreens.InLobby || !ToyScreens.InGame) return null;
+            if (!inst || !inst.combat || ToyScreens.InLobby || !ToyScreens.InGame || ToyChapitre2.HorsMaison) return null;
             var s = inst.state;
             if (s == S.Dort || s == S.Intro || (s == S.Vaincu && inst.stateT >= 4f)) return null;
             return inst;
@@ -426,7 +426,7 @@ public class ToyAspirateurBoss : MonoBehaviour, IBossBarre
     bool geyserHit;
     void Hurt(Proto25DPlayer p, string what)
     {
-        if (hurtAt.TryGetValue(p, out float t) && Time.time - t < 1.2f) return;
+        if (p.Invulnerable || (hurtAt.TryGetValue(p, out float t) && Time.time - t < 1.2f)) return;   // 1,2 s : le jouet qui vient de frapper le boss
         hurtAt[p] = Time.time;
         ToyPartyManager.HurtByDanger(p, what);
         if (state == S.Geyser) { geyserHit = true; return; }   // la colonne va jusqu'au bout (on la voit au-dessus des meubles), puis il recule

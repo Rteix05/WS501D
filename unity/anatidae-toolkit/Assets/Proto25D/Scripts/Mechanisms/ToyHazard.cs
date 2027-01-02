@@ -103,13 +103,26 @@ public class ToyHazard : MonoBehaviour
         if (ignorer != null && ignorer(p)) return;      // boss : le jouet est en train de l'attaquer (lui retombe dessus, glisse dans son dos)
         if (pulse && spray) return;                     // arroseur : seules les gouttes qui touchent le jouet font mal
         if (pulse) { if (!inside.Contains(p)) inside.Add(p); if (!pulseActive) return; }
+        if (p.Invulnerable) { enAttente.Add(p); return; }
+        ToyPartyManager.HurtByDanger(p, label);
+        OnHit?.Invoke(p);
+    }
+    /// Entré dans la zone pendant ses 3 s de protection : s'il y est encore à la fin, il est touché (sinon il pourrait y rester sans risque).
+    readonly HashSet<Proto25DPlayer> enAttente = new HashSet<Proto25DPlayer>();
+    void OnTriggerStay(Collider other)
+    {
+        if (enAttente.Count == 0) return;
+        var p = other.GetComponentInParent<Proto25DPlayer>(); if (!p || p.Invulnerable || !enAttente.Contains(p)) return;
+        if (ignorer != null && ignorer(p)) return;
+        enAttente.Remove(p);
+        if (pulse && !pulseActive) return;
         ToyPartyManager.HurtByDanger(p, label);
         OnHit?.Invoke(p);
     }
     void OnTriggerExit(Collider other)
     {
         var p = other.GetComponentInParent<Proto25DPlayer>(); if (!p) return;
-        if (kind == Kind.Trap) p.speedMul = 1f; else { p.dangerContacts = Mathf.Max(0, p.dangerContacts - 1); inside.Remove(p); }
+        if (kind == Kind.Trap) p.speedMul = 1f; else { p.dangerContacts = Mathf.Max(0, p.dangerContacts - 1); inside.Remove(p); enAttente.Remove(p); }
     }
 
     void Update()

@@ -18,11 +18,15 @@ public class ToyBossArene : MonoBehaviour
         public string nom, conseil; public float x;                 // X (Blender) de la sortie de la pièce
         public GameObject mur; public Transform visuel; public Material mat;
         public float alpha, saute = -1f, proche = -9f; public bool vaincuVu, ouvert;
+        public float sol = -2.6f;                                   // sol de la pièce (Unity y) : la maison, ou les égouts (29/12/2026)
     }
 
     static ToyBossArene inst;
     readonly Arene cuisine = new Arene { nom = "GINGER", x = 43.35f, conseil = "Saute-lui sur la tête, ou glisse-lui dessus par derrière !" };
     readonly Arene salon = new Arene { nom = "ASPIRO", x = 59.40f, conseil = "Saute sur son bouton jaune, ou glisse-lui dans le dos !" };
+    // 29/12/2026 : repaire des égouts (chapitre 2) : la barrière garde la cage des jouets tant que le rat motard n'est pas K.O.
+    // 01/01/2027 : une arène par rat boss (Rat King, RAZOR, BRUISER et leurs versions affaiblies), X de sortie donné par le boss
+    readonly System.Collections.Generic.Dictionary<ToyRatBoss, Arene> rats = new System.Collections.Generic.Dictionary<ToyRatBoss, Arene>();
     ToyBoss ginger; ToyAspirateurBoss aspiro; float cherche;
     static Texture2D rayures, etoile;
 
@@ -47,7 +51,7 @@ public class ToyBossArene : MonoBehaviour
 
     void Update()
     {
-        if (Time.unscaledTime > cherche || (!ginger && !aspiro))
+        if (Time.unscaledTime > cherche || (!ginger && !aspiro && ToyRatBoss.Tous.Count == 0))
         {
             cherche = Time.unscaledTime + 1f;
             if (!ginger) foreach (var b in ToyBoss.All) if (b && b.kind == ToyBoss.Kind.Chat) ginger = b;
@@ -58,6 +62,14 @@ public class ToyBossArene : MonoBehaviour
               ginger ? (System.Action)ginger.Reveiller : null, ginger ? ginger.transform : null);
         Gerer(salon, partie && aspiro && aspiro.combat, aspiro ? aspiro.Vaincu : false, aspiro ? aspiro.Reveille : false,
               aspiro ? (System.Action)aspiro.Reveiller : null, aspiro ? (aspiro.modele ? aspiro.modele : aspiro.transform) : null);
+        foreach (var rb in ToyRatBoss.Tous)
+        {
+            if (!rb) continue;
+            if (!rats.TryGetValue(rb, out var a))
+                rats[rb] = a = new Arene { nom = rb.nomAffiche, x = rb.xSortieArene, sol = rb.transform.position.y, conseil = "Saute-lui sur la tête, ou glisse-lui dans le dos !" };
+            if (partie && rb.combat && rb.Reveille && !rb.Vaincu) ToyCineVideo.Precharger(VideoKO(a));
+            Gerer(a, partie && rb.combat, rb.Vaincu, rb.Reveille, rb.Reveiller, rb.transform);
+        }
 
         // musique : celle du boss réveillé quand un jouet est dans sa pièce
         string m = null;
@@ -66,9 +78,14 @@ public class ToyBossArene : MonoBehaviour
         {
             if (ginger && ginger.Reveille && !ginger.Vaincu && JoueurEntre(29.0f, 43.6f)) m = "musique_boss_ginger";
             else if (aspiro && aspiro.Reveille && !aspiro.Vaincu && JoueurEntre(43.6f, 59.7f)) m = "musique_boss_aspiro";
+            else foreach (var rb in ToyRatBoss.Tous)
+                if (rb && rb.Reveille && !rb.Vaincu && JoueurEntre(rb.declencheur - 1f, rb.xSortieArene + 0.5f)) { m = "musique_boss_rat"; break; }
         }
         MusiqueBoss = m;
     }
+
+    /// Vidéo de mise à terre d'un boss des égouts (null : aucune).
+    static string VideoKO(Arene a) => a.nom.Contains("RAZOR") ? "cine_ko_razor" : a.nom.Contains("BRUISER") ? "cine_ko_bruiser" : a.nom.Contains("RAT KING") ? "cine_ko_ratking" : null;
 
     static bool JoueurEntre(float a, float b)
     {
@@ -114,7 +131,7 @@ public class ToyBossArene : MonoBehaviour
             if (u > 0.5f) { a.saute = -1f; a.mur.SetActive(false); }
         }
         a.visuel.localScale = new Vector3(0.40f * s, 2.6f, 1f);
-        a.visuel.position = new Vector3(-a.x, pres && d < 1.5f ? Mathf.Max(-1.3f, y + 0.4f) : -1.3f, -2.15f + 0.12f);   // du sol à 2,6 m, ou à hauteur du jouet qui arrive
+        a.visuel.position = new Vector3(-a.x, pres && d < 1.5f ? Mathf.Max(a.sol + 1.3f, y + 0.4f) : a.sol + 1.3f, -2.15f + 0.12f);   // du sol à 2,6 m, ou à hauteur du jouet qui arrive
         float pulse = KOEnCours ? 1f : 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 7f);
         a.mat.color = new Color(1f, 1f, 1f, al * pulse);
         a.mat.mainTextureOffset = new Vector2(0f, -Time.unscaledTime * 0.8f);
@@ -125,7 +142,7 @@ public class ToyBossArene : MonoBehaviour
     {
         a.mur = new GameObject("MurBoss_" + a.nom);
         a.mur.transform.SetParent(transform, false);
-        a.mur.transform.position = new Vector3(-a.x, 0.45f, -2.15f);
+        a.mur.transform.position = new Vector3(-a.x, a.sol + 3.05f, -2.15f);
         var bc = a.mur.AddComponent<BoxCollider>(); bc.size = new Vector3(0.12f, 6.2f, 1.1f);     // du sol (−2,6) au-dessus du plafond
         if (!rayures) rayures = FaireRayures();
         var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -156,13 +173,13 @@ public class ToyBossArene : MonoBehaviour
     {
         KOEnCours = true; koArene = a; koBoss = boss; koT = 0f;
         ToyBoss.CinematicPlaying = true; Proto25DPlayer.Frozen = true;
-        bool chat = a == cuisine;
+        bool rat_ = a != cuisine && a != salon, chat = a == cuisine || rat_;                         // le rat : filmé comme Ginger (gros plan qui tourne)
         ToyAudio.Sfx("ko_impact", 1f, 1f, 0f);
-        ToyAudio.Sfx(chat ? "chat_ko" : "aspiro_panne", 1f, 1f, 0f);
+        if (!rat_) ToyAudio.Sfx(a == cuisine ? "chat_ko" : "aspiro_panne", 1f, 1f, 0f);
         Vector3 R = Vector3.left, D = Vector3.forward * -1f;
         if (Proto25DPlayer.All.Count > 0 && Proto25DPlayer.All[0]) { R = Proto25DPlayer.All[0].right; D = Proto25DPlayer.All[0].depth; }
         Vector3 cam = Vector3.zero; bool init = false; bool fanfare = false, sautee = false, tombe = false;
-        const float total = 6.4f;
+        const float total = 6.4f; bool video = false; string nomVideo = rat_ ? VideoKO(a) : null;
         flash = 1f;
         // Aspiro sous un meuble (canapé, meuble TV) : le coup l'éjecte vers l'endroit dégagé le plus proche, pour qu'on le voie
         Transform corps = chat ? null : (aspiro ? aspiro.transform : null);
@@ -176,6 +193,20 @@ public class ToyBossArene : MonoBehaviour
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f); koT += dt;          // un à-coup (chargement, WebGL) ne saute pas d'étape
             if (ToyScreens.Current != ToyScreens.Screen.Jeu && ToyScreens.Current != ToyScreens.Screen.Pause) break;   // game over, retour menu
+            if (ToyChapitre2.Present && ToyChapitre2.Instance.epilogueVu) break;      // la partie est finie : l'écran de fin a pris la main
+            if (ToyCineVideo.EnCours) { koT -= dt; Time.timeScale = 1f; yield return null; continue; }
+            if (nomVideo != null && !video && koT > 1.2f)
+            {   // le coup au ralenti et « K.O. ! », puis la vidéo de mise à terre ; vidéo absente : la séquence du jeu continue
+                video = true; Time.timeScale = 1f; bool roi = nomVideo == "cine_ko_ratking";
+                ToyCineVideo.Jouer(nomVideo, () =>
+                {
+                    if (!ToyCineVideo.DerniereMontree) { Reprendre(); return; }
+                    flash = 0f;
+                    if (roi) ToyCineVideo.Jouer("cine10", () => { if (ToyCineVideo.DerniereMontree) ToyChapitre2.FinirParVideo(); else { koT = 3.7f; Reprendre(); } }, !ToyCineVideo.DernierePassee);   // sans fondu, sauf si on a passé la première
+                    else { koT = 3.7f; Reprendre(); }                                 // la caméra glisse vers la sortie, la barrière saute
+                });
+                if (ToyCineVideo.EnCours) { yield return null; continue; }
+            }
             if (ToyScreens.Current == ToyScreens.Screen.Pause) { koT -= dt; yield return null; continue; }
             // ralenti au moment du coup, puis vitesse normale
             Time.timeScale = koT < 0.9f ? Mathf.Lerp(0.15f, 0.6f, koT / 0.9f) : 1f;
@@ -205,14 +236,14 @@ public class ToyBossArene : MonoBehaviour
             else
             {   // la caméra glisse vers la sortie : la barrière saute
                 float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((koT - 3.7f) / 0.9f));
-                float y = -2.45f; foreach (var p in Proto25DPlayer.All) if (p) { y = p.transform.position.y; break; }
-                Vector3 sortie = new Vector3(-a.x, Mathf.Min(y, -1.6f) + 0.15f, -2.15f);
+                float y = a.sol + 0.15f; foreach (var p in Proto25DPlayer.All) if (p) { y = p.transform.position.y; break; }
+                Vector3 sortie = new Vector3(-a.x, Mathf.Min(y, a.sol + 1.0f) + 0.15f, -2.15f);
                 focus = Vector3.Lerp(bo.center, sortie, u);
                 pos = focus - D * Mathf.Lerp(taille * 4.2f, 1.5f, u) + Vector3.up * 0.25f - R * 0.25f * u;
                 fov = 40f;
                 if (koT > 4.7f && !sautee) { sautee = true; a.ouvert = true; a.saute = Time.unscaledTime; ToyAudio.Sfx("barriere", 1f, 1f, 0f); ToyCameraManager.Shake(sortie, 0.006f); }
             }
-            if (chat && ginger)
+            if (a == cuisine && ginger)
             {   // Ginger s'effondre sur le flanc, avec un petit rebond
                 float c = Mathf.Clamp01((koT - 1.1f) / 0.35f);
                 ginger.KoBascule = c < 1f ? c * c : 1f + Mathf.Sin(Mathf.Clamp01((koT - 1.45f) / 0.3f) * Mathf.PI) * 0.08f;
@@ -235,6 +266,8 @@ public class ToyBossArene : MonoBehaviour
         ToyBoss.CinematicPlaying = false; Proto25DPlayer.Frozen = false;
         KOEnCours = false; koArene = null; barres = titre = libre = flash = 0f;
     }
+
+    static void Reprendre() { ToyBoss.CinematicPlaying = true; Proto25DPlayer.Frozen = true; }   // le lecteur vidéo vient de rendre la main
 
     void OnDisable()
     {
@@ -275,6 +308,7 @@ public class ToyBossArene : MonoBehaviour
     GUIStyle gros, moyen, petit;
     void OnGUI()
     {
+        if (ToyCineVideo.EnCours) return;                                            // « K.O. ! » et bandes noires : pas par-dessus la vidéo
         float W = Screen.width, H = Screen.height;
         if (gros == null)
         {
@@ -335,7 +369,7 @@ public class ToyBossArene : MonoBehaviour
             GUI.color = new Color(0, 0, 0, 0.75f * titre); GUI.Label(new Rect(r.x + 6, r.y + 6, r.width, r.height), "K.O. !", gros);
             GUI.color = new Color(1f, 0.3f, 0.25f, titre); GUI.Label(r, "K.O. !", gros);
             GUI.matrix = m;
-            string sous = koArene == cuisine ? "GINGER EST VAINCU !" : "ASPIRO EST HORS SERVICE !";
+            string sous = koArene == cuisine ? "GINGER EST VAINCU !" : koArene != salon ? koArene.nom + " EST AU TAPIS !" : "ASPIRO EST HORS SERVICE !";
             GUI.color = new Color(0, 0, 0, 0.7f * titre); GUI.Label(new Rect(r2.x + 3, r2.y + 3, r2.width, r2.height), sous, petit);
             GUI.color = new Color(1f, 0.82f, 0.2f, titre); GUI.Label(r2, sous, petit);
         }
@@ -343,9 +377,10 @@ public class ToyBossArene : MonoBehaviour
         {
             moyen.fontSize = Mathf.RoundToInt(H * 0.075f);
             float slide = (1f - libre) * W * 0.05f;
+            string voie = koArene != null && koArene.nom == "RAT KING" ? "LIBÈRE HULO ! >>" : "LA VOIE EST LIBRE ! >>";
             Rect r = new Rect(slide, H * 0.62f, W, H * 0.12f);
-            GUI.color = new Color(0, 0, 0, 0.7f * libre); GUI.Label(new Rect(r.x + 4, r.y + 4, r.width, r.height), "LA VOIE EST LIBRE ! >>", moyen);
-            GUI.color = new Color(0.55f, 1f, 0.6f, libre); GUI.Label(r, "LA VOIE EST LIBRE ! >>", moyen);
+            GUI.color = new Color(0, 0, 0, 0.7f * libre); GUI.Label(new Rect(r.x + 4, r.y + 4, r.width, r.height), voie, moyen);
+            GUI.color = new Color(0.55f, 1f, 0.6f, libre); GUI.Label(r, voie, moyen);
         }
         GUI.color = old;
     }

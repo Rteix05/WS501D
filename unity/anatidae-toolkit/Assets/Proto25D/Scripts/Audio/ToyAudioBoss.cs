@@ -405,7 +405,7 @@ public partial class ToyAudio
             case "musique_boss_ginger": return MusiqueGinger();
             case "musique_boss_aspiro": return MusiqueAspiro();
         }
-        return null;
+        return FabriqueRat(nom);   // le rat des égouts (ToyAudioRat.cs)
     }
 
     // ================================================================== musiques de boss (refaites le 25/12/2026)

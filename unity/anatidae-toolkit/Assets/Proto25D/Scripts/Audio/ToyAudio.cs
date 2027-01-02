@@ -64,6 +64,9 @@ public partial class ToyAudio : MonoBehaviour
         foreach (var n in new[] { "musique_poursuite", "musique_panique" }) { Clip(n); yield return null; }
         foreach (var n in NomsBoss) { Clip(n); yield return null; }
         foreach (var n in new[] { "musique_boss_ginger", "musique_boss_aspiro" }) { Clip(n); yield return null; }
+        foreach (var n in NomsRat) { Clip(n); yield return null; }
+        foreach (var n in NomsCine) { Clip(n); yield return null; }
+        Clip("musique_boss_rat");
     }
     static readonly string[] Noms = {
         "saut", "double_saut", "atterrissage", "grappin_tir", "grappin_accroche", "grappin_lache", "grappin_rate", "boost",

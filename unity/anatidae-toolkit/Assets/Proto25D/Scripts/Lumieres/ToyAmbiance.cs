@@ -76,7 +76,7 @@ public class ToyAmbiance : MonoBehaviour
     readonly List<Volume> vols = new List<Volume>();
     Proto25DPlayer[] joueurs; float prochainScan, prochainControle; bool aSynchroniser = true;   // un Volume par pièce (pas dans Piece : Unity recrée la liste en entrant en Play)
     int courante = -1;
-    bool pret;
+    bool pret; float prochaineRecherche;
     Color ciel, horizon, sol, fogC; float fogA, fogB;
     Color sunC; float sunI; Quaternion sunR;
     // réglages globaux d'origine (remis avant chaque enregistrement de scène, et à la désactivation)
@@ -119,13 +119,51 @@ public class ToyAmbiance : MonoBehaviour
             ciel = new Color(0.66f, 0.62f, 0.86f), horizon = new Color(0.66f, 0.54f, 0.54f), sol = new Color(0.36f, 0.4f, 0.3f),
             brouillard = new Color(0.72f, 0.58f, 0.66f), brouillardDebut = 6f, brouillardFin = 36f,
             exposition = 0.6f, contraste = 10f, saturation = 6f, ombres = new Color(0.5f, 0.56f, 0.78f), hautesLumieres = new Color(0.9f, 0.74f, 0.58f), temperature = 2f, halo = 0.35f },
+        // 29/12/2026 : chapitre 2 (scène Proto25D_Chapitre2, chargée en plus). Même recette que la maison (soleil doux de face,
+        // ambiant en dégradé, brouillard teinté, étalonnage) ; sous terre, une teinte par salle qui alterne froid et chaud.
+        new Piece { nom = "Rue (aube bleue, réverbères)", decor = "Map_RT_Route",
+            soleil = new Color(1f, 0.72f, 0.55f), soleilForce = 1.6f, soleilHauteur = 30f, soleilCap = 35f,
+            ciel = new Color(0.5f, 0.52f, 0.72f), horizon = new Color(0.55f, 0.45f, 0.5f), sol = new Color(0.3f, 0.28f, 0.34f),
+            brouillard = new Color(0.6f, 0.52f, 0.62f), brouillardDebut = 6f, brouillardFin = 40f,
+            exposition = 0.45f, contraste = 10f, saturation = 8f, ombres = new Color(0.45f, 0.52f, 0.78f), hautesLumieres = new Color(0.9f, 0.7f, 0.55f), temperature = 2f, halo = 0.35f },
+        new Piece { nom = "Égouts : collecteur (froid, néons cyan)", decor = "Map_EG_Collecteur",
+            soleil = new Color(0.62f, 0.78f, 1f), soleilForce = 0.8f, soleilHauteur = 50f, soleilCap = -25f,
+            ciel = new Color(0.3f, 0.4f, 0.55f), horizon = new Color(0.22f, 0.28f, 0.38f), sol = new Color(0.12f, 0.14f, 0.2f),
+            brouillard = new Color(0.16f, 0.26f, 0.36f), brouillardDebut = 3f, brouillardFin = 22f,
+            exposition = 0.5f, contraste = 12f, saturation = 14f, ombres = new Color(0.35f, 0.5f, 0.75f), hautesLumieres = new Color(0.75f, 0.85f, 0.9f), temperature = -8f, halo = 0.45f },
+        new Piece { nom = "Égouts : station de pompage (sodium chaud, machines)", decor = "Map_EG_Pompage",
+            soleil = new Color(1f, 0.8f, 0.55f), soleilForce = 1.0f, soleilHauteur = 45f, soleilCap = 30f,
+            ciel = new Color(0.34f, 0.38f, 0.48f), horizon = new Color(0.3f, 0.27f, 0.26f), sol = new Color(0.14f, 0.14f, 0.16f),
+            brouillard = new Color(0.3f, 0.28f, 0.26f), brouillardDebut = 3f, brouillardFin = 22f,
+            exposition = 0.6f, contraste = 12f, saturation = 14f, ombres = new Color(0.38f, 0.5f, 0.72f), hautesLumieres = new Color(0.9f, 0.72f, 0.5f), temperature = 4f, halo = 0.4f },
+        new Piece { nom = "Égouts : décharge (vert croupi, feux)", decor = "Map_EG_Decharge",
+            soleil = new Color(0.85f, 0.95f, 0.65f), soleilForce = 0.95f, soleilHauteur = 40f, soleilCap = -35f,
+            ciel = new Color(0.3f, 0.36f, 0.3f), horizon = new Color(0.28f, 0.26f, 0.2f), sol = new Color(0.14f, 0.13f, 0.1f),
+            brouillard = new Color(0.24f, 0.3f, 0.22f), brouillardDebut = 3f, brouillardFin = 20f,
+            exposition = 0.65f, contraste = 13f, saturation = 12f, ombres = new Color(0.4f, 0.52f, 0.6f), hautesLumieres = new Color(0.9f, 0.75f, 0.5f), temperature = 3f, halo = 0.4f },
+        new Piece { nom = "Égouts : grande citerne (bleu profond)", decor = "Map_EG_Citerne",
+            soleil = new Color(0.7f, 0.85f, 1f), soleilForce = 0.9f, soleilHauteur = 60f, soleilCap = 20f,
+            ciel = new Color(0.32f, 0.45f, 0.62f), horizon = new Color(0.2f, 0.3f, 0.42f), sol = new Color(0.1f, 0.14f, 0.22f),
+            brouillard = new Color(0.14f, 0.26f, 0.4f), brouillardDebut = 4f, brouillardFin = 28f,
+            exposition = 0.45f, contraste = 12f, saturation = 16f, ombres = new Color(0.32f, 0.48f, 0.8f), hautesLumieres = new Color(0.7f, 0.88f, 0.95f), temperature = -10f, halo = 0.5f },
+        new Piece { nom = "Égouts : repaire du rat (feux rouges, néon magenta)", decor = "Map_EG_Repaire",
+            soleil = new Color(1f, 0.55f, 0.4f), soleilForce = 1.0f, soleilHauteur = 35f, soleilCap = -30f,
+            ciel = new Color(0.36f, 0.24f, 0.34f), horizon = new Color(0.3f, 0.18f, 0.2f), sol = new Color(0.14f, 0.08f, 0.1f),
+            brouillard = new Color(0.3f, 0.14f, 0.2f), brouillardDebut = 3f, brouillardFin = 20f,
+            exposition = 0.35f, contraste = 14f, saturation = 16f, ombres = new Color(0.42f, 0.36f, 0.7f), hautesLumieres = new Color(0.95f, 0.6f, 0.42f), temperature = 8f, halo = 0.5f },
     };
+
+    static bool Chapitre2(string decor) => decor == "Map_RT_Route" || decor.StartsWith("Map_EG_");
 
     // pièces ajoutées après coup aux valeurs par défaut (ex. le jardin) : ajoutées à la liste de la scène sans toucher aux réglages existants
     void CompleterPieces()
     {
         foreach (var d in ParDefaut())
-            if (!pieces.Exists(p => p.decor == d.decor)) pieces.Add(d);
+        {
+            int i = pieces.FindIndex(p => p.decor == d.decor);
+            if (i < 0) pieces.Add(d);
+            else if (Chapitre2(d.decor)) pieces[i] = d;   // chapitre 2 : réglages tenus dans ce fichier (ParDefaut), pas dans la scène Lumières
+        }
     }
 
     // ------------------------------------------------------------------ cycle de vie
@@ -319,6 +357,12 @@ public class ToyAmbiance : MonoBehaviour
         if (!Actif) { if (pret) OnDisable(); return; }
         bool casse = vols.Count != pieces.Count; foreach (var v in vols) if (!v) casse = true;
         if (!casse && Time.unscaledTime >= prochainControle) { prochainControle = Time.unscaledTime + 5f; casse = Orphelins(); }
+        // 29/12/2026 : une pièce d'une scène chargée après coup (chapitre 2) : on la cherche à nouveau toutes les 2 s
+        if (!casse && pret && Time.unscaledTime >= prochaineRecherche)
+        {
+            prochaineRecherche = Time.unscaledTime + 2f;
+            foreach (var pc in pieces) if (!pc.trouvee && GameObject.Find(pc.decor)) { casse = true; break; }
+        }
         if (!pret || poids == null || poids.Length != pieces.Count || casse) Preparer();
         if (!pret) return;
         int i = PieceDe(PointDeVue());

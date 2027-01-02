@@ -114,6 +114,21 @@ public class Proto25DPlayer : MonoBehaviour
     public int playerIndex = 0;
     public int maxHp = 3;
     [HideInInspector] public int hp = 3;
+    /// Règle unique des dégâts (01/01/2027) : perdre un cœur rend invulnérable pendant ce temps, quelle que soit la source.
+    public const float DureeInvulnerable = 3f;
+    float invulJusqua = -1f; Renderer[] clignotants;
+    public bool Invulnerable => Time.time < invulJusqua;
+    /// Retire un cœur et protège le jouet. Renvoie false (rien de perdu) s'il est déjà protégé.
+    public bool PerdreCoeur() { if (Invulnerable) return false; hp--; Proteger(); return true; }
+    public void Proteger() { FinProtection(); invulJusqua = Time.time + DureeInvulnerable; clignotants = GetComponentsInChildren<Renderer>(true); }
+    public void FinProtection() { invulJusqua = -1f; Clignoter(false); clignotants = null; }
+    /// Le jouet clignote tant qu'il est protégé (forceRenderingOff : indépendant de « enabled », utilisé par OUT! et K.O.).
+    void Clignoter(bool cache) { if (clignotants != null) foreach (var r in clignotants) if (r && !(r is LineRenderer)) r.forceRenderingOff = cache; }
+    void LateUpdate()
+    {
+        if (clignotants == null) return;
+        if (!Invulnerable) FinProtection(); else Clignoter(hp > 0 && controllable && Mathf.Repeat(invulJusqua - Time.time, 0.24f) < 0.08f);
+    }
     /// Faux pendant un rappel par le fil de remontage ou après un OUT! : les entrées sont ignorées.
     [HideInInspector, UnityEngine.Serialization.FormerlySerializedAs("controllable")] public bool controllableSelf = true;
     /// Tous les jouets figés (cinématique d'apparition d'un boss).
@@ -127,11 +142,15 @@ public class Proto25DPlayer : MonoBehaviour
     public bool controllable { get => controllableSelf && !Frozen && ToyScreens.InGame; set => controllableSelf = value; }   // menus (titre, choix, pause, fin) : jouets à l'arrêt
     public static readonly System.Collections.Generic.List<Proto25DPlayer> All = new System.Collections.Generic.List<Proto25DPlayer>();
     void OnEnable() { if (!All.Contains(this)) All.Add(this); All.Sort((a, b) => a.playerIndex.CompareTo(b.playerIndex)); }
-    void OnDisable() { All.Remove(this); }
+    void OnDisable() { All.Remove(this); FinProtection(); }
 
     // état lu par la caméra et le gestionnaire de partie
     public bool IsGrounded => grounded;
     public bool IsSliding => sliding;
+    /// « Bas » maintenu (clavier, manette, téléphone ou pilote automatique).
+    public bool WantsDown => InDown();
+    /// Démarre une glissade même à l'arrêt (collé contre un obstacle à glisser dessous : encombrants de la rue, 30/12/2026).
+    public void ForceSlide(float dir) { if (!sliding && grounded && controllable) StartSlide(Mathf.Sign(dir) * slideSpeed); }
     public bool IsEmoting => emoting;
     public float GroundY { get; private set; }          // hauteur du dernier sol touché (la caméra ne suit pas les sauts)
     public float Facing => facing;

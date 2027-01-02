@@ -1370,3 +1370,258 @@ Je veux maintenant que tu réfléchisses à la chambre comme un véritable nivea
 - **26/12 (suite)** : défauts du podium et bilan des clés, à la demande de Rafael (« dans le récap de la partie avec des points montre les clés récupérées / oubliées, d'ailleurs les clés doivent apporter des points »). Les clés valaient déjà 250 points ; le bilan le montre maintenant pièce par pièce sur l'écran de fin. Podium : clés oubliées et flaques proches cachées, libellé SCORE décalé. Testé en solo et à deux joueurs : saisie du nom, top 10, retour au menu ; écran de l'aube vérifié.
 
 - **29/12** : emotes en partie et sur le podium, à la demande de Rafael (« les persos ont des emotes intégrées, fais en sorte qu'on puisse en faire durant la game et sur le podium »). Chaque perso reçoit la liste de ses emotes (Cosmo 1, DuckBot 2, Banane Agent 2, Clic 0), qu'on fait défiler en jeu (E / pavé 0 / Bas) et sur le podium (gauche / droite, B3) ; le clip de l'état Emote est remplacé à la volée par une surcharge d'Animator propre au joueur. Corrigé au fil des tests : une emote commencée avec un autre perso gardait son nom et son clip (relance au changement de perso et à l'arrivée sur le podium).
+
+- **29/12 (suite)** : chapitre 2, rue et égouts, à la demande de Rafael (« récupère la map de Mathis, améliore-la niveau level design et fais un chapitre 2 dessus », puis son histoire : camion poubelle, phase OUT! à défilement, carton de jouets qui tombe dans les égouts, 3 niveaux d'égouts et un boss). Rafael fait le camion poubelle animé et le boss ; le reste est fait ici.
+  - Blender : `blender/niveaux/build_egouts.py` construit les égouts dans `niveau_route_v1.blend` (collection `EG_EGOUTS`, X 99,5 → 157, quai à Z −7,50, sous la rue) d'après l'image de référence de Rafael : pierre bleue, néons cyan, garde-corps et échelles rouges, vannes, cascades, portes chaudes. Il y a 3 niveaux et le repaire : 25 plateformes, 8 grappins, 9 clés, 5 zones d'eau et 3 radeaux (valise, tapis, coussin de Mathis). Les rendus de contrôle sont faits en EEVEE.
+  - Unity : menu « 10. Chapitre 2 » (`Proto25DChapitre2Builder.cs`) → scène additive `Proto25D_Chapitre2.unity`. Scripts `Scripts/Chapitre2/` : déroulé (`ToyChapitre2`), camion provisoire et déchets (`ToyCamionPoubelle`), crue (`ToyCrue`), radeaux (`ToyRadeau`), carton des prisonniers (`ToyCartonJouets`). La caméra 3/4 a un défilement imposé, et une sortie du cadre devient fatale dans la rue. Le HUD connaît les pièces du chapitre 2. Le lobby a une carte CHAPITRE (touche C).
+  - Corrigé au fil des tests : égouts qui dépassaient au-dessus de la rue (tout descendu de 3,5 m, terre et puits ajoutés), rendu trop sombre puis trop bleu, test qui revenait au menu (inactivité mise à 0 dans le script de test, puis jouet immobile laissé derrière par la caméra : c'est la règle de la rue).
+
+- **29/12 (soir)** : égouts refaits en version 2, à la demande de Rafael (« améliore les égouts », avec un brief détaillé : développer l'architecture et le gameplay, pas seulement décorer ; zones variées, territoire du rat motard de plus en plus marqué, arène en vraie salle à plusieurs niveaux).
+  - Blender : `build_egouts.py` réécrit. Les égouts vont de X 99,5 à 180 et comptent 5 salles : collecteur voûté, station de pompage, décharge, grande citerne à crue, repaire du rat motard. Il y a 57 plateformes tirées de l'architecture (quais, tuyaux, passerelles, pompes, conteneurs, pneus, dalles), 6 grappins, 12 clés, 10 radeaux, des routes hautes et basses et une alcôve cachée. Le décor est regroupé en 39 maillages par salle et par famille, pour un FBX de 2,5 Mo. La bibliothèque compte une soixantaine de matériaux (béton vieux et mouillé, briques, carrelage, rouille, métaux peints, caoutchouc, eau croupie, mousse…). Il y a aussi des lampes de chantier dont certaines clignotent, des néons cyan, des puits de lumière, et une brume volumétrique pour les rendus.
+  - Unity : le builder lit les 5 salles. Seul le calque GP a des collisions. La crue est lue dans la boîte de Blender (3,1 m en 30 s). Les rayons et la brume sont cachés. Les matériaux transparents (cascades) sont convertis. Le HUD et le bilan des clés sont à jour.
+  - Corrigé au fil des tests : cône de lumière fusionné au décor qui blanchissait tout l'écran à l'arrivée (rayons séparés et cachés dans Unity), couvercle de conteneur bleu géant, jets de vapeur dessinés trop gros, 12ᵉ clé manquante.
+
+- **29/12 (nuit)** : éclairage et textures des égouts, à la demande de Rafael (« pour l'éclairage inspire-toi de celui de la map 1 », puis « travaille les textures, détails, etc. pour que ce soit uni avec la map »).
+  - Éclairage : les égouts reprennent la recette de la maison (`ToyAmbiance` d'Adam). Ils ont 6 nouvelles pièces dans `ParDefaut` : la rue, puis une teinte par salle, en alternant le froid et le chaud (collecteur bleu, néons cyan ; pompage sodium ; décharge verte et feux ; citerne bleu profond ; repaire rouge et magenta). Chaque pièce a un soleil doux de face avec ombres, un ambiant en dégradé, un brouillard et un étalonnage. Les lampes passent par `Proto25DLighting.Tune`, comme celles de la maison : elles étaient jusqu'à 5 fois trop fortes, et l'ambiance du jardin s'appliquait sous terre. Les émissifs sont plafonnés. Les feux vacillent et les lampes `_Clignote` ont des coupures (`ToyLumiereVivante`). Chaque salle a aussi une sonde de reflets.
+  - Textures : `blender/niveaux/textures_egouts.py` génère 8 textures répétables, avec leur normal map : briques, pierre de taille, béton, panneaux, carrelage, bois, métal peint, rouille. Elles sont claires et multipliées par la couleur du matériau, pour que la teinte reste celle de Blender. `build_egouts.py` donne aux lots des UV en mètres (projection cubique) ; le builder associe les matériaux aux textures (table `Textures`).
+  - Corrigé au fil des tests : la rue de Mathis, qui passe au-dessus des égouts jusqu'à X 116, cachait le soleil (ses ombres sont coupées pendant la phase Égouts) ; les taches du béton étaient trop fortes au sol ; la station de pompage et la décharge étaient trop sombres ; la citerne était trop claire. Planche : `docs/niveaux/chapitre2/unity-egouts-v2-eclairage.png`.
+
+- **29/12 (nuit, suite)** : intégration du boss des égouts et du camion poubelle de Rafael (« intègre le rat avec animation d'apparition, barre de vie de boss, etc. », puis « commence la première partie du niveau avec le jet de déchets »).
+  - Outils : Claude Code (Opus 5.5), Blender 5.1 en ligne de commande (GLB → FBX), Unity MCP (compilation, reconstruction, tests en Play, captures).
+  - Fait : `ToyRatBoss` (apparition, attaques, K.O.), sons et musique synthétisés, arène du repaire ; camion animé et jets de déchets en cloche avec les vrais déchets du modèle.
+  - Corrections : clips du rat sans effet (os racine perdu à l'import, réglé par `preserveHierarchy`), caméra de l'intro masquée par le tuyau, rat trop grand devant la caméra (échelle 0,07), sous-titre de K.O. d'Aspiro sur le rat, camion trop près de la caméra (déplacé sur la voie du fond).
+- **30/12** : repaire du rat motard refait et rue du camion corrigée (« retravaille la moto… il manque pas mal de rigid body, le level design est totalement à revoir », puis « le camion n'est pas aligné sur la route, enlève tout ce qui est sur la route… améliore le jet de déchet »).
+  - Outils : Claude Code (Opus 5.5), Blender 5.1 en ligne de commande (`build_egouts.py`, export FBX), Unity MCP (reconstruction, tests en Play, captures).
+  - Fait : audit automatique des pièces sans collision dans `build_egouts.py` ; zone Z5 réécrite (rempart en blocs pleins, arène avec passerelles suspendues, pont roulant et 2 crochets, moto-trône à l'échelle du rat sur une estrade) ; chaussée de la rue vidée à la construction (76 objets cachés) ; camion au milieu de la route, solide, 7,8 m devant le cadre ; jets de déchets balistiques (ombre, rebonds, poussière, éclats, salves, fumée).
+  - Corrections : moto trop grande et grossière, marches d'échafaudage sans sol, décor traversable, pont de tuyaux qui cachait le rat, piles de pneus en « ressorts », capsules dorées en barres ; camion coupé en haut de l'image (5,6 → 7,8 m). Blender bloqué par le manque de mémoire : export repris après un redémarrage du PC.
+- **30/12 (suite)** : « l'animation du jet de déchet du camion n'est pas cohérente, il jette plusieurs déchets qui disparaissent ; rajoute des obstacles qui font qu'on doit glisser en dessous, et par moments plusieurs à la fois ».
+  - Analyse du clip ThrowGarbage dans Unity : les 20 déchets de la benne y sont éjectés vers l'arrière, puis reviennent quand Rolling reprend.
+  - Fait : pose de la benne figée pendant le jet, la vraie pièce lancée et rechargée ; nettoyage hors du cadre ; encombrants (radiateur, meuble bas sur pieds) à glisser dessous, en série, avec alerte au sol et transparence au passage.
+  - Corrections pendant le test : encombrants empilés les uns sur les autres (le sol se mesurait sur le précédent), jouet caché par l'encombrant pendant la glissade. Puis « on m'a dit de glisser mais on ne pouvait pas glisser en dessous » (meuble) : une glissade ne démarrait pas à l'arrêt contre l'obstacle ; ajout de `ForceSlide` et vide porté à 0,11 m.
+
+## Présentation du chapitre 2 et écrans de chargement (Rafael, 30/12/2026, branche `feat/chapitre-2-route`)
+- **Demande** : « la preview de niveau sur le chap 2 est celle du chap 1, faut en faire une à part en montrant les égouts et le camion », puis « fais des écrans de chargement pour le chap 2, qu'on affiche peu importe le chapitre ».
+- **Outil** : Claude Code (Opus 5.5) avec Unity MCP, tests en Play.
+- **Fait** :
+  - `ToyIntroPartie` : chargement, survol et astuces propres au chapitre 2 (arrêts sur le Rat King et sur le camion) ;
+  - `ToyCamionPoubelle.Presenter` place le camion devant le départ pendant le survol ;
+  - `ToyChapitre2` place les jouets dans la rue avant le décompte ;
+  - 5 écrans de chargement pris en jeu avec la caméra MCP (`chargement_camion`, `_ratking`, `_collecteur`, `_pompage`, `_citerne`), ajoutés au tirage au hasard.
+- **Corrections après les tests** :
+  - le décompte se faisait dans la chambre, et la poursuite démarrait pendant le survol (GAME OVER « hors cadre ») ;
+  - le Rat King était coupé par le cadre ;
+  - la caméra était trop près du camion ;
+  - l'étiquette « LA STATION DE POMPAGE » débordait ;
+  - la vue de la décharge a été écartée, parce qu'un trou de la voûte laisse voir le ciel.
+
+## Rue du chapitre 2 : déchets, rythme, caméra et clés (Rafael, 30/12/2026, branche `feat/chapitre-2-route`)
+- **Demande** :
+  - « ne rends pas invisibles les obstacles quand on passe devant » ;
+  - puis « plus de déchets et un rythme de jet irrégulier, caméra plus rapide, et déplace les clés : la première est derrière le spawn ».
+- **Outil** : Claude Code (Opus 5.5) avec Unity MCP.
+- **Fait** :
+  - les encombrants restent opaques (transparence de `ToyEncombrant` retirée) ;
+  - jets plus nombreux et irréguliers (tirage aléatoire, rafales, salves de 2–4, plus de détritus) ;
+  - caméra de la rue à 0,48 m/s au lieu de 0,40, et poursuite de 50 s au lieu de 60 ;
+  - garde-fou : la chute commence si la caméra arrive à la bouche avant la fin du chrono ;
+  - 3 clés dans la rue (`ToyChapitre2.clesRue`) ;
+  - en départ direct au chapitre 2, les clés de la maison (dont celle du jardin, juste derrière le départ) sont retirées du jeu et du bilan ;
+  - la rue est ajoutée au bilan des clés du podium.
+- **Tests en Play** :
+  - écart entre deux jets : 2,2 s, puis 1,2 s, 0,65 s et 1,2 s ;
+  - clés comptées : seulement celles du chapitre 2 ;
+  - ramassage de la 1re clé de la rue : 1/3.
+- **Pas testé** : une course complète à la nouvelle vitesse. Le pilote automatique ne glisse pas sous les encombrants, et il sort du cadre.
+- **Suite** : « on voit les déchets en l'air quand le camion jette ».
+  - Cause : des déchets de la benne restaient figés en l'air, 4,5 à 5,8 m derrière le camion. Leur pose « benne pleine » était relevée sur ce qu'affichait l'Animator, parfois la fin du clip ThrowGarbage (déchets éjectés). Le clip ralentit avec la vitesse du camion.
+  - Correction : la pose est lue une seule fois dans le clip Rolling à t = 0 (`SampleAnimation`), puis imposée en permanence.
+  - Testé en Play : rien en l'air après plusieurs jets, et la benne reste pleine.
+
+
+## Rework de l'UI : maquette (Rafael, 31/12/2026, branche `feat/chapitre-2-route`)
+- **Demande** : « un rework complet de l'UI de jeu ». Périmètre : tout (HUD, moments, chargement, lobby, pause, fin et scores). Garder la DA, avec des pictos mieux dessinés et une UI plus propre, car l'actuelle fait « cheap ». Maquette d'abord, intégration Unity ensuite.
+- **Outil** : Claude Code (Opus 5.5), maquette sur une toile Claude (8 planches 1920 × 1080).
+- **Fait** :
+  - direction « autocollants vernis façon logo OUT! » : bord encre épais, tranche dessous, reflet clair, aplats bonbon. Le verre sombre semi-transparent disparaît ;
+  - 31 pictos dessinés en SVG dans un seul style (vie, clé, chrono, lune / soleil, boss, boutons B1–B3, glissade, menus, scores…) ;
+  - écrans : HUD, moments (clé, VITE !!, barre de boss, hors cadre du chapitre 2), chargement, lobby, pause, fin avec nom et top 10 ;
+  - portraits recadrés depuis les rendus `Tuto/portrait-*.png`, plus nets que les `Head_*.png` actuels.
+- **À faire après validation** : exporter les pictos en PNG dans `Resources/UI/`, puis refaire `ToyHud`, `ToyScreens`, `ToyIntroPartie` et les écrans de fin.
+
+### Suite : HUD inspiré de Crash Bandicoot (31/12/2026)
+- **Demande** : « inspire toi de crashbandicoot pour revoir les HUD ».
+- **Ce qui change dans la maquette** (Claude, artifact canvas) : on reprend les principes du HUD de Crash, pas ses éléments graphiques. Les panneaux disparaissent : chaque compteur est un gros picto penché suivi d'un gros chiffre au contour encre. Le compteur de clés est en haut à gauche, le chrono et la jauge de la nuit au centre, la tête du jouet et ses cœurs à droite.
+- **Affichage à la demande** : les compteurs entrent en glissant quand ils changent (clé ramassée, coup reçu), le chiffre saute, puis ils ressortent après 3 s. En course, il ne reste que le chrono. Le nom de la pièce s'affiche 3 s à l'entrée. Le rappel des boutons est retiré du HUD.
+- Nouvelle planche « 1b · Quand le HUD apparaît » (4 états) ; le panneau VITE !! des Moments passe au même style.
+
+### Suite : gros messages en onomatopées (31/12/2026)
+- **Demande** : « pour les gros message du type OUT, dépêche-toi ou game over utilise des formes d'onomatopée qui ajouteraient du stress avec tremblement d'écran etc ».
+- **Fait** (Claude, planche « 2b · Gros messages ») : bulles d'explosion de BD à pointes (SVG générées), lettres penchées une à une, doublure rouge / sarcelle décalée qui simule l'image qui tremble, traits de vitesse, et vraies animations CSS (coupées si le système demande moins d'animations).
+  - OUT! : pop + secousse forte 0,4 s + ralenti ;
+  - VITE !! : bat chaque seconde avec « TIC » / « TAC » et bord rouge qui pulse ;
+  - GAME OVER : écran grisé, le mot tombe et écrase tout, « CRAC ! » ;
+  - petits cris : AÏE !, BOUM !, CRAC !, VROUM !, SPLATCH !, GRRR !, avec les réglages de secousse proposés.
+- **Décision de Rafael (31/12)** : le lobby façon Fortnite (écran titre et choix du jouet réunis dans le salon) reste tel qu'il est. La planche Lobby est retirée de la maquette, et l'intégration ne touchera pas à cette partie de `ToyScreens`.
+- **Décision de Rafael (31/12)** : la pause reste aussi comme aujourd'hui (planche retirée). L'écran de fin dépend du chapitre :
+  - **6a · fin du chapitre 1** (après le podium) : bilan du chapitre, carte « À SUIVRE · CHAPITRE 2 · LA DÉCHETTERIE » sur la rue, CONTINUER avec compte à rebours de 5 s, ÉCRAN TITRE ;
+  - **6b · fin de partie** (chapitre 2 fini) : « LES JOUETS SONT LIBRES ! », score par chapitre + total, nom en 3 lettres, top 10 ;
+  - **6c · game over** : le mot GAME OVER en onomatopée qui tremble, la pièce où l'on a perdu, REJOUER LE CHAPITRE (1 ou 2) ou ÉCRAN TITRE ;
+  - les 3 écrans ont la même frise des 12 pièces (chapitres 1 et 2) : faites, en cours, ratée, à venir, boss.
+
+### 31/12/2026 — Intégration du rework de l'UI dans Unity (Claude Code, Unity MCP)
+- **Prompt** : « rejouer le chapitre, c'est mieux, tu peux intégrer ça ».
+- **Fait** :
+  - les icônes de la maquette sont rendues en PNG (Chrome sans fenêtre) ;
+  - nouveau kit `ToyHudKit` ;
+  - HUD façon Crash refait ;
+  - gros messages en onomatopée (`ToyGrosMessages`) ;
+  - bilan de fin du chapitre 1 (`ToyFinChapitre`) ;
+  - game over avec REJOUER LE CHAPITRE ;
+  - podium adapté à la fin du chapitre 2.
+- **Tests en Play** (captures dans `Assets/Screenshots/`, non versionnées) :
+  - HUD calme / actif / clé / VITE ;
+  - OUT! ;
+  - game over du chapitre 1 puis relance auto ;
+  - bilan du chapitre 1 et passage à la rue ;
+  - game over dans la rue puis relance au début de la rue.
+- **Corrections** :
+  - kit renommé `ToyHudKit`, car `ToyUIKit` existait déjà (Adam) ;
+  - les clés du game over sont comptées pour le seul chapitre perdu ;
+  - les clés du bilan sont comptées depuis `ToyKey.Tous` (le compteur par pièce avait perdu celles de la maison) ;
+  - après « rejouer le chapitre 2 », le jouet est replacé dans la rue tant que le réveil des scènes le renvoie dans la chambre.
+- **Test en coop** (demande de Rafael, « pense à tester en coop avec plusieurs barres de vie ») :
+  - captures `coop_hud2`, `coop_ko2`, `coop_gameover`, `coop_rejouer`, `versus_hud` ;
+  - corrigé : les cœurs de J1 disparaissaient pendant que ceux de J2 restaient seuls ;
+  - corrigé : la pastille d'un joueur K.O. flottait dans le vide ;
+  - corrigé : le bandeau K.O. était caché par la barre du boss ;
+  - corrigé : le HUD restait visible derrière le game over ;
+  - corrigé : « rejouer » perdait J2.
+
+### 31/12/2026 — Égouts en 3 zones (Claude Code, Blender en ligne de commande)
+- **Prompt** : « aggrandir la map égout sur blender pour avoir 3 zones ; RAZOR, BRUISER, RAT KING (la plus longue) … tu supprimeras la moto ».
+- **Fait** dans `blender/niveaux/build_egouts.py` :
+  - nouvelles sections ZR (atelier de Razor), ZB (ring de Bruiser) et ZT (territoire du Rat King) ;
+  - Z3 et Z4 décalées de +10, Z5 de +52 (`debut_decalage` / `fin_decalage`), moto retirée ;
+  - PNJ posés tout seuls, marqueurs de sous-boss et de gardes, caméras et brume mises à jour.
+- **Méthode** : construit et rendu en ligne de commande sur une copie, puis copié dans `niveau_route_v1.blend`. Sauvegarde d'avant gardée hors du dépôt.
+- **Vérifié** : 103 plateformes, 15 clés. L'audit ne signale que des crochets, des poutres et quelques petits objets posés sur les blocs, comme dans le repaire d'origine.
+
+### 01/01/2027 — Chapitre 2 : intégration des sous-boss, des rats et du jouet à sauver (Claude Code)
+- **Demande** (Rafael) : « fais les 4 étapes que t'avais prévu » : réexporter la map, décaler les X en dur, intégrer les modèles avec les PV demandés, rendre les rats de base tuables d'un saut sur la tête. Plus le carton et le jouet à sauver.
+- **Fait** :
+  - nouvel export GLB → FBX générique (`blender/export_persos_ch2.py`) ;
+  - `ToyRatBoss` passe à plusieurs instances, avec les clips en champs et l'arrivée à moto ;
+  - nouveau script `ToyRatSoldat` ;
+  - arènes par boss ;
+  - tables de pièces, frise, survol et constructeur mis à jour ;
+  - carton et hibou animés.
+- **Testé en jeu (MCP)** : rat écrasé d'un saut, coup de tuyau, RAZOR (barre de 5 PV, coup, K.O.), arrivée à moto du Rat King (10 PV), K.O., ouverture du carton et sortie du hibou, frise à 15 pièces.
+- **Corrections** :
+  - 5 rats patrouillaient sous des passerelles trop basses pour leur sauter dessus. Le constructeur cherche maintenant une place dégagée, et les rats font demi-tour devant un plafond bas.
+  - Le rat posé sur le quai d'arrivée des égouts est retiré.
+
+### 01/01/2027 — Proposition de lore centrée sur la panique (Claude Code)
+- **Demande** (Rafael) : améliorer le lore existant (maison, clés, hibou, camion, égouts, Rat King) autour du thème de la panique, en l'adaptant au gameplay actuel. Les scènes d'explication se feront en vidéos Blender.
+- **Fait** : revue des systèmes existants (chrono, `ToyPanique`, boss, arènes, crue, rats, clips des modèles), puis `docs/LORE-PROPOSITION.md`. Il contient le synopsis, les 2 chapitres pièce par pièce, la transition, le passé du hibou et du Rat King, les scènes, le décor qui raconte, les pistes de panique (marquées existant / à faire) et le rythme.
+- **Rien n'est modifié dans le jeu** : la proposition est à valider par l'équipe.
+- **Mise à jour** : le hibou est dans un **carton** et pas dans un sac-poubelle (son GLB est animé ainsi). Lore **validé par Rafael** le 01/01/2027 ; `CHAPITRE-2-LD.md` renvoie vers lui.
+
+### 01/01/2027 — Lore en jeu (panique, hululement, récit) et retours de test du chapitre 2 (Claude Code)
+- **Demande** (Rafael) : intégrer les messages de panique, le hululement de Hulo et les textes de récit du lore validé ; commencer les cinématiques. Puis, pendant le travail, des corrections :
+  - le survol du chapitre 2 divulgâche les égouts et leurs boss ;
+  - il faut un second survol avec le Rat King et Hulo après la chute ;
+  - les déchets recouvrent les clés ;
+  - toucher un déchet ne doit pas tuer ;
+  - Razor et Bruiser sont dans des objets solides ;
+  - il faut vérifier les collisions de la map.
+- **Fait** : `ToyPanique` (messages selon le moment), `ToyHulo` et `ToyAudioRat` (hululement synthétisé et bulle à l'écran), `ToyRecit` (encadrés de récit). Dans `ToyIntroPartie` : survol de la rue seule, second survol des égouts, textes sans divulgâchage. Frise « ??? ». `ToyCamionPoubelle` (pas de déchet sur une clé, canettes sans dégâts). Constructeur du chapitre 2 : place libre des sous-boss testée sur les triangles, collisions des radeaux.
+- **Corrections en cours de route** :
+  - le premier test de place libre ignorait les gros maillages fusionnés du décor, donc Razor et Bruiser restaient dans les blocs ;
+  - le Rat King flottait au-dessus de son trône vide pendant l'aperçu, puis était caché derrière l'estrade : il est maintenant au sol et le plan est plus bas ;
+  - le sous-titre de la carte du camion débordait.
+- **Testé en jeu** : survol de la rue, second survol des égouts (Hulo, Rat King, Bruiser, Razor) et collisions des radeaux vérifiés. Captures dans `Assets/Screenshots/ch2_survol_*`.
+- **Cinématiques Blender** : prompt prêt pour un sous-agent, pas encore lancées.
+
+### 01/01/2027 — Cinématiques Blender du lore, scènes 4, 5, 6 et 10 (Claude Code, Blender 5.1 en ligne de commande)
+- **Demande** (Rafael) : préparer les 4 vidéos du lore validé :
+  - le carton de Hulo jeté dans le camion ;
+  - les grappins des rats ;
+  - le Rat King et « LE MOUCHARD... » ;
+  - l'épilogue jusqu'au podium.
+
+  Avec aperçus, storyboard et entrée de journal. Rien dans `unity/`, pas de commit.
+- **Outils** : Claude Code + Blender 5.1 headless (`-b -P`), Eevee, ffmpeg pour les animatics. Aucun téléchargement, aucune génération d'image par IA : tout est fait avec les GLB de Rafael et des formes simples créées par script.
+- **Fait** :
+  - `blender/cinematiques/build_cinematiques_lore.py` : reconstruit `lore_cinematiques.blend` en 18 s, à partir d'un fichier vide, sans ouvrir la session partagée. Il contient 4 scènes (`CINE_04_Camion`, `CINE_05_Grappins`, `CINE_06_RatKing`, `CINE_10_Epilogue`), avec :
+    - les décors : rue et maisons à l'aube, bouche d'égout, repaire (trône de déchets, néons, affiches « LE MOUCHARD », grilles, veilleuse), tunnel à grille, podium ;
+    - les GLB importés et animés en NLA (camion `Rolling` / `ThrowGarbage`, carton, Hulo, Rat King, rats, grappins, Cosmo, DuckBot, Banane) ;
+    - des caméras cuites image par image, avec secousses aux chocs ;
+    - les sous-titres collés à la caméra et les effets : ondes du hululement, poussière, étincelles, confettis, flash et fondu au blanc.
+  - `blender/cinematiques/render_apercus.py` : images-clés en 1280 × 720, animatics en 640 × 360, et un mode `test=` rapide pour régler les plans.
+  - `docs/cinematiques/` : 12 images-clés, 4 animatics et `STORYBOARD.md` (plans, durées, caméras, clips, sons `ToyAudio`, textes).
+- **Problèmes rencontrés** :
+  - Les rigs Roblox (camion, carton, hibou) contiennent un « Icosphere » parasite à la racine : supprimé à l'import.
+  - Le hibou est décalé de −2,5 unités dans son GLB. Il ne rentre dans le carton qu'avec le rapport d'échelle de Unity (carton 0,34 / hibou 0,16 = ×2,18) : repris tel quel.
+  - Le hibou, DuckBot et Banane regardent vers +Y, le reste vers −Y : rotation réglée par modèle.
+  - La benne du camion contient des déchets géants qui cachaient le carton : masqués dans la cinématique 4.
+  - En headless, `frame_set` ne réévalue que la scène active. Les scènes 5, 6 et 10 sortaient une image figée. Corrigé : un lancement de Blender par scène (`-S`).
+  - Le rendu AgX délavait tout (aspect pastel brumeux, loin de la DA juicy). Passé en « Standard », avec un ciel moins fort et des lumières baissées.
+  - Blender 5 : actions à slots (`action_slot` sur chaque bande NLA), compositeur en groupe de nœuds (`compositing_node_group`) pour le bloom, nœuds de shader cherchés par type.
+- **Reste à faire** : validation de l'équipe, rendu final en 1080p, sons manquants (camion, néon, rue), intégration en `VideoPlayer` dans Unity.
+
+### 01/01/2027 — Tests en jeu du lore, des déchets et des rats (Claude Code)
+- **Demande** (Rafael) : « teste tout ».
+- **Méthode** : scénarios automatiques dans Unity (téléportation du jouet, captures à chaque texte, message et hululement). Ce n'est pas une partie complète jouée à la manette.
+- **Résultats** : 17 textes de récit sur 18 affichés (« ENCORE UNE CLÉ ! » non déclenché), messages de panique de chaque phase, hululements calme / panique / joie, clip PANIC du hibou. Déchets : 123 points de chute calculés autour des clés, aucun à moins de 0,45 m ; 19 déchets posés en vrai, aucun sur une clé. Canettes : 5 contacts, 0 cœur perdu.
+- **Corrigé** : rat-soldat qui refrappait en boucle, panique par-dessus le compteur de la rue et la barre de boss, bulle par-dessus les cœurs, panique de Hulo en retard, ancien texte « LES JOUETS SONT LIBRES ! » remplacé par « HULO EST LIBRE ! ».
+
+### 01/01/2027 — Invulnérabilité de 3 s après un cœur perdu (Claude Code)
+- **Demande** (Rafael) : « regarde pour simplifier ; perdre un coeur offre 3 s d'invulnerabilité ».
+- **Fait** : une seule règle dans `Proto25DPlayer`, à la place du répit propre aux rats. Boss, déchets, zones de danger et chutes la suivent. Le jouet clignote.
+- **Tests en jeu** (jouet qui n'esquive pas) : zone de danger permanente = un cœur toutes les 4 s (rappel + 3 s) ; rat-soldat = un cœur toutes les 5,9 s (1,2 s à l'origine) ; rue = 3 cœurs en 24 s ; Rat King = 1 cœur en 15 s ; chute pendant la protection = aucun cœur perdu. Ginger, Aspiro et la coop n'ont pas été testés.
+
+### 01/01/2027 — Cinématiques 6 et 10 : le vrai repaire du jeu (Claude Code)
+- **Demande** (Rafael) : « t'es sûr que le repaire des rats est bien les égouts dans la cinématique ? on dirait pas ».
+- **Correction** : le repaire des scènes 6 et 10 avait été inventé par l'IA (sol brillant, murs violets, trône-canette) au lieu de reprendre celui du jeu. Le script exécute maintenant `blender/niveaux/build_egouts.py` dans un fichier vide et garde la salle Z5 : c'est le décor du jeu, sans ouvrir `niveau_route_v1.blend`. Ajout d'un canal, de bouches d'égout qui coulent et d'un mur de briques ; plans de la 6 et de la 10 recadrés. À retenir : regarder le décor existant avant d'en construire un.
+
+### 01/01/2027 — Cinématiques : vraie rue et flashback du « mouchard » (Claude Code)
+- **Demande** (Rafael) : reprendre aussi la rue de la map Blender, faire le flashback où Hulo prévient Ginger qui chasse les rats, et l'ajouter à la liste numérotée « car il faut comprendre pourquoi les rats le considèrent comme un mouchard ».
+- **Fait** :
+  - scènes 4, 5 et 10 (grille et podium) dans la vraie rue de Mathis : `decor_rue.py` exécute `build_route.py` dans un fichier vide, sans ouvrir `niveau_route_v1.blend` ;
+  - nouvelle scène 6 bis, `CINE_06B_Flashback` (10 s), dans la vraie cuisine du jeu, avec Ginger et ses clips ;
+  - ligne « 6 bis » ajoutée au tableau des scènes de `docs/LORE-PROPOSITION.md`, storyboard mis à jour.
+- **Corrections en cours de route** : lampadaires réglés pour AgX qui brûlaient l'image en « Standard », camion ramené à l'échelle de la rue (3,6 → 2,6 m), plaque d'égout d'origine en double, jouets cachés par les plantes.
+- **Retours avant rendu final** (Rafael) : rien devant le camion au plan 1 de la 4, Rat King trop petit au plan 1 de la 6, jouets trop petits sur le podium de la 10, vidéos sans texte (Unity les affichera dans le style du jeu).
+  - Fait : caméra de la 6 qui finit sur le Rat King, marches du podium à l'échelle des jouets, minutage des textes exporté dans `docs/cinematiques/textes.json`.
+  - Trouvé au passage : projecteur des phares monté à l'envers (disque blanc sur la calandre), et ombres des 3 millions de faces des maisons qui multipliaient le temps de rendu par 3 à 4.
+
+### 01/01/2027 — Cinématiques lues par le jeu, tests des boss et build WebGL (Claude Code)
+- **Demande** (Rafael) : « vasy prépare la 1 2 3 » (lecteur vidéo, tests manquants, build WebGL).
+- **Fait** : lecteur `ToyCineVideo` avec les 5 aperçus Blender (4, 5, 6, 6 bis, 10), sons et textes ajoutés par le jeu, 5 sons synthétisés, passage avec B1 deux fois.
+- **Corrigé grâce aux tests** : Ginger attrapait (game over) un jouet encore protégé par les 3 s ; « ENCORE UNE CLÉ ! » sortait dans la rue, avant les rats.
+- **Tests en jeu** : enchaînement des vidéos 4, 5, 6 et 10 en solo et en coop jusqu'au podium ; Ginger et Aspiro avec les 3 s de protection (aucun cœur perdu pendant la protection, coups normaux ensuite).
+- **Build WebGL** : un premier build réussi, chapitre 2 et vidéos compris (115 Mo, contre 70 Mo le 17/12). Un second, avec les textes du jeu sur les vidéos, a été annulé à la fermeture de Unity : à refaire.
+- **Ensuite** (Rafael : « build rien, intègre les vidéos dans le gameplay ») : les 5 vidéos jouées dans l'ordre en solo avec les textes du jeu ; passage vérifié avec B1 (manette téléphone simulée). Corrigé : deux messages superposés à la fin de la rue, bouton « PASSER » trop petit.
+- **Pas testé** : le jeu dans Chrome, la 6 bis en coop, le bouton B1 de la borne.
+
+### 02/01/2027 — Retours de test des égouts : rats, collisions, HUD (Claude Code)
+- **Demande** (Rafael) : rats mal placés et trop passifs, caisses et mur traversables, messages superposés sur le HUD, barre de vie toujours affichée, cinématique du saut dans les égouts.
+- **Fait** : placement des rats calculé par script, approche et attaque au tuyau, collisions corrigées, pile de messages, cœurs permanents, première version de la cinématique 05b.
+- **Erreur de l'IA corrigée** : caisses générées sans couvercle ni côtés ; un rat posé dans une caisse.
+- **Vérifié** : audit des collisions dans Blender (il ne reste que la terre et des poutres hors de portée). Testé ensuite dans l'éditeur : quatre collisions, pile de messages, cinq rats et soldats qui approchent et frappent, K.O. en sautant dessus.
+- **Ensuite** (Rafael) : présentation du niveau animée (Hulo qui pleure, les 3 boss, les rats). L'ancien carton à barreaux, oublié dans le décor, cachait Hulo : retiré.
+
+## 02/01/2027 (suite) — Branchement des cinématiques
+- **Demande** (Rafael) : pendant que l'autre agent finit les rendus, lire les textes dans le fichier, brancher les 9 vidéos et caler les sons des K.O.
+- **Fait** (Claude Code) : boîte de dialogue façon Pokémon, enchaînements 5 → 5b → 6 et K.O. du Rat King → 10 → podium, secours si une vidéo manque, deux sons de métal.
+- **Corrigé après test** : 6 s d'écran noir quand un fichier manquait ; « K.O. ! » du jeu affiché par-dessus la vidéo.
+- **Ensuite** (Rafael) : soldats coincés déplacés, rats trop proches écartés, écran de fin du jeu entre la cinématique 10 et le podium. Corrigé après capture : fond blanc de l'écran de fin, clés du territoire oubliées dans le bilan, rat posé sur le podium.
+
+### 02/01/2027 — Cinématiques du chapitre 2 : rendu final des 9 vidéos (Claude Code)
+- **Demande** (Rafael) : finir toutes les cinématiques en 1080p, ciel du jeu dans la scène du carton, plus de dialogue, affichage façon Pokémon qu'on peut accélérer ou passer.
+- **Fait** : ciel de nuit du jeu (4, 5, 5b), 05b reprise, 3 mises à terre des boss (`build_cine_ko.py`), couronne du Rat King modélisée par script (6, K.O., 10), 35 répliques dans `docs/cinematiques/textes.json`. Planches et textes validés par Rafael avant le rendu, une réplique réécrite par Rafael.
+- **Erreurs de l'IA corrigées** : boss qui flottaient pendant la chute (contact calculé sur les boîtes et non sur les sommets), pose au sol qui disloquait les modèles, raccord faux entre le K.O. du roi et la 10, fichier Blender écrasé par une commande mal écrite (reconstruit).
+- **Rendu** : deux files en parallèle n'allaient pas plus vite et saturaient la carte ; le rendu a ensuite été coupé par manque de mémoire vive, puis repris là où il en était.
+- **Vérifié** : format, nombre d'images, images extraites de chaque vidéo. Pas vérifié : lecture dans le jeu, sons, dialogues à l'écran (côté Unity, à faire).
+- **Défaut connu** : quelques brins d'herbe au-dessus de la bouche d'égout dans la 5.
+- **Vidéos finales** : les 9 (1080p) sont dans le jeu, contrôlées (durée, format, images noires) et jouées en entier dans l'éditeur.

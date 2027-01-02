@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Export des pièces de la maison vers le proto 2,5D Unity (Assets/Proto25D/Map/).
 TOUJOURS sur une COPIE de la session partagée (jamais la session elle-même) :
-    blender -b <copie>.blend -P export_unity_proto25d.py -- <dossier_sortie>
+    blender -b <copie>.blend -P export_unity_proto25d.py -- <dossier_sortie> [Nom1 Nom2 ...]
+(29/12/2026) Noms facultatifs après le dossier : n'exporte que ces pièces (ex. RT_Route EG_Egouts pour le chapitre 2).
 Pour chaque pièce : <Nom>.fbx (décor + calque gameplay + repères REF_O/X/Y/Z) et <Nom>_info.json
 (couloir de jeu, départ, étendue en X, lumières, matériaux émissifs) — format lu par Proto25DBuilder.
 """
@@ -9,6 +10,7 @@ import bpy, json, math, os, sys
 from mathutils import Vector
 
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else os.path.dirname(bpy.data.filepath)
+ONLY = set(sys.argv[sys.argv.index("--") + 2:]) if "--" in sys.argv else set()
 os.makedirs(OUT, exist_ok=True)
 SKIP_SUB = ("90_CAMERAS", "60_LD_ANNOTATIONS",       # caméras et annotations de level design : pas dans le jeu
             "BLENDER_ONLY")                          # effets procéduraux Blender (feu de cheminée…) : à refaire en particules Unity
@@ -22,6 +24,9 @@ LEVELS = [
     ("SAL_Salon",      "SAL_SALON",      2.15, "SAL_MECA_Depart",  (43.5, 59.5)),
     # jardin (04/12/2026) : pas de repère de départ dans build_jardin.py -> départ par défaut (x0 + 0,3 ; couloir ; z 0)
     ("JD_Jardin",      "JD_JARDIN",      2.15, None,               (59.6, 75.5)),
+    # chapitre 2 (29/12/2026) : rue de Mathis (poursuite du camion poubelle) et égouts (build_egouts.py)
+    ("RT_Route",       "RT_ROUTE",       2.15, (75.8, 2.15, 0.0),   (75.5, 99.5)),
+    ("EG_Egouts",      "EG_EGOUTS",      2.15, (100.0, 2.15, -1.4), (99.5, 232.0)),   # 3 zones (31/12/2026)
 ]
 
 def collections_of(root):
@@ -46,6 +51,7 @@ for o in bpy.data.objects: o.hide_set(False); o.hide_viewport = False; o.hide_se
 refs_col = bpy.data.collections.new("REF_EXPORT"); bpy.context.scene.collection.children.link(refs_col)
 report = []
 for name, cname, lane, spawn, bx in LEVELS:
+    if ONLY and name not in ONLY: continue
     root = bpy.data.collections.get(cname)
     if not root: report.append(f"{name}: collection {cname} absente"); continue
     objs = {o for c in collections_of(root) for o in c.objects if o.type in ("MESH", "EMPTY", "LIGHT")}

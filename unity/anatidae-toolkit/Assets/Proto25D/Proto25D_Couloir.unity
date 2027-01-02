@@ -418,6 +418,19 @@ MonoBehaviour:
   hauteurAspiration: 0.75
   hauteurGeyser: 1.2
   pauseApresCoup: 1.8
+  combat: 1
+  pvMax: 6
+  intervalleRepos: 15
+  dureeRepos: 8
+  reposApresDegat: 3
+  invulnerable: 0.6
+  porteeGlissade: 0.26
+  coupsHorsRepos: 1
+  soinIntervalle: 45
+  etourdiApresCoup: 1.2
+  hauteurDessus: 0.18
+  rayon: 0.17
+  reactionDemiTour: 0.6
 --- !u!1 &235154677
 GameObject:
   m_ObjectHideFlags: 0
@@ -2099,7 +2112,10 @@ MonoBehaviour:
   hp: 3
   controllableSelf: 1
   climbZone: {fileID: 0}
+  climbFaceCamera: 0.5
   emoteClip: Gangnam
+  wallClimbSpeed: 0.5
+  grappleHoldPose: 0.875
 --- !u!136 &451457791
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -2282,6 +2298,9 @@ MonoBehaviour:
   invulnerable: 0.6
   reactionDemiTour: 0.55
   porteeGlissade: 0.22
+  coupsHorsRepos: 1
+  soinIntervalle: 45
+  etourdiApresCoup: 1.1
   pot: {fileID: 737388303}
   potAnim: {fileID: 1188222866}
   cameraDecalage: {x: -0.25, y: 0.1, z: 0.7}
@@ -8981,6 +9000,9 @@ MonoBehaviour:
   grappinDerriere: 0.3
   grappinHauteurMax: 1.3
   grappinDecalageMax: 0.12
+  grappinSuiviAncre: 0.45
+  grappinMonteeMax: 0.45
+  grimpeSuivi: 1
   margeJoueur: 0.15
   suiviSaut: 0.5
   yawVersProfil: 0
@@ -9272,6 +9294,7 @@ MonoBehaviour:
   scenePaths:
   - Assets/Proto25D/Proto25D_Couloir_Niveau.unity
   - Assets/Proto25D/Proto25D_Couloir_Lumieres.unity
+  - Assets/Proto25D/Proto25D_Chapitre2.unity
 --- !u!4 &1408172648
 Transform:
   m_ObjectHideFlags: 0
