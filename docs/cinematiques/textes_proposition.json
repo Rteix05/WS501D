@@ -1,0 +1,247 @@
+[
+ {
+  "cinematique": "cine04",
+  "qui": "NARRATEUR",
+  "texte": "Avant l'aube, le camion poubelle passe...",
+  "debut_s": 0.3,
+  "fin_s": 2.9
+ },
+ {
+  "cinematique": "cine04",
+  "qui": "DUCKBOT",
+  "texte": "Le carton ! Ils jettent le carton !",
+  "debut_s": 3.1,
+  "fin_s": 5.0
+ },
+ {
+  "cinematique": "cine04",
+  "qui": "HULO",
+  "texte": "Houuu ! Au secours ! Je suis là-dedans !",
+  "debut_s": 5.3,
+  "fin_s": 7.6
+ },
+ {
+  "cinematique": "cine04",
+  "qui": "COSMO",
+  "texte": "C'est Hulo ! Suivez ce camion !",
+  "debut_s": 7.8,
+  "fin_s": 9.9
+ },
+ {
+  "cinematique": "cine05",
+  "qui": "BANANE",
+  "texte": "Il est tombé ! Le carton est tombé !",
+  "debut_s": 0.3,
+  "fin_s": 2.3
+ },
+ {
+  "cinematique": "cine05",
+  "qui": "HULO",
+  "texte": "Hé, c'est quoi, ces yeux ?",
+  "debut_s": 2.6,
+  "fin_s": 4.2
+ },
+ {
+  "cinematique": "cine05",
+  "qui": "RATS",
+  "texte": "On le tient ! Tirez ! C'est pour le Roi !",
+  "debut_s": 4.4,
+  "fin_s": 6.5
+ },
+ {
+  "cinematique": "cine05",
+  "qui": "COSMO",
+  "texte": "HULO ! NON !",
+  "debut_s": 6.6,
+  "fin_s": 7.9
+ },
+ {
+  "cinematique": "cine05b",
+  "qui": "DUCKBOT",
+  "texte": "C'est tout noir, là-dedans...",
+  "debut_s": 0.2,
+  "fin_s": 2.0
+ },
+ {
+  "cinematique": "cine05b",
+  "qui": "COSMO",
+  "texte": "Pas le choix. ON SAUTE !",
+  "debut_s": 2.1,
+  "fin_s": 3.4
+ },
+ {
+  "cinematique": "cine05b",
+  "qui": "BANANE",
+  "texte": "AAAAAAH !",
+  "debut_s": 3.6,
+  "fin_s": 5.2
+ },
+ {
+  "cinematique": "cine05b",
+  "qui": "DUCKBOT",
+  "texte": "Ça sent le rat...",
+  "debut_s": 6.2,
+  "fin_s": 7.5
+ },
+ {
+  "cinematique": "cine06",
+  "qui": "RATS",
+  "texte": "Boss ! Regardez ce qu'on a trouvé.",
+  "debut_s": 0.3,
+  "fin_s": 2.6
+ },
+ {
+  "cinematique": "cine06",
+  "qui": "HULO",
+  "texte": "Houuu... Où est-ce que je suis ?",
+  "debut_s": 2.8,
+  "fin_s": 4.6
+ },
+ {
+  "cinematique": "cine06",
+  "qui": "RAT KING",
+  "texte": "Ces yeux jaunes... Je les reconnais !",
+  "debut_s": 4.8,
+  "fin_s": 7.1
+ },
+ {
+  "cinematique": "cine06",
+  "qui": "RAT KING",
+  "texte": "C'est toi. LE MOUCHARD !",
+  "debut_s": 7.4,
+  "fin_s": 9.8
+ },
+ {
+  "cinematique": "cine06b",
+  "qui": "RAT KING",
+  "texte": "Avant, on vivait dans la maison, nous aussi.",
+  "debut_s": 0.4,
+  "fin_s": 2.7
+ },
+ {
+  "cinematique": "cine06b",
+  "qui": "RAT KING",
+  "texte": "Mais chaque nuit, ce hibou hululait...",
+  "debut_s": 2.9,
+  "fin_s": 4.8
+ },
+ {
+  "cinematique": "cine06b",
+  "qui": "RAT KING",
+  "texte": "...et Ginger se levait.",
+  "debut_s": 4.9,
+  "fin_s": 6.1
+ },
+ {
+  "cinematique": "cine06b",
+  "qui": "RAT KING",
+  "texte": "IL NOUS DÉNONÇAIT !",
+  "debut_s": 6.2,
+  "fin_s": 8.3
+ },
+ {
+  "cinematique": "cine06b",
+  "qui": "RAT KING",
+  "texte": "On a tout perdu. Par sa faute.",
+  "debut_s": 8.4,
+  "fin_s": 9.9
+ },
+ {
+  "cinematique": "cine_ko_razor",
+  "qui": "RAZOR",
+  "texte": "Je te démonte !",
+  "debut_s": 0.2,
+  "fin_s": 1.2
+ },
+ {
+  "cinematique": "cine_ko_razor",
+  "qui": "BANANE",
+  "texte": "Surprise !",
+  "debut_s": 3.0,
+  "fin_s": 4.1
+ },
+ {
+  "cinematique": "cine_ko_razor",
+  "qui": "COSMO",
+  "texte": "Un de moins !",
+  "debut_s": 4.9,
+  "fin_s": 6.0
+ },
+ {
+  "cinematique": "cine_ko_bruiser",
+  "qui": "BRUISER",
+  "texte": "Personne ne passe !",
+  "debut_s": 0.2,
+  "fin_s": 1.2
+ },
+ {
+  "cinematique": "cine_ko_bruiser",
+  "qui": "BRUISER",
+  "texte": "Oh... ça... tourne...",
+  "debut_s": 3.6,
+  "fin_s": 5.0
+ },
+ {
+  "cinematique": "cine_ko_bruiser",
+  "qui": "DUCKBOT",
+  "texte": "La voie est libre !",
+  "debut_s": 5.9,
+  "fin_s": 7.0
+ },
+ {
+  "cinematique": "cine_ko_ratking",
+  "qui": "RAT KING",
+  "texte": "Il est à MOI !",
+  "debut_s": 0.2,
+  "fin_s": 1.1
+ },
+ {
+  "cinematique": "cine_ko_ratking",
+  "qui": "RAT KING",
+  "texte": "Ma couronne !",
+  "debut_s": 3.1,
+  "fin_s": 4.5
+ },
+ {
+  "cinematique": "cine_ko_ratking",
+  "qui": "COSMO",
+  "texte": "C'est fini. Rends-nous Hulo !",
+  "debut_s": 5.4,
+  "fin_s": 7.0
+ },
+ {
+  "cinematique": "cine10",
+  "qui": "HULO",
+  "texte": "Houuu ! Houuu !",
+  "debut_s": 1.0,
+  "fin_s": 2.9
+ },
+ {
+  "cinematique": "cine10",
+  "qui": "RAT KING",
+  "texte": "Ce cri venait AVANT Ginger...",
+  "debut_s": 3.1,
+  "fin_s": 4.3
+ },
+ {
+  "cinematique": "cine10",
+  "qui": "RAT KING",
+  "texte": "Tu nous prévenais, nous !",
+  "debut_s": 4.4,
+  "fin_s": 5.8
+ },
+ {
+  "cinematique": "cine10",
+  "qui": "RAT",
+  "texte": "Un jour, on rentrera à la maison.",
+  "debut_s": 6.0,
+  "fin_s": 7.7
+ },
+ {
+  "cinematique": "cine10",
+  "qui": "NARRATEUR",
+  "texte": "HULO EST SAUVÉ !",
+  "debut_s": 8.4,
+  "fin_s": 9.9
+ }
+]
